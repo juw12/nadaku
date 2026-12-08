@@ -1,5 +1,5 @@
 // Offline-first service worker. Core files are precached; audio and stroke files are cached the first time they are used.
-const CORE = "nadaku-core-v20";
+const CORE = "nadaku-core-v21";
 const MEDIA = "nadaku-media-v2";
 const CORE_FILES = [
   "./", "index.html", "styles.css", "app.js", "words.js", "data.js", "sentences.js", "syllables.js", "indo.js", "tatoeba.js", "exam_ui.js", "hskk_ui.js", "guide.js", "course.js", "course_ui.js", "account.js", "exam.js", "exam_b.js", "hskk.js", "pictures.js", "manifest.json", "versions.json",
@@ -8,7 +8,12 @@ const CORE_FILES = [
 ];
 
 self.addEventListener("install", (event) => {
-  event.waitUntil(caches.open(CORE).then((cache) => cache.addAll(CORE_FILES)).then(() => self.skipWaiting()));
+  // cache: "reload" skips the browser's own copy (GitHub Pages lets it live 10 minutes), so a new cache never holds old files.
+  event.waitUntil(
+    caches.open(CORE)
+      .then((cache) => cache.addAll(CORE_FILES.map((file) => new Request(file, { cache: "reload" }))))
+      .then(() => self.skipWaiting())
+  );
 });
 
 self.addEventListener("activate", (event) => {

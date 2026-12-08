@@ -21,11 +21,41 @@
         <span id="top-xp" class="stat-chip">0 XP</span>
       </div>
     </header>
-    <main id="view" tabindex="-1"></main>
+    <main id="view" tabindex="-1">
+      <div class="boot" id="boot" role="status">
+        <p id="boot-line">Memuat Nadaku…</p>
+        <p id="boot-slow" hidden><span id="boot-slow-text">Lebih lama dari biasanya.</span> <button class="btn ghost small" type="button" id="boot-reload">Muat ulang</button></p>
+      </div>
+    </main>
     <nav class="tabbar" id="tabbar" aria-label="Menu"></nav>
     <div id="toast" class="toast" role="status"></div>
     <div id="live" class="sr-only" aria-live="polite"></div>
   </div>
+  <script>
+    // Shown until the app draws its first page. After 8 seconds without one, a reload button appears.
+    (function () {
+      var english = false;
+      try {
+        english = JSON.parse(localStorage.getItem("nadaku.v2") || "{}").lang === "en";
+      } catch (error) {
+        english = false;
+      }
+      if (english) {
+        document.getElementById("boot-line").textContent = "Loading Nadaku…";
+        document.getElementById("boot-slow-text").textContent = "This is taking longer than usual.";
+        document.getElementById("boot-reload").textContent = "Reload";
+      }
+      document.getElementById("boot-reload").addEventListener("click", function () {
+        location.reload();
+      });
+      setTimeout(function () {
+        var slow = document.getElementById("boot-slow");
+        if (slow) {
+          slow.hidden = false;
+        }
+      }, 8000);
+    })();
+  </script>
   <script src="words.js"></script>
   <script src="data.js"></script>
   <script src="sentences.js"></script>

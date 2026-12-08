@@ -1066,7 +1066,26 @@ function updateTopbar() {
   }
 }
 
+// ---------- Updates ----------
+// When a new version takes over an open page, reload once so the page and the offline files are the same version.
+// Only on Home or the Practice list: never in the middle of an exam, a lesson, a drill or a form.
+const UPDATE_SAFE_ROUTES = ["home", "practice"];
+let updateWaiting = false;
+
+function applyUpdateWhenSafe(reload = () => location.reload()) {
+  const parts = (location.hash.slice(1) || "home").split("/");
+  if (!updateWaiting || parts.length > 1 || !UPDATE_SAFE_ROUTES.includes(parts[0])) {
+    return false;
+  }
+  updateWaiting = false;
+  reload();
+  return true;
+}
+
 function route() {
+  if (applyUpdateWhenSafe()) {
+    return;
+  }
   const [name, arg] = (location.hash.slice(1) || "home").split("/");
   const screens = {
     home: renderHome,
@@ -1232,7 +1251,7 @@ function mascotSay(mood, text, size = 64) {
 
 // ---------- Continue: what is unfinished, one press away (Home and Practice) ----------
 // The version shown in Profile. The newest entry of versions.json must carry the same number (a self-test checks it).
-const APP_VERSION = "16";
+const APP_VERSION = "17";
 const CONTINUE_TEXT = {
   id: {
     title: "Lanjutkan dari terakhir", go: "Lanjutkan", course: "Kursus HSK 6",
@@ -2821,6 +2840,13 @@ if (params.has("test")) {
   route();
   accountInit();
   if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
+    const hadWorker = Boolean(navigator.serviceWorker.controller);
+    navigator.serviceWorker.addEventListener("controllerchange", () => {
+      if (hadWorker) {
+        updateWaiting = true;
+        applyUpdateWhenSafe();
+      }
+    });
     navigator.serviceWorker.register("sw.js");
   }
 }

@@ -1252,6 +1252,34 @@
     state.lang = keepLang;
     check("course: lesson pages follow the app language", englishLesson);
 
+    const keepLevel = state.level;
+    state.onboarded = false;
+    location.hash = "course/l5";
+    route();
+    await settle();
+    const levelTile = view.querySelector('[data-level="6"]');
+    const sawLevelChoice = Boolean(levelTile);
+    if (levelTile) {
+      levelTile.click();
+    }
+    await settle();
+    const landedOnLesson = location.hash === "#course/l5"
+      && view.querySelector("h1").textContent === COURSE.lessons[5].title[state.lang];
+    state.onboarded = false;
+    location.hash = "vocab";
+    route();
+    await settle();
+    const otherTile = view.querySelector('[data-level="6"]');
+    if (otherTile) {
+      otherTile.click();
+    }
+    await settle();
+    const otherLinksGoHome = location.hash === "#home";
+    state.level = keepLevel;
+    check("course: a first visit through a course link picks a level and then lands on that lesson; other links still go home",
+      sawLevelChoice && landedOnLesson && otherLinksGoHome,
+      `choice ${sawLevelChoice} lesson ${landedOnLesson} home ${otherLinksGoHome}`);
+
     courseRun = null;
     if (keepCourse === null) {
       delete state.course;

@@ -1,0 +1,13 @@
+# Nadaku accounts and progress sync. Deploy from this folder: wrangler deploy
+name = "nadaku-sync"
+main = "worker.js"
+compatibility_date = "2025-06-01"
+workers_dev = true
+
+[[durable_objects.bindings]]
+name = "STORE"
+class_name = "NadakuStore"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["NadakuStore"]

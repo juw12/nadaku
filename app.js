@@ -159,11 +159,14 @@ function loadState() {
 }
 
 function saveState() {
+  // The time of the last change decides whose settings win when two devices sync (account.js).
+  state.touched = Date.now();
   try {
     localStorage.setItem(STORE_KEY, JSON.stringify(state));
   } catch (err) {
     /* storage unavailable — keep working in memory */
   }
+  accountNoteChange();
 }
 
 function t(key) {
@@ -1104,7 +1107,8 @@ function renderOnboarding() {
     <h1>${t("chooseLevel")}</h1>
     <div class="grid3">
       ${LEVELS.map((lv) => `<button class="card tile level-tile" data-level="${lv}"><b>HSK ${lv}</b><span>${wordsAtLevel(lv).length} ${t("levelWords")}</span></button>`).join("")}
-    </div>`;
+    </div>
+    <p class="center"><a class="ac-link" href="#me" id="have-account">${at("haveAccount")}</a></p>`;
   bind("[data-lang]", (el) => {
     state.lang = el.dataset.lang;
     saveState();
@@ -2466,6 +2470,7 @@ function renderIndo() {
 function renderSettings() {
   view.innerHTML = `
     <h1>${t("settings")}</h1>
+    ${accountCardHtml()}
     <div class="card">
       <div class="list-item"><label for="lang" style="flex:1">${t("language")}</label>
         <select id="lang"><option value="id">Bahasa Indonesia</option><option value="en">English</option></select></div>
@@ -2488,6 +2493,7 @@ function renderSettings() {
     </div>
     <p class="sub center offline-note">${icon("offline", 16)} ${t("offline")}</p>
     <p class="sub center small-text">Data: HSK 3.0 list (complete-hsk-vocabulary, MIT) · CC-CIDICT (CC BY-SA 4.0) · audio-cmn / Shtooka (CC BY-SA) · Make Me a Hanzi stroke data (Arphic PL)</p>`;
+  accountBindCard();
   const lang = document.getElementById("lang");
   lang.value = state.lang;
   lang.onchange = () => {
@@ -2539,7 +2545,13 @@ function renderSettings() {
   };
   document.getElementById("reset").onclick = () => {
     if (confirm(t("resetConfirm"))) {
+      // The reset time travels with the progress, so a signed-in account is reset on every device.
+      const owner = state.owner;
       state = defaultState();
+      state.epoch = Date.now();
+      if (owner) {
+        state.owner = owner;
+      }
       saveState();
       location.hash = "home";
       route();
@@ -2589,6 +2601,7 @@ if (params.has("test")) {
   applyTheme();
   window.addEventListener("hashchange", route);
   route();
+  accountInit();
   if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
     navigator.serviceWorker.register("sw.js");
   }

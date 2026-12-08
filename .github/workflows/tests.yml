@@ -1,0 +1,35 @@
+name: Nadaku self-tests
+
+# Opens the app in a headless browser on every pull request and every push to main, runs its own checks
+# (index.html?test=1), looks for page errors and sideways scroll on the newest pages, and keeps screenshots.
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install the browser
+        run: |
+          pip install playwright==1.49.1
+          python -m playwright install --with-deps chromium
+      - name: Changelog is in step with versions.json
+        run: python scripts/make_changelog.py --check
+      - name: Self-tests and screenshots
+        run: python scripts/run_tests.py --shots shots
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: screenshots
+          path: shots
+          if-no-files-found: ignore

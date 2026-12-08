@@ -1237,3 +1237,21 @@ body.hskk-on .nada-fab { display: none; }
 .version-item .vi-title { flex: 1 1 220px; }
 .version-item ul { margin: 0; padding: 0 14px 14px 34px; }
 .version-item li { margin: 4px 0; }
+
+/* ---------- v16: mistake notebook, readiness card, exam date ---------- */
+.ready-card { border-left: 3px solid var(--red); scroll-margin-top: 12px; }
+.ready-score { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; margin: 6px 0 4px; }
+.ready-score .big, .mb-count .big { font-family: "Source Serif 4", serif; font-size: 40px; font-weight: 600; line-height: 1; font-variant-numeric: tabular-nums; }
+.ready-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; min-height: 48px; padding: 6px 0; border-top: 1px solid var(--line); }
+.ready-row .btn { flex: none; min-height: 44px; }
+.ready-row > a.small { display: inline-flex; align-items: center; min-height: 44px; color: var(--red-dark); text-underline-offset: 3px; }
+.ready-card > .ready-row:last-child { padding-bottom: 0; }
+.mb-count { margin: 0 0 12px; }
+.mb-item { margin-bottom: 10px; }
+.mb-item .review-card { margin-bottom: 0; }
+.mb-meta { margin: 0 0 4px 2px; }
+.set-card input[type="date"] { min-height: 44px; max-width: 60%; background: var(--surface); color: var(--ink); border: 2px solid var(--line); border-radius: 10px; padding: 6px 8px; font: inherit; }
+.home-stats #exam-countdown { grid-column: 1 / -1; flex-direction: row; align-items: center; gap: 10px; border-right: none; border-top: 1px solid var(--line); }
+@media (min-width: 1200px) {
+  .home-side #exam-countdown { border-top: none; }
+}

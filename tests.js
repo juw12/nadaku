@@ -1928,6 +1928,190 @@
     location.hash = keepHash;
   }
 
+  {
+    // v16: the mistake notebook, the readiness card, the exam date, the skip link
+    const keepHash = location.hash;
+    const keepLevel = state.level;
+    const keepLang = state.lang;
+    const keepExamLevel = state.examLevel;
+    const keepMistakes = state.mistakes;
+    const keepAttempts = state.examAttempts;
+    const keepDate = state.examDate;
+    const keepXp = state.xp;
+    const keepDays = JSON.stringify(state.days);
+    const keepExam = localStorage.getItem(EXAM_PROGRESS_KEY);
+    const settle = () => new Promise((resolve) => setTimeout(resolve, 30));
+    const go = async (hash) => {
+      location.hash = hash;
+      route();
+      await settle();
+      await settle();
+    };
+    const restore = (key, value) => {
+      if (value === undefined) {
+        delete state[key];
+      } else {
+        state[key] = value;
+      }
+    };
+    await loadExamData();
+    const reading = flattenPaper(6, "A").sections.find((s) => s.id === "R").questions.filter((q) => typeof examKey(q) === "number");
+    const [q1, q2] = reading;
+    const wrongOf = (q) => (examKey(q) === 0 ? 1 : 0);
+    const id1 = mistakeId(6, "A", q1.key);
+
+    state.mistakes = {};
+    const firstWrong = noteExamAnswer(6, "A", q1, wrongOf(q1), 1000);
+    const blank = noteExamAnswer(6, "A", q2, undefined, 1000);
+    const unknownRight = noteExamAnswer(6, "A", q2, examKey(q2), 1000);
+    const rightOnce = noteExamAnswer(6, "A", q1, examKey(q1), 2000);
+    const openAfterOne = mistakeCounts().open;
+    const wrongAgain = noteExamAnswer(6, "A", q1, wrongOf(q1), 3000);
+    const reset = state.mistakes[id1].n === 2 && state.mistakes[id1].ok === 0;
+    noteExamAnswer(6, "A", q1, examKey(q1), 4000);
+    const cleared = noteExamAnswer(6, "A", q1, examKey(q1), 5000);
+    const after = mistakeCounts();
+    check("notebook: a wrong answer is kept, a blank or a first-time right one is not, two right answers clear it and a new miss starts the count again",
+      firstWrong === "wrong" && blank === null && unknownRight === null && rightOnce === "right" && openAfterOne === 1 && wrongAgain === "wrong" && reset
+        && cleared === "cleared" && after.open === 0 && after.fixed === 1 && Object.keys(state.mistakes).length === 1,
+      `first ${firstWrong} blank ${blank} once ${rightOnce} reset ${reset} cleared ${cleared} open ${after.open} fixed ${after.fixed}`);
+
+    state.mistakes = {};
+    state.level = 6;
+    state.examLevel = 6;
+    localStorage.removeItem(EXAM_PROGRESS_KEY);
+    startExam(6, "practice", ["R"], "A");
+    route();
+    await settle();
+    await settle();
+    document.getElementById("begin").click();
+    const shownFirst = flattenPaper(6, "A").sections.find((s) => s.id === "R").questions[0];
+    view.querySelector(`.ex-choice[data-v="${wrongOf(shownFirst)}"]`).click();
+    document.getElementById("ex-check").click();
+    const idShown = mistakeId(6, "A", shownFirst.key);
+    const savedByPractice = Boolean(state.mistakes[idShown]) && state.mistakes[idShown].n === 1 && mistakeCounts().open === 1;
+    await go("practice");
+    const practiceLink = view.querySelector('.menu-item[href="#exam/mistakes"]');
+    await go("exam/mistakes");
+    const items = [...view.querySelectorAll(".mb-item")];
+    const redoButton = document.getElementById("mb-redo");
+    check("notebook: a wrong answer in section practice lands in the notebook, which Practice links to and which lists it with a redo button",
+      savedByPractice && Boolean(practiceLink) && practiceLink.textContent.includes("1") && items.length === 1 && items[0].dataset.key === shownFirst.key
+        && Boolean(items[0].querySelector("details.review-card")) && redoButton.textContent.includes("(1)") && view.querySelectorAll("h1").length === 1,
+      `saved ${savedByPractice} link ${Boolean(practiceLink)} items ${items.length} redo ${redoButton ? redoButton.textContent.trim() : "none"}`);
+
+    const attemptsBefore = (state.examAttempts || []).length;
+    redoButton.click();
+    const warned = document.getElementById("mb-note").getAttribute("role") === "alert" && !loadExamProgress().only;
+    redoButton.click();
+    route();
+    await settle();
+    await settle();
+    const redoProgress = loadExamProgress();
+    const stripSub = (continueItems().find((item) => item.id === "exam") || { sub: "" }).sub;
+    document.getElementById("begin").click();
+    const oneOfOne = view.querySelector(".ex-bar-mid").textContent.includes("(1/1)");
+    view.querySelector(`.ex-choice[data-v="${examKey(shownFirst)}"]`).click();
+    document.getElementById("ex-check").click();
+    const rightCounted = state.mistakes[idShown].ok === 1;
+    document.getElementById("ex-next").click();
+    await settle();
+    route();
+    await settle();
+    await settle();
+    const backOnBook = location.hash === "#exam/mistakes" && loadExamProgress() === null && (state.examAttempts || []).length === attemptsBefore;
+    const stillListed = view.querySelectorAll(".mb-item").length === 1 && view.querySelector(".mb-meta").textContent.includes(`1${et("mbRight")}`);
+    noteExamAnswer(6, "A", shownFirst, examKey(shownFirst));
+    await go("exam/mistakes");
+    const emptyAgain = view.querySelectorAll(".mb-item").length === 0 && !document.getElementById("mb-redo") && view.textContent.includes(et("mbFixed"));
+    check("notebook: a redo warns before it replaces an unfinished exam, asks only the listed questions, is not counted as an exam, and the second right answer empties the list",
+      warned && Array.isArray(redoProgress.only) && redoProgress.only.join() === shownFirst.key && stripSub.includes(et("mbRedoMode")) && oneOfOne && rightCounted
+        && backOnBook && stillListed && emptyAgain,
+      `warned ${warned} only ${redoProgress.only} strip ${stripSub.includes(et("mbRedoMode"))} 1/1 ${oneOfOne} right ${rightCounted} back ${backOnBook} listed ${stillListed} empty ${emptyAgain}`);
+
+    const phone = { ...defaultState(), touched: 2, mistakes: { "6|A|x": { n: 2, ok: 0, r: 1, at: 100 }, "6|A|y": { n: 1, ok: 2, r: 0, at: 300 } } };
+    const laptop = { ...defaultState(), touched: 1, mistakes: { "6|A|x": { n: 2, ok: 1, r: 1, at: 200 }, "6|A|y": { n: 1, ok: 0, r: 0, at: 150 }, "6|A|z": { n: 1, ok: 0, r: 2, at: 50 } } };
+    const bookOf = (merged) => JSON.stringify(Object.keys(merged.mistakes).sort().map((key) => [key, merged.mistakes[key]]));
+    const mergedBook = mergeStates(phone, laptop);
+    const plain = mergeStates({ ...defaultState(), touched: 2 }, { ...defaultState(), touched: 1 });
+    check("sync merge: the notebook keeps the entry touched last per question on both sides, a cleared question stays cleared, and no notebook appears from nothing",
+      mergedBook.mistakes["6|A|x"].ok === 1 && mergedBook.mistakes["6|A|y"].ok === 2 && Boolean(mergedBook.mistakes["6|A|z"])
+        && bookOf(mergeStates(laptop, phone)) === bookOf(mergedBook) && !("mistakes" in plain),
+      `x ${mergedBook.mistakes["6|A|x"].ok} y ${mergedBook.mistakes["6|A|y"].ok} z ${Boolean(mergedBook.mistakes["6|A|z"])} plain ${"mistakes" in plain}`);
+
+    const mock = (total, L, R, W, date) => ({ level: 6, set: "A", mode: "full", sections: ["L", "R", "W"], date, scores: { L, R, W }, total, passed: total >= 180, seconds: 60, responses: {} });
+    state.mistakes = { [idShown]: { n: 1, ok: 0, r: wrongOf(shownFirst), at: 10 } };
+    state.examAttempts = [mock(90, 30, 30, 30, 1), mock(140, 60, 30, 50, 2), mock(170, 70, 40, 60, 3), mock(200, 80, 50, 70, 4)];
+    await go("exam");
+    const readyCard = view.querySelector(".ready-card");
+    const readyText = readyCard ? readyCard.textContent : "";
+    const weakButton = readyCard ? readyCard.querySelector('[data-ready-practice="R"]') : null;
+    const bookLinks = view.querySelectorAll('a[href="#exam/mistakes"]').length;
+    state.examAttempts = [];
+    state.mistakes = {};
+    await go("exam");
+    const bareCard = view.querySelector(".ready-card");
+    check("readiness: the Exam page shows the average of the last three full mocks against the pass line, the weakest section with a practise button, and the notebook; with no mock it says how to get one",
+      readyText.includes("170") && readyText.includes(et("readyBelow").replace("{n}", 10)) && Boolean(weakButton) && bookLinks === 2
+        && Boolean(readyCard.querySelector(".pill.red")) && bareCard.textContent.includes(et("readyNone")) && !bareCard.querySelector("[data-ready-practice]")
+        && view.querySelectorAll('a[href="#exam/mistakes"]').length === 0,
+      `170 ${readyText.includes("170")} below ${readyText.includes(et("readyBelow").replace("{n}", 10))} weak ${Boolean(weakButton)} links ${bookLinks}`);
+
+    const dayText = (offset) => {
+      const day = new Date();
+      day.setDate(day.getDate() + offset);
+      return `${day.getFullYear()}-${String(day.getMonth() + 1).padStart(2, "0")}-${String(day.getDate()).padStart(2, "0")}`;
+    };
+    state.examDate = dayText(10);
+    await go("home");
+    const countdown = document.getElementById("exam-countdown");
+    const wordsLeft = wordsAtLevel(6).filter((w) => !state.cards[w.hanzi]).length;
+    const paceShown = countdown ? countdown.textContent.includes(et("pace").replace("{n}", Math.ceil(wordsLeft / 10))) : false;
+    const tenOnHome = countdown ? countdown.querySelector(".hs-num").textContent === "10" : false;
+    await go("exam");
+    const tenOnExam = document.getElementById("ready-days").textContent.includes("10");
+    state.examDate = dayText(-1);
+    await go("home");
+    const pastHidden = !document.getElementById("exam-countdown") && examDaysLeft() === null;
+    await go("me");
+    const dateInput = document.getElementById("exam-date");
+    dateInput.value = dayText(30);
+    dateInput.dispatchEvent(new Event("change"));
+    const setInProfile = state.examDate === dayText(30) && examDaysLeft() === 30;
+    dateInput.value = "";
+    dateInput.dispatchEvent(new Event("change"));
+    const clearedInProfile = !("examDate" in state);
+    check("exam date: set in Profile, it shows the days left and a words-per-day pace on Home and the days on the Exam page; a past or cleared date shows nothing",
+      tenOnHome && paceShown && tenOnExam && pastHidden && setInProfile && clearedInProfile,
+      `home ${tenOnHome} pace ${paceShown} exam ${tenOnExam} past ${pastHidden} set ${setInProfile} cleared ${clearedInProfile}`);
+
+    const skip = document.querySelector("a.skip");
+    state.lang = "en";
+    updateTopbar();
+    const skipEnglish = skip.textContent;
+    state.lang = "id";
+    updateTopbar();
+    const skipIndonesian = skip.textContent;
+    check("language: the skip link is in the chosen language",
+      skipEnglish === "Skip to content" && skipIndonesian === "Lewati ke konten", `en "${skipEnglish}" id "${skipIndonesian}"`);
+
+    if (keepExam === null) {
+      localStorage.removeItem(EXAM_PROGRESS_KEY);
+    } else {
+      localStorage.setItem(EXAM_PROGRESS_KEY, keepExam);
+    }
+    restore("mistakes", keepMistakes);
+    restore("examAttempts", keepAttempts);
+    restore("examDate", keepDate);
+    restore("examLevel", keepExamLevel);
+    state.xp = keepXp;
+    state.days = JSON.parse(keepDays);
+    state.lang = keepLang;
+    state.level = keepLevel;
+    updateTopbar();
+    location.hash = keepHash;
+  }
+
   state = JSON.parse(saved);
 
   const failed = results.filter((r) => !r.pass);

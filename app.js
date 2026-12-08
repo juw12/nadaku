@@ -1060,6 +1060,10 @@ function updateTopbar() {
   document.getElementById("top-xp").innerHTML = `${icon("star", 16)}<span>${state.xp} XP</span>`;
   document.getElementById("top-xp").setAttribute("aria-label", `${state.xp} XP`);
   document.documentElement.lang = state.lang;
+  const skip = document.querySelector("a.skip");
+  if (skip) {
+    skip.textContent = state.lang === "id" ? "Lewati ke konten" : "Skip to content";
+  }
 }
 
 function route() {
@@ -1228,7 +1232,7 @@ function mascotSay(mood, text, size = 64) {
 
 // ---------- Continue: what is unfinished, one press away (Home and Practice) ----------
 // The version shown in Profile. The newest entry of versions.json must carry the same number (a self-test checks it).
-const APP_VERSION = "15";
+const APP_VERSION = "16";
 const CONTINUE_TEXT = {
   id: {
     title: "Lanjutkan dari terakhir", go: "Lanjutkan", course: "Kursus HSK 6",
@@ -1276,7 +1280,7 @@ function continueItems() {
       id: "exam",
       href: "#exam/go",
       title: `${et("resume")}: HSK ${esc(String(progress.level))} · ${et("paperSet")} ${esc(String(progress.set || "A"))}`,
-      sub: `${progress.mode === "full" ? et("simMode") : et("practiceMode")} · ${sectionName(section)} · ${et("question")} ${(progress.qIndex || 0) + 1}`,
+      sub: `${progress.only ? et("mbRedoMode") : progress.mode === "full" ? et("simMode") : et("practiceMode")} · ${sectionName(section)} · ${et("question")} ${(progress.qIndex || 0) + 1}`,
     });
   }
   return items;
@@ -1380,11 +1384,25 @@ function renderHome() {
         <span class="hs-num">${levelLearned}</span>
         <span><b>HSK ${state.level}</b><small>/ ${levelWords.length}</small></span>
       </a>
+      ${examCountdownHtml(levelWords.length - levelLearned)}
     </section>
 
     ${syncNoteHtml(true)}
     </aside>
     </div>`;
+}
+
+// Days to the exam date set in Profile, with the pace that finishes this level's word list by then.
+function examCountdownHtml(wordsLeft) {
+  const days = typeof examDaysLeft === "function" ? examDaysLeft() : null;
+  if (days === null) {
+    return "";
+  }
+  const pace = wordsLeft > 0 ? et("pace").replace("{n}", Math.ceil(wordsLeft / Math.max(1, days))) : et("paceDone");
+  return `<a class="hs-item" id="exam-countdown" href="#exam">
+        <span class="hs-num">${days}</span>
+        <span><b>${days === 0 ? et("examToday") : et("daysLeft")}</b><small>${pace}</small></span>
+      </a>`;
 }
 
 // One row of a menu: icon, name, one line of what it is, arrow.
@@ -1401,6 +1419,7 @@ function renderPractice() {
   const weak = weakestTone();
   // The HSK 6 course lives under Exam, but learners look for it here too.
   const showCourse = typeof COURSE !== "undefined" && (state.level === 6 || continueItems().some((item) => item.id === "course"));
+  const openMistakeCount = typeof mistakeCounts === "function" ? mistakeCounts().open : 0;
   view.innerHTML = `
     <h1>${t("practice")}</h1>
     <p class="sub">${t("practiceLead")}</p>
@@ -1411,6 +1430,7 @@ function renderPractice() {
       ${menuItemHtml("#talk", icon("chat", 22), t("talk"), t("talkDesc"))}
       ${menuItemHtml("#indo", FLAG_ID, t("indoTitle"), t("indoDesc"))}
       ${showCourse ? menuItemHtml("#course", icon("book", 22), kt("card"), `${courseDoneCount()} / ${COURSE.lessons.length} ${kt("lessons")}`) : ""}
+      ${openMistakeCount ? menuItemHtml("#exam/mistakes", icon("review", 22), et("mbTitle"), `${openMistakeCount} ${et("mbOpen")}`) : ""}
     </nav>`;
 }
 
@@ -2647,6 +2667,8 @@ function renderSettings() {
         ${select("level", LEVELS.map((lv) => `<option value="${lv}" ${lv === state.level ? "selected" : ""}>HSK ${lv} (${wordsAtLevel(lv).length})</option>`).join(""))}</div>
       <div class="list-item"><label for="goal" style="flex:1">${t("dailyGoal")} (XP)</label>
         ${select("goal", [10, 20, 30, 50, 80].map((g) => `<option ${g === state.goal ? "selected" : ""}>${g}</option>`).join(""))}</div>
+      <div class="list-item"><label for="exam-date" style="flex:1">${et("examDay")}</label>
+        <input type="date" id="exam-date" value="${esc(state.examDate || "")}"></div>
     </section>
     <section class="card set-card" aria-labelledby="set-look">
       <h2 id="set-look">${t("setLook")}</h2>
@@ -2705,6 +2727,14 @@ function renderSettings() {
   };
   document.getElementById("goal").onchange = (e) => {
     state.goal = Number(e.target.value);
+    saveState();
+  };
+  document.getElementById("exam-date").onchange = (e) => {
+    if (/^\d{4}-\d{2}-\d{2}$/.test(e.target.value)) {
+      state.examDate = e.target.value;
+    } else {
+      delete state.examDate;
+    }
     saveState();
   };
   const download = (name, text, type) => {

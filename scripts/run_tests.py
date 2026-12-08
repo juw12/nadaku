@@ -93,6 +93,15 @@ def main():
                 if shots:
                     page.screenshot(path=str(shots / f"{name.replace('/', '_')}_{width}.png"), full_page=True)
             context.close()
+        if shots:
+            # The start page as it looks when the scripts have not arrived: the loading line, then the reload button.
+            context = browser.new_context(viewport={"width": 390, "height": 844})
+            page = context.new_page()
+            page.route("**/*.js", lambda route: route.abort())
+            page.goto(base_url + "index.html")
+            page.wait_for_selector("#boot-slow:not([hidden])", timeout=15000)
+            page.screenshot(path=str(shots / "start_slow_390.png"))
+            context.close()
         browser.close()
     if server:
         server.shutdown()

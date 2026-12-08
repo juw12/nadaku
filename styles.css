@@ -1255,3 +1255,8 @@ body.hskk-on .nada-fab { display: none; }
 @media (min-width: 1200px) {
   .home-side #exam-countdown { border-top: none; }
 }
+
+/* v17: the line shown before the app has drawn its first page */
+.boot { padding: 56px 16px; text-align: center; color: var(--muted); }
+.boot p { margin: 0 0 12px; }
+.boot .btn { margin-left: 8px; }

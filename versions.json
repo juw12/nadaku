@@ -2,6 +2,17 @@
   "note": "Built from the commit subjects and pull request titles of juw12/nadaku. It starts at v4, the first commit in the repository.",
   "releases": [
     {
+      "version": "17",
+      "date": "2026-12-08",
+      "title": "No blank start, and updates apply themselves",
+      "changes": [
+        "The app shows 'Loading Nadaku' while it starts, and a Reload button if the start takes longer than 8 seconds, in place of an empty page.",
+        "A new version now applies itself: the page reloads once on Home or the Practice list, never in the middle of an exam, a lesson or a form. Before, the app had to be opened twice.",
+        "A new offline cache is filled straight from the server, so it cannot keep an old copy of a file.",
+        "190 checks, cache v21. PR #8."
+      ]
+    },
+    {
       "version": "16",
       "date": "2026-12-08",
       "title": "Mistake notebook, readiness card and exam date",

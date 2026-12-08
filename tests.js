@@ -2112,6 +2112,41 @@
     location.hash = keepHash;
   }
 
+  {
+    // v17: no blank start, and an update applies itself only where nothing is lost
+    const keepHash = location.hash;
+    let reloads = 0;
+    const countReload = () => {
+      reloads += 1;
+    };
+    updateWaiting = false;
+    location.hash = "home";
+    const idle = applyUpdateWhenSafe(countReload);
+    updateWaiting = true;
+    location.hash = "exam";
+    const heldOnExam = applyUpdateWhenSafe(countReload);
+    location.hash = "course/4";
+    const heldInLesson = applyUpdateWhenSafe(countReload);
+    location.hash = "me";
+    const heldOnForm = applyUpdateWhenSafe(countReload);
+    location.hash = "practice";
+    const doneOnPractice = applyUpdateWhenSafe(countReload);
+    const again = applyUpdateWhenSafe(countReload);
+    check("update: a new version reloads the page once, on Home or the Practice list only, never on the exam, in a lesson or on a form",
+      idle === false && heldOnExam === false && heldInLesson === false && heldOnForm === false && doneOnPractice === true && again === false
+        && reloads === 1 && updateWaiting === false,
+      `idle ${idle} exam ${heldOnExam} lesson ${heldInLesson} form ${heldOnForm} practice ${doneOnPractice} again ${again} reloads ${reloads}`);
+    location.hash = keepHash;
+
+    const shell = await (await fetch("index.html")).text();
+    const worker = await (await fetch("sw.js")).text();
+    const bootInView = /<main id="view"[^>]*>\s*<div class="boot" id="boot" role="status">/.test(shell);
+    const bootBeforeScripts = shell.indexOf('id="boot-reload"') > 0 && shell.indexOf("setTimeout") < shell.indexOf('src="words.js"');
+    check("start: the page shows a loading line, with a reload button after 8 seconds, until the app draws; a new offline cache is filled from the server, not from the browser's copy",
+      bootInView && bootBeforeScripts && shell.includes("8000") && worker.includes('cache: "reload"') && !document.getElementById("boot"),
+      `boot ${bootInView} before ${bootBeforeScripts} reload-cache ${worker.includes('cache: "reload"')} gone ${!document.getElementById("boot")}`);
+  }
+
   state = JSON.parse(saved);
 
   const failed = results.filter((r) => !r.pass);

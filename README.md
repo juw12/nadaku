@@ -2,7 +2,7 @@
 
 **Live:** https://juw12.github.io/nadaku/ (HTTPS → mic, install and offline cache work out of the box).
 **Local:** double-click `start.bat`, or open `index.html` in Chrome/Edge.
-`?demo=1` shows sample progress · `?test=1` runs the 126 automated checks.
+`?demo=1` shows sample progress · `?test=1` runs the 136 automated checks.
 
 ## Get it on your device
 
@@ -26,6 +26,7 @@ The Windows, Mac and Android apps are the web app in its own window ([`desktop/`
 - **Tones:** native syllable audio + **Tone Mirror**: speak and see your pitch curve; on-device classifier built from native-speaker pitch templates — **90.6 % on 1,491 native recordings end-to-end in the browser (2-fold cross-validated: 91.1 %)**, up from 85.3 % for the old rule-based version. Fully offline.
 - **Audio:** 5,363 / 5,363 words offline: 4,305 whole-word native recordings + 1,058 composed from native syllables with tone-sandhi rules (3-3, 不, 一).
 - **Paket A / Paket B (v11):** every level now has two complete practice papers in the same official format. Written HSK 1-6: 481 items in Paket A plus 481 new items in Paket B (same sections, item counts, times and pass lines; no Paket A passage or sentence reused, every key re-checked by an independent solver model, vocabulary held to the level). HSKK: a second speaking set for Beginner, Intermediate and Advanced (47 more items, same parts and timing). Pick Paket A or B on the exam card; attempts remember which paper you took.
+- **HSK 6 strategy course (v12):** nine short lessons in the Ujian tab (shown for HSK 6, or open `#course`) for the parts that cost the most points: a 12-question starting test with a short summary, the six 语病 types, a three-step 语病 scan, 选词填空 collocations, 选句填空 and long-passage reading order, two 缩写 lessons, listening strategy, and a hand-off to the timed mock. 61 drill items with instant feedback and the reason for every key, a retry round that holds only the items you missed, and a 缩写 drill that hides the story while you write, counts characters live, then shows a key-point checklist, a model answer and an estimate. Simplified and traditional characters both match the key points.
 - **Official sample papers, linked:** the Ujian tab has a "Contoh soal resmi" list for the chosen level: the official HSK sample paper with answer key (Chinese Testing International), the CTI download centre (listening audio, HSK 1-6, HSK 7-9, HSKK), the LSE and Groningen Confucius Institute pages (HSK and HSKK papers with audio) and a community collection of HSK/HSKK samples. Nadaku links to these and does not copy them, because the papers are (c) Chinese Testing International. They need internet and open in a new tab.
 - **Writing:** stroke-order checking for all 1,799 characters (Watch / Trace / Recall).
 - **Speaking:** "Hold & repeat" shadowing in roleplays (offline); online speech recognition is opt-in. A full HSKK speaking mock sits in the Ujian tab.
@@ -42,6 +43,7 @@ The Windows, Mac and Android apps are the web app in its own window ([`desktop/`
 - 4,868 example translations and 471 HSK 4-6 gloss fixes are machine-made (labelled MT for examples); spot checks read well but no human has reviewed them all.
 - Offline sentence audio is chained word recordings; when the phone has a Chinese voice (most Android/iOS phones), the device voice reads whole sentences instead.
 - The mock exam uses original practice items in the official format, not official past papers. Items are model-written and checked by a second model plus vocabulary rules, not by a certified HSK examiner. Writing scores (sentences, essay, summary) are an estimate from length, required words and overlap with a sample answer. Listening audio uses the device's Mandarin voice (male/female); without one it falls back to chained native word recordings, which sound less natural. Line icons stand in for the exam's photos. The HSKK speaking score is a self-rated estimate: you rate your own recordings with the rubric (optionally helped by online recognition), while the real HSKK is rated by examiners. Recordings stay on your device and are not uploaded. HSKK items are original, written for this app, with vocabulary checked against the HSK lists for each level.
+- The HSK 6 strategy course is original practice material written with a language model and checked by hand and by the self-tests, not by a certified HSK examiner. Its 缩写 score is an automatic estimate from key points, length and title; it does not check grammar or style. Listening items use the device voice.
 - Not yet tested with real learners. The pilot kit is ready: `pilot/README.md` (protocol + Indonesian invitation) and `pilot/analyze.py`.
 
 ## Pilot

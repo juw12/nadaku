@@ -1097,3 +1097,75 @@ body.hskk-on .nada-fab { display: none; }
 .papers-list li:last-child { border-bottom: 1px solid var(--line); }
 .papers-list a { display: block; padding: 11px 0; color: var(--ink); text-underline-offset: 3px; }
 .papers-card .tiny { font-size: 0.8rem; }
+
+/* HSK 6 strategy course (course_ui.js) */
+.cr-kicker { margin: 0 0 2px; font-size: 13px; color: var(--muted); letter-spacing: .05em; text-transform: uppercase; }
+.cr-kicker span[lang] { letter-spacing: 0; text-transform: none; font-size: 14px; }
+.cr-lessons { list-style: none; margin: 14px 0; padding: 0; border: 1px solid var(--line); border-radius: 4px; background: var(--card); }
+.cr-lessons li + li { border-top: 1px solid var(--line); }
+.cr-lesson { display: grid; grid-template-columns: 28px 1fr auto; gap: 12px; align-items: center; min-height: 60px; padding: 10px 14px; color: var(--ink); text-decoration: none; }
+.cr-lesson:hover { background: var(--soft2); }
+.cr-num { font-family: "Source Serif 4", "Noto Serif CJK SC", serif; font-size: 20px; font-weight: 600; color: var(--muted); font-variant-numeric: tabular-nums; text-align: center; }
+.cr-lesson.current .cr-num { color: var(--red); }
+.cr-main { display: grid; gap: 2px; min-width: 0; }
+.cr-main b { font-weight: 600; }
+.cr-notes { line-height: 1.6; }
+.cr-notes > :first-child { margin-top: 0; }
+.cr-notes > :last-child { margin-bottom: 0; }
+.cr-notes p, .cr-list { max-width: 68ch; }
+.cr-notes p { margin: 0 0 10px; }
+.cr-h { font-family: "Source Serif 4", "Noto Serif CJK SC", serif; font-size: 16px; font-weight: 600; margin: 18px 0 6px; }
+.cr-list { padding-left: 22px; margin: 6px 0 12px; }
+.cr-list li { margin: 5px 0; }
+.cr-table-wrap { overflow-x: auto; margin: 6px 0 14px; }
+.cr-table { margin: 0; font-variant-numeric: normal; }
+.cr-table th, .cr-table td { vertical-align: top; padding: 9px 12px 9px 0; font-size: 15px; line-height: 1.5; }
+.cr-table td:first-child { white-space: nowrap; font-weight: 600; }
+.cr-table tr:last-child td { border-bottom: 0; }
+.cr-drills { list-style: none; margin: 0; padding: 0; }
+.cr-drills li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 0; border-top: 1px solid var(--line); }
+.cr-drills li:first-child { border-top: 0; padding-top: 0; }
+.cr-drills li:last-child { padding-bottom: 0; }
+.cr-drills .btn.small, .cr-nav .btn.small { min-height: 44px; display: inline-flex; align-items: center; gap: 6px; }
+.cr-nav { display: flex; justify-content: space-between; gap: 10px; margin: 16px 0; }
+.cr-bar { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.cr-bar .back-link { margin-bottom: 0; min-height: 44px; }
+.cr-progress { height: 3px; background: var(--line); margin: 4px 0 16px; }
+.cr-progress span { display: block; height: 100%; background: var(--ink); }
+.cr-zh { font-size: 18px; line-height: 1.75; margin: 0 0 6px; }
+.ex-stmt.cr-zh { margin: 12px 0; font-size: 19px; }
+.ex-choice[disabled] { cursor: default; }
+.ex-choice.cr-right { border-color: var(--ok-ink); box-shadow: inset 0 0 0 1px var(--ok-ink); background: var(--ok-bg); }
+.ex-choice.cr-wrong { border-color: var(--red); box-shadow: inset 0 0 0 1px var(--red); background: var(--bad-bg); }
+.ex-choice.cr-right .ex-letter { background: var(--ok-ink); border-color: var(--ok-ink); color: var(--bg); }
+.ex-choice.cr-wrong .ex-letter { background: var(--red); border-color: var(--red); color: var(--bg); }
+.cr-blank { display: inline-block; padding: 0 6px; margin: 0 3px; border-bottom: 2px solid var(--ink); font-size: 15px; font-weight: 600; white-space: nowrap; }
+.cr-blank.cr-right { color: var(--ok-ink); border-color: var(--ok-ink); }
+.cr-blank.cr-wrong { color: var(--red); border-color: var(--red); }
+.cr-rows { display: grid; gap: 8px; margin: 12px 0 14px; }
+.cr-row { display: grid; grid-template-columns: 36px 1fr; align-items: center; gap: 8px; }
+.cr-row-label { font-weight: 600; color: var(--muted); font-variant-numeric: tabular-nums; }
+.cr-row .ex-choices { margin: 0; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+.cr-row .ex-choice { min-height: 44px; justify-content: center; padding: 6px 0; font-weight: 700; }
+.cr-label { display: block; font-size: 14px; font-weight: 600; margin: 12px 0 4px; }
+.cr-input { width: 100%; box-sizing: border-box; min-height: 44px; font: inherit; font-size: 18px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 4px; background: var(--surface); color: var(--ink); }
+.cr-input:focus { outline: 2px solid var(--focus); outline-offset: 1px; }
+.cr-check { list-style: none; margin: 0 0 10px; padding: 0; display: grid; gap: 8px; }
+.cr-check li { display: grid; grid-template-columns: 20px 1fr; gap: 8px; align-items: start; line-height: 1.45; }
+.cr-check .i { margin-top: 2px; }
+.cr-check .hit .i { color: var(--ok-ink); }
+.cr-check .miss { color: var(--muted); }
+.cr-check .miss .i { color: var(--red); }
+.cr-original summary { cursor: pointer; font-weight: 600; min-height: 28px; }
+.cr-original-body { margin-top: 10px; }
+.cr-foot { display: flex; gap: 8px; margin: 14px 0 76px; }
+.cr-foot [hidden] { display: none; }
+.cr-foot .btn { flex: 1; min-height: 48px; }
+#cr-feedback .ex-feedback { color: var(--ink); }
+#cr-feedback .ex-feedback.ok > b { color: var(--ok-ink); }
+#cr-feedback .ex-feedback.bad > b { color: var(--red); }
+.cr-link { color: var(--ink); text-decoration: underline; text-decoration-color: var(--muted); text-underline-offset: 3px; }
+.cr-link:hover { text-decoration-color: var(--red); }
+.cr-score { font-family: "Source Serif 4", "Noto Serif CJK SC", serif; font-size: 44px; font-weight: 600; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.cr-actions { display: grid; gap: 8px; margin: 14px 0; }
+.course-card .btn { margin-top: 12px; }

@@ -1052,6 +1052,220 @@
     location.hash = keepHash;
   }
 
+  // ---------- v12: HSK 6 strategy course ----------
+  {
+    const keepHash = location.hash;
+    const keepCourse = state.course ? JSON.stringify(state.course) : null;
+    const keepXp = state.xp;
+    const keepDays = JSON.stringify(state.days);
+    const keepExamLevel = state.examLevel;
+    const keepOnboarded = state.onboarded;
+    const keepLang = state.lang;
+    const settle = () => new Promise((resolve) => setTimeout(resolve, 30));
+    state.onboarded = true;
+
+    const lessons = COURSE.lessons;
+    const drills = lessons.flatMap((lesson) => lesson.drills);
+    const items = drills.flatMap((drill) => drill.items.map((item, index) => ({ item, where: `${drill.id}#${index + 1}` })));
+    const pair = (value) => Boolean(value && typeof value.id === "string" && value.id.trim() && typeof value.en === "string" && value.en.trim());
+    const structure = [];
+    if (lessons.map((lesson) => lesson.id).join(",") !== "l0,l1,l2,l3,l4,l5,l6,l7,l8") {
+      structure.push("lesson ids");
+    }
+    if (new Set(drills.map((drill) => drill.id)).size !== drills.length) {
+      structure.push("duplicate drill id");
+    }
+    for (const lesson of lessons) {
+      if (!pair(lesson.title) || !pair(lesson.goal) || !lesson.zh || !lesson.notes.length) {
+        structure.push(`${lesson.id} header`);
+      }
+      if (lesson.mock ? lesson.drills.length !== 0 : lesson.drills.length === 0) {
+        structure.push(`${lesson.id} drills`);
+      }
+      for (const drill of lesson.drills) {
+        if (!drill.id.startsWith(`${lesson.id}.d`) || !pair(drill.title) || !drill.items.length) {
+          structure.push(drill.id);
+        }
+      }
+    }
+    for (const { item, where } of items) {
+      let valid = pair(item.why);
+      if (item.k === "judge") {
+        valid = valid && HAN.test(item.zh) && typeof item.ok === "boolean" && (item.ok || (Boolean(COURSE_FLAW_TYPES[item.type]) && Boolean(item.fix) && item.fix !== item.zh));
+        HAN.lastIndex = 0;
+      } else if (item.k === "mc") {
+        valid = valid && item.opts.length === 4 && new Set(item.opts).size === 4 && Number.isInteger(item.a) && item.a >= 0 && item.a < 4
+          && Boolean(item.ask || item.stem || item.audio) && (!item.stem || Boolean(item.ask) || item.stem.includes("____"));
+      } else if (item.k === "insert") {
+        const blanks = (item.passage.match(/\(\d\)/g) || []).length;
+        valid = valid && blanks === 5 && item.opts.length === 5 && [...item.a].sort().join("") === "01234";
+      } else if (item.k === "summary") {
+        valid = valid && item.min < item.max && item.readSec >= 60 && item.story.length > 0 && item.points.length >= 5
+          && item.points.every((point) => pair(point.label) && point.need.length > 0 && point.need.every((group) => group.length > 0));
+      } else {
+        valid = false;
+      }
+      if (!valid) {
+        structure.push(where);
+      }
+    }
+    check("course: 9 lessons (l0-l8) with unique drills, and every one of the items is well-formed for its kind",
+      structure.length === 0 && items.length >= 60, `${items.length} items; bad: ${structure.slice(0, 6).join(", ")}`);
+
+    const mcItems = items.filter(({ item }) => item.k === "mc");
+    const spread = [0, 1, 2, 3].map((slot) => mcItems.filter(({ item }) => item.a === slot).length);
+    check("course: multiple-choice keys are spread over A-D (no slot above 40%)", Math.max(...spread) / mcItems.length <= 0.4, spread.join("/"));
+
+    const courseCopy = JSON.stringify(COURSE) + JSON.stringify(COURSE_TEXT);
+    const emojiRe = /[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/u;
+    const textKeysMatch = Object.keys(COURSE_TEXT.id).sort().join() === Object.keys(COURSE_TEXT.en).sort().join();
+    check("course: Indonesian and English UI text have the same keys, and no copy uses emoji or exclamation marks",
+      textKeysMatch && !emojiRe.test(courseCopy) && !/[!！]/.test(JSON.stringify(COURSE_TEXT)) && COURSE_TEXT.id.honest.includes("perkiraan"));
+
+    const summaries = items.filter(({ item }) => item.k === "summary");
+    const modelProblems = summaries.filter(({ item }) => {
+      const result = courseSummaryScore(item, item.model.title, item.model.text);
+      return result.chars < item.min || result.chars > item.max || result.score < 0.9 || !item.model.title;
+    });
+    check("course: each model summary fits its own length range and covers at least 90% under the app's scoring",
+      summaries.length === 3 && modelProblems.length === 0,
+      summaries.map(({ item, where }) => `${where}: ${charCount(item.model.text)} chars, ${courseSummaryScore(item, item.model.title, item.model.text).score.toFixed(2)}`).join("; "));
+
+    const first = summaries[0].item;
+    const traditional = "研究發現，單純重複未必帶來進步。技能夠用後，人會進入自動化狀態，不再主動糾正錯誤。真正有效的是刻意練習：走出舒適區，針對弱點設定目標並及時獲得反饋。但它並不愉快，所以多數人半途而廢。";
+    const tradScore = courseSummaryScore(first, "熟一定能生巧嗎？", traditional);
+    const noTitle = courseSummaryScore(first, "", traditional);
+    const tooShort = courseSummaryScore(first, "题目", "重复不一定带来进步。要刻意练习。");
+    const empty = courseSummaryScore(first, "题目", "重复");
+    check("course summary scoring: traditional characters match the key points; no title costs 10%; short text loses length credit; under 10 characters scores 0",
+      tradScore.hits.every(Boolean) && Math.abs(tradScore.score - noTitle.score - 0.1) < 1e-9 && tooShort.lengthFactor < 1 && tooShort.score < tradScore.score
+      && empty.score === 0 && empty.hits.every((hit) => !hit),
+      `trad ${tradScore.score.toFixed(2)} (${tradScore.hits.filter(Boolean).length}/${first.points.length}), no title ${noTitle.score.toFixed(2)}, short ${tooShort.score.toFixed(2)}, empty ${empty.score}`);
+
+    const insertItem = items.find(({ item }) => item.k === "insert").item;
+    const twoRight = insertItem.a.map((option, blank) => (blank < 2 ? option : -1));
+    const judgeItem = items.find(({ item }) => item.k === "judge" && !item.ok).item;
+    check("course scoring: judge and choice are all-or-nothing, 选句填空 gives credit per blank, and blanks weigh more in the drill percent",
+      courseScoreItem(judgeItem, false) === 1 && courseScoreItem(judgeItem, true) === 0 && courseScoreItem(mcItems[0].item, mcItems[0].item.a) === 1
+      && courseScoreItem(mcItems[0].item, (mcItems[0].item.a + 1) % 4) === 0 && Math.abs(courseScoreItem(insertItem, twoRight) - 0.4) < 1e-9
+      && courseItemWeight(insertItem) === 5 && coursePercent([insertItem, mcItems[0].item], [1, 0]) === 83);
+
+    // UI: lesson list, lesson page, a full drill, the missed-item retry
+    state.course = {};
+    const uiErrors = [];
+    location.hash = "course";
+    route();
+    await settle();
+    if (view.querySelectorAll(".cr-lesson").length !== 9 || !view.querySelector("#cr-resume") || document.body.dataset.route !== "course"
+      || !document.querySelector("#tabbar a.active[href='#exam']")) {
+      uiErrors.push("course home");
+    }
+    location.hash = "course/l1";
+    route();
+    await settle();
+    if (!view.querySelector(".cr-notes table") || view.querySelectorAll(".cr-drills li").length !== 1 || state.course.last !== "l1") {
+      uiErrors.push("lesson page");
+    }
+    const l1 = courseDrill("l1.d1").drill;
+    const answerRun = async (wrongIndexes) => {
+      for (let step = 0; step < 50 && courseRun && !courseRun.done; step += 1) {
+        const index = courseRun.order[courseRun.pos];
+        const item = l1.items[index];
+        const wantOk = wrongIndexes.includes(index) ? !item.ok : item.ok;
+        view.querySelectorAll("#cr-item .ex-choice")[wantOk ? 0 : 1].click();
+        document.getElementById("cr-check").click();
+        if (!view.querySelector(".ex-feedback")) {
+          uiErrors.push(`no feedback at ${index}`);
+        }
+        document.getElementById("cr-next").click();
+      }
+    };
+    courseRun = null;
+    location.hash = "course/l1.d1";
+    route();
+    await settle();
+    const checkStartsDisabled = document.getElementById("cr-check").disabled;
+    await answerRun([1, 4]);
+    const afterFirst = JSON.stringify([state.course.best["l1.d1"], state.course.missed["l1.d1"]]);
+    const resultShown = Boolean(view.querySelector(".cr-score")) && view.querySelector(".cr-score").textContent === "75%";
+    courseRun = null;
+    location.hash = "course/l1.d1.x";
+    route();
+    await settle();
+    const retryLength = courseRun.order.length;
+    await answerRun([]);
+    check("course UI: lesson list, lesson notes, a drill with instant feedback, saved best score, and a retry that holds only the missed items",
+      uiErrors.length === 0 && checkStartsDisabled && afterFirst === JSON.stringify([75, [1, 4]]) && resultShown && retryLength === 2
+      && state.course.missed["l1.d1"].length === 0 && state.course.best["l1.d1"] === 75,
+      `${uiErrors.join(", ")} first ${afterFirst} retry ${retryLength} missed ${JSON.stringify(state.course.missed["l1.d1"])}`);
+
+    // UI: summary drill (read, write with the story hidden, estimate with checklist and model answer)
+    courseRun = null;
+    location.hash = "course/l5.d1";
+    route();
+    await settle();
+    const l5 = courseDrill("l5.d1").drill.items[0];
+    const readPhase = Boolean(view.querySelector(".ex-readbar")) && Boolean(view.querySelector(".ex-passage")) && !document.getElementById("cr-body");
+    document.getElementById("cr-write").click();
+    const storyHidden = !view.querySelector(".ex-passage") && Boolean(document.getElementById("cr-body"));
+    document.getElementById("cr-title").value = l5.model.title;
+    document.getElementById("cr-body").value = l5.model.text;
+    document.getElementById("cr-body").oninput();
+    const liveCount = document.getElementById("cr-count").textContent === String(charCount(l5.model.text));
+    document.getElementById("cr-check").click();
+    const checklist = view.querySelectorAll(".cr-check li").length === l5.points.length + 2;
+    const savedText = state.course.texts["l5.d1"] && state.course.texts["l5.d1"].body === l5.model.text;
+    document.getElementById("cr-next").click();
+    check("course UI: the 缩写 drill hides the story while writing, counts characters live, then shows the key-point checklist, the model answer and an estimate",
+      readPhase && storyHidden && liveCount && checklist && savedText && state.course.best["l5.d1"] >= 90 && courseLessonStatus(courseLesson("l5")).done,
+      `read ${readPhase} hidden ${storyHidden} count ${liveCount} checklist ${checklist} best ${state.course.best["l5.d1"]}`);
+
+    // Exam home card and the hand-off to the timed mock
+    state.examLevel = 6;
+    location.hash = "exam";
+    route();
+    await settle();
+    await settle();
+    const cardAtSix = Boolean(view.querySelector(".course-card a[href='#course']"));
+    state.examLevel = 3;
+    route();
+    await settle();
+    await settle();
+    const cardAtThree = Boolean(view.querySelector(".course-card"));
+    location.hash = "course/l8";
+    route();
+    await settle();
+    const mockButton = document.getElementById("cr-mock");
+    if (mockButton) {
+      mockButton.click();
+    }
+    await settle();
+    check("course: the exam tab shows the course card for HSK 6 only, and the last lesson opens the HSK 6 timed mock",
+      cardAtSix && !cardAtThree && Boolean(mockButton) && state.examLevel === 6 && location.hash === "#exam",
+      `six ${cardAtSix} three ${cardAtThree} level ${state.examLevel} hash ${location.hash}`);
+
+    state.lang = "en";
+    location.hash = "course/l2";
+    route();
+    await settle();
+    const englishLesson = view.querySelector("h1").textContent === COURSE.lessons[2].title.en;
+    state.lang = keepLang;
+    check("course: lesson pages follow the app language", englishLesson);
+
+    courseRun = null;
+    if (keepCourse === null) {
+      delete state.course;
+    } else {
+      state.course = JSON.parse(keepCourse);
+    }
+    state.xp = keepXp;
+    state.days = JSON.parse(keepDays);
+    state.examLevel = keepExamLevel;
+    state.onboarded = keepOnboarded;
+    saveState();
+    location.hash = keepHash;
+  }
+
   state = JSON.parse(saved);
 
   const failed = results.filter((r) => !r.pass);

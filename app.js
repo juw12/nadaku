@@ -994,7 +994,7 @@ const TAB_OF = {
   learn: "vocab", review: "vocab",
   tones: "practice", write: "practice", talk: "practice", indo: "practice",
   course: "exam",
-  stats: "me",
+  stats: "me", versions: "me",
 };
 
 const view = document.getElementById("view");
@@ -1078,6 +1078,7 @@ function route() {
     stats: renderStats,
     indo: renderIndo,
     course: (courseArg) => renderCourseScreen(courseArg),
+    versions: renderVersions,
   };
   let screen = screens[name] || renderHome;
   if (!state.onboarded && name !== "me") {
@@ -1225,6 +1226,127 @@ function mascotSay(mood, text, size = 64) {
   return `<div class="mascot-say">${mascotSvg(mood, size)}<div class="say-bubble">${esc(text)}</div></div>`;
 }
 
+// ---------- Continue: what is unfinished, one press away (Home and Practice) ----------
+// The version shown in Profile. The newest entry of versions.json must carry the same number (a self-test checks it).
+const APP_VERSION = "15";
+const CONTINUE_TEXT = {
+  id: {
+    title: "Lanjutkan dari terakhir", go: "Lanjutkan", course: "Kursus HSK 6",
+    savedAs: "Tersimpan di akun {name}. Tetap jalan tanpa internet.",
+    local: "Jalan tanpa internet. Progres tersimpan di perangkat ini.",
+    signIn: "Masuk untuk lanjut di HP",
+    versions: "Riwayat versi", versionsLead: "Apa yang berubah di tiap versi Nadaku (dalam bahasa Inggris).",
+    running: "versi ini", changes: "perubahan", loading: "Memuat…",
+    versionsFail: "Riwayat versi belum bisa dimuat. Coba lagi saat online.",
+  },
+  en: {
+    title: "Continue where you stopped", go: "Continue", course: "HSK 6 course",
+    savedAs: "Saved to your account {name}. Still works without internet.",
+    local: "Works without internet. Progress is stored on this device.",
+    signIn: "Sign in to continue on your phone",
+    versions: "Version history", versionsLead: "What changed in each version of Nadaku.",
+    running: "this version", changes: "changes", loading: "Loading…",
+    versionsFail: "The version history could not be loaded. Try again when you are online.",
+  },
+};
+
+function ct(key) {
+  return (CONTINUE_TEXT[state.lang] || CONTINUE_TEXT.id)[key] ?? key;
+}
+
+// The unfinished things, most useful first: the next course lesson, then a mock exam left half-way.
+function continueItems() {
+  const items = [];
+  const store = typeof COURSE !== "undefined" && state.course && typeof state.course === "object" ? courseState() : null;
+  if (store && (Object.keys(store.best).length > 0 || store.last)) {
+    const next = courseNextLesson();
+    if (next) {
+      items.push({
+        id: "course",
+        href: `#course/${next.id}`,
+        title: `${kt("lesson")} ${courseLessonNumber(next)} · ${cz(next.title)}`,
+        sub: `${ct("course")} · ${courseDoneCount()} ${kt("of")} ${COURSE.lessons.length} ${kt("lessons")} ${kt("doneCount")}`,
+      });
+    }
+  }
+  const progress = typeof loadExamProgress === "function" ? loadExamProgress() : null;
+  if (progress && Array.isArray(progress.sections) && progress.sections.length) {
+    const section = progress.sections[progress.sectionIndex] || progress.sections[0];
+    items.push({
+      id: "exam",
+      href: "#exam/go",
+      title: `${et("resume")}: HSK ${esc(String(progress.level))} · ${et("paperSet")} ${esc(String(progress.set || "A"))}`,
+      sub: `${progress.mode === "full" ? et("simMode") : et("practiceMode")} · ${sectionName(section)} · ${et("question")} ${(progress.qIndex || 0) + 1}`,
+    });
+  }
+  return items;
+}
+
+function continueCardHtml() {
+  const items = continueItems();
+  if (!items.length) {
+    return "";
+  }
+  return `<section class="card continue-card" aria-labelledby="continue-title">
+    <h2 class="continue-head" id="continue-title">${ct("title")}</h2>
+    <ul class="continue-list">${items.map((item, index) => `<li>
+      <div class="cr-main"><b>${item.title}</b><span class="small muted">${item.sub}</span></div>
+      <a class="btn small${index === 0 ? "" : " ghost"}" data-continue="${item.id}" href="${item.href}">${ct("go")}</a>
+    </li>`).join("")}</ul>
+  </section>`;
+}
+
+// One true line about where progress lives: in the account when signed in, on this device when not.
+function syncNoteInner(withLink) {
+  const name = typeof account !== "undefined" && account && account.username ? account.username : "";
+  if (name) {
+    return `${icon("check", 16)} <span>${esc(ct("savedAs").replace("{name}", name))}</span>`;
+  }
+  return `${icon("offline", 16)} <span>${ct("local")}${withLink ? ` <a href="#me">${ct("signIn")}</a>` : ""}</span>`;
+}
+
+function syncNoteHtml(withLink) {
+  return `<p class="sub center offline-note" id="sync-note" data-link="${withLink ? 1 : 0}">${syncNoteInner(withLink)}</p>`;
+}
+
+// Called after signing in or out, so the line never contradicts the account card above it.
+function syncNoteRefresh() {
+  const note = document.getElementById("sync-note");
+  if (note) {
+    note.innerHTML = syncNoteInner(note.dataset.link === "1");
+  }
+}
+
+// ---------- Version history: one list (versions.json), newest open, older ones folded ----------
+async function renderVersions() {
+  view.innerHTML = `
+    <a class="back-link" href="#me">${icon("back", 16)} ${t("me")}</a>
+    <h1>${ct("versions")}</h1>
+    <p class="sub">${ct("versionsLead")}</p>
+    <div id="versions-list"><p class="sub">${ct("loading")}</p></div>`;
+  let releases = [];
+  try {
+    const answer = await fetch("versions.json");
+    releases = (await answer.json()).releases || [];
+  } catch (error) {
+    releases = [];
+  }
+  const list = document.getElementById("versions-list");
+  if (!list) {
+    return;
+  }
+  if (!releases.length) {
+    list.innerHTML = `<p class="sub" role="status">${ct("versionsFail")}</p>`;
+    return;
+  }
+  list.innerHTML = releases.map((release, index) => `<details class="card version-item"${index === 0 ? " open" : ""}>
+      <summary><b>v${esc(String(release.version))}</b> <span class="muted">${esc(release.date)}</span>
+        <span class="vi-title">${esc(release.title)}</span>
+        ${String(release.version) === APP_VERSION ? `<span class="pill green">${ct("running")}</span>` : `<span class="muted small">${release.changes.length} ${ct("changes")}</span>`}</summary>
+      <ul>${release.changes.map((change) => `<li>${esc(change)}</li>`).join("")}</ul>
+    </details>`).join("");
+}
+
 // ---------- Home ----------
 function renderHome() {
   const now = Date.now();
@@ -1239,7 +1361,7 @@ function renderHome() {
   view.innerHTML = `
     <div class="row page-head"><h1>${t("greeting")}</h1></div>
     <div class="home-grid">
-    <div class="home-main">${guideCardHtml(now)}</div>
+    <div class="home-main">${continueCardHtml()}${guideCardHtml(now)}</div>
     <aside class="home-side">
     <section class="card home-stats" aria-label="${t("dailyGoal")}">
       <a class="hs-item" href="#stats">
@@ -1260,7 +1382,7 @@ function renderHome() {
       </a>
     </section>
 
-    <p class="sub center offline-note">${icon("offline", 16)} ${t("offline")}</p>
+    ${syncNoteHtml(true)}
     </aside>
     </div>`;
 }
@@ -1277,14 +1399,18 @@ function menuItemHtml(href, iconHtml, title, desc) {
 // ---------- Practice: the three skill drills and the page for Indonesian speakers, in one place ----------
 function renderPractice() {
   const weak = weakestTone();
+  // The HSK 6 course lives under Exam, but learners look for it here too.
+  const showCourse = typeof COURSE !== "undefined" && (state.level === 6 || continueItems().some((item) => item.id === "course"));
   view.innerHTML = `
     <h1>${t("practice")}</h1>
     <p class="sub">${t("practiceLead")}</p>
+    ${continueCardHtml()}
     <nav class="card menu-list" aria-label="${t("practice")}">
       ${menuItemHtml("#tones", icon("tone", 22), t("tones"), weak ? `${t("weakTone")}: ${weak}` : t("toneDesc"))}
       ${menuItemHtml("#write", icon("pen", 22), t("write"), t("writeDesc"))}
       ${menuItemHtml("#talk", icon("chat", 22), t("talk"), t("talkDesc"))}
       ${menuItemHtml("#indo", FLAG_ID, t("indoTitle"), t("indoDesc"))}
+      ${showCourse ? menuItemHtml("#course", icon("book", 22), kt("card"), `${courseDoneCount()} / ${COURSE.lessons.length} ${kt("lessons")}`) : ""}
     </nav>`;
 }
 
@@ -2552,7 +2678,8 @@ function renderSettings() {
       <p class="sub">${t("resetNote")}</p>
       <button class="btn ghost danger" id="reset">${icon("trash", 18)} ${t("reset")}</button>
     </section>
-    <p class="sub center offline-note">${icon("offline", 16)} ${t("offline")}</p>
+    ${syncNoteHtml(false)}
+    <p class="center"><a class="ac-link" id="versions-link" href="#versions">Nadaku v${APP_VERSION} · ${ct("versions")}</a></p>
     <p class="sub center small-text">Data: HSK 3.0 list (complete-hsk-vocabulary, MIT) · CC-CIDICT (CC BY-SA 4.0) · audio-cmn / Shtooka (CC BY-SA) · Make Me a Hanzi stroke data (Arphic PL)</p>`;
   accountBindCard();
   const lang = document.getElementById("lang");

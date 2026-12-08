@@ -1221,3 +1221,19 @@ body.hskk-on .nada-fab { display: none; }
 @media (min-width: 1000px) {
   .paper-card, .practice-card, .hskk-card { scroll-margin-top: 80px; }
 }
+
+/* ---------- v15: the Continue strip (Home, Practice), the sync line, version history ---------- */
+.continue-card { border-left: 3px solid var(--red); padding-top: 12px; padding-bottom: 6px; }
+.continue-head { margin: 0 0 2px; font-family: inherit; font-size: 13px; font-weight: 600; color: var(--muted); letter-spacing: .05em; text-transform: uppercase; }
+.continue-list { list-style: none; margin: 0; padding: 0; }
+.continue-list li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 0; }
+.continue-list li + li { border-top: 1px solid var(--line); }
+.continue-list .btn { flex: none; min-height: 44px; }
+.home-main .continue-card { margin-bottom: 12px; }
+.offline-note a { color: var(--red-dark); text-underline-offset: 3px; }
+.offline-note svg { flex: none; }
+.version-item { padding: 0; margin-bottom: 10px; }
+.version-item summary { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; min-height: 48px; padding: 12px 14px; cursor: pointer; }
+.version-item .vi-title { flex: 1 1 220px; }
+.version-item ul { margin: 0; padding: 0 14px 14px 34px; }
+.version-item li { margin: 4px 0; }

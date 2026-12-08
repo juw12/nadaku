@@ -1744,7 +1744,14 @@
     }
     check("menu: every screen lights the tab it belongs to", wrongTab.length === 0, wrongTab.join(" "));
 
+    // Below HSK 6 and with no course started, the list is the four drills (v15 adds the course for HSK 6 learners).
+    const keepCourseForList = state.course;
+    state.level = 3;
+    delete state.course;
     go("practice");
+    if (keepCourseForList !== undefined) {
+      state.course = keepCourseForList;
+    }
     const drills = [...view.querySelectorAll(".menu-list a.menu-item")].map((a) => a.getAttribute("href"));
     const drillsNamed = [...view.querySelectorAll(".menu-item")].every((a) => a.querySelector("b").textContent.trim() && a.querySelector("small").textContent.trim());
     check("menu: Practice lists tones, writing, speaking and the page for Indonesian speakers, each with a line of explanation",
@@ -1792,6 +1799,131 @@
     } else {
       state.examLevel = keepExamLevel;
     }
+    state.level = keepLevel;
+    location.hash = keepHash;
+  }
+
+  {
+    // v15: the Continue strip on Home and Practice, the true sync line, the version history
+    const keepHash = location.hash;
+    const keepLevel = state.level;
+    const keepLang = state.lang;
+    const keepCourse = state.course;
+    const keepAccount = account;
+    const keepExam = localStorage.getItem(EXAM_PROGRESS_KEY);
+    const go = (hash) => {
+      location.hash = hash;
+      route();
+    };
+    const stripLink = (id) => view.querySelector(`.continue-card a[data-continue="${id}"]`);
+    const hrefOf = (link) => (link ? link.getAttribute("href") : "none");
+
+    localStorage.removeItem(EXAM_PROGRESS_KEY);
+    state.level = 3;
+    delete state.course;
+    go("home");
+    const emptyHome = !view.querySelector(".continue-card");
+    go("practice");
+    const emptyPractice = !view.querySelector(".continue-card") && !view.querySelector('.menu-item[href="#course"]');
+    check("continue: with nothing unfinished there is no strip, and no course on the Practice list below HSK 6",
+      emptyHome && emptyPractice, `home ${emptyHome} practice ${emptyPractice}`);
+
+    state.level = 6;
+    state.course = { best: { "l0.d1": 61, "l1.d1": 63 }, lastPct: {}, missed: {}, texts: {}, last: "l4" };
+    go("home");
+    const homeHref = hrefOf(stripLink("course"));
+    const homeText = (view.querySelector(".continue-card") || { textContent: "" }).textContent;
+    const stripFirst = view.querySelector(".home-main").firstElementChild.classList.contains("continue-card");
+    const namesLesson = homeText.includes(`${kt("lesson")} 4`) && homeText.includes(`${courseDoneCount()} ${kt("of")} ${COURSE.lessons.length}`);
+    go(homeHref.slice(1));
+    const landsOnLesson = view.textContent.includes(COURSE.lessons[4].zh) && view.querySelectorAll("[data-run]").length > 0;
+    check("continue: Home starts with the next course lesson one press away, named with its number and the lessons done",
+      homeHref === "#course/l4" && stripFirst && namesLesson && landsOnLesson,
+      `href ${homeHref} first ${stripFirst} names ${namesLesson} lands ${landsOnLesson}`);
+
+    go("practice");
+    const practiceHref = hrefOf(stripLink("course"));
+    const courseDrills = [...view.querySelectorAll(".menu-list a.menu-item")].map((a) => a.getAttribute("href"));
+    check("continue: Practice shows the same strip and lists the HSK 6 course after the four drills",
+      practiceHref === "#course/l4" && courseDrills.join(" ") === "#tones #write #talk #indo #course" && view.querySelectorAll("h1").length === 1,
+      `href ${practiceHref} list ${courseDrills.join(" ")}`);
+
+    state.lang = keepLang === "id" ? "en" : "id";
+    go("home");
+    const otherLangHref = hrefOf(stripLink("course"));
+    state.lang = keepLang;
+    state.level = 3;
+    go("home");
+    const lowerLevelHref = hrefOf(stripLink("course"));
+    go("practice");
+    const lowerLevelList = Boolean(view.querySelector('.menu-item[href="#course"]'));
+    check("continue: the strip stays after a language change, and a started course stays reachable at another level",
+      otherLangHref === "#course/l4" && lowerLevelHref === "#course/l4" && lowerLevelList,
+      `lang ${otherLangHref} level ${lowerLevelHref} list ${lowerLevelList}`);
+
+    localStorage.setItem(EXAM_PROGRESS_KEY, JSON.stringify({ level: 6, set: "A", mode: "full", sections: ["listening"], sectionIndex: 0, qIndex: 2 }));
+    go("home");
+    const buttons = [...view.querySelectorAll(".continue-card a[data-continue]")];
+    const order = buttons.map((a) => a.dataset.continue).join(" ");
+    const filled = buttons.filter((a) => !a.classList.contains("ghost")).length;
+    check("continue: a mock exam left half-way is listed under the course, and only the first row has the filled button",
+      order === "course exam" && hrefOf(stripLink("exam")) === "#exam/go" && filled === 1
+        && view.querySelector(".continue-card").textContent.includes(`${et("question")} 3`),
+      `order ${order} filled ${filled}`);
+    localStorage.removeItem(EXAM_PROGRESS_KEY);
+
+    account = { username: "tester", token: "x", version: 1, syncedAt: Date.now(), dirty: false };
+    go("home");
+    const signedInNote = document.getElementById("sync-note").textContent;
+    go("me");
+    const signedInProfile = document.getElementById("sync-note").textContent;
+    account = null;
+    go("home");
+    const signedOutNote = document.getElementById("sync-note");
+    const signedOutLink = signedOutNote.querySelector('a[href="#me"]');
+    go("me");
+    const profileNote = document.getElementById("sync-note");
+    account = { username: "later", token: "x", version: 1, syncedAt: Date.now(), dirty: false };
+    syncNoteRefresh();
+    const refreshed = profileNote.textContent.includes("later");
+    account = keepAccount;
+    check("sync line: signed in it names the account and never says '100% offline'; signed out it offers sign-in from Home; it follows a sign-in",
+      signedInNote.includes("tester") && signedInProfile.includes("tester") && !/100% offline/i.test(signedInNote + signedOutNote.textContent)
+        && Boolean(signedOutLink) && refreshed,
+      `in "${signedInNote.trim()}" out link ${Boolean(signedOutLink)} refreshed ${refreshed}`);
+
+    const versionData = await (await fetch("versions.json")).json();
+    const workerText = await (await fetch("sw.js")).text();
+    const newest = versionData.releases[0];
+    const complete = versionData.releases.every((r) => r.version && /^\d{4}-\d{2}-\d{2}$/.test(r.date) && r.title && Array.isArray(r.changes) && r.changes.length > 0);
+    check("versions: the newest entry of versions.json is the version the app shows, every entry is complete, and the file is cached for offline use",
+      String(newest.version) === APP_VERSION && complete && workerText.includes('"versions.json"'),
+      `newest ${newest.version} app ${APP_VERSION} complete ${complete}`);
+
+    go("me");
+    const versionsLink = document.getElementById("versions-link");
+    location.hash = "versions";
+    renderTabbar("me");
+    await renderVersions();
+    const folded = [...view.querySelectorAll("details.version-item")];
+    const openOnes = folded.filter((d) => d.open).length;
+    check("versions: Profile links to the version history; the newest entry is open and marked as this version, older ones are folded",
+      Boolean(versionsLink) && versionsLink.textContent.includes(`v${APP_VERSION}`) && folded.length === versionData.releases.length
+        && openOnes === 1 && folded[0].open && folded[0].querySelectorAll(".pill.green").length === 1
+        && view.querySelectorAll(".pill.green").length === 1 && view.querySelectorAll("h1").length === 1,
+      `link ${Boolean(versionsLink)} items ${folded.length}/${versionData.releases.length} open ${openOnes}`);
+
+    if (keepExam === null) {
+      localStorage.removeItem(EXAM_PROGRESS_KEY);
+    } else {
+      localStorage.setItem(EXAM_PROGRESS_KEY, keepExam);
+    }
+    if (keepCourse === undefined) {
+      delete state.course;
+    } else {
+      state.course = keepCourse;
+    }
+    state.lang = keepLang;
     state.level = keepLevel;
     location.hash = keepHash;
   }

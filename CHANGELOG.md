@@ -1,0 +1,112 @@
+# Changelog
+
+Generated from `versions.json` by `scripts/make_changelog.py`. Do not edit by hand.
+
+Built from the commit subjects and pull request titles of juw12/nadaku. It starts at v4, the first commit in the repository.
+
+## v15 - 2026-12-08: Continue strip, a true sync line and this version history
+
+- Home and Practice show a 'Continue where you stopped' strip: the next HSK 6 course lesson, and a mock exam left half-way, each one press away.
+- Practice lists the HSK 6 strategy course for HSK 6 learners.
+- The '100% offline' line now says where progress lives: the account name when signed in, or a sign-in link when not.
+- Version history page in Profile, read from versions.json; CHANGELOG.md is generated from the same file.
+- 181 checks, cache v19. PR #6.
+
+## v14 - 2026-12-08: Five-place menu and a desktop start-up fix
+
+- Five places in the menu: Beranda, Kosakata, Latihan, Ujian, Profil.
+- New Practice page and a Profile page in titled groups; jump links on the exam page.
+- Desktop app starts behind office proxies.
+- PR #5.
+
+## v13 - 2026-12-08: Optional accounts and progress sync between devices
+
+- Optional account; progress syncs between devices.
+- PR #4.
+
+## v12.1 - 2026-12-08: Course link keeps its lesson on a new device
+
+- A course link opened on a new device keeps its lesson after the level choice.
+- 137 checks, cache v16. PR #3.
+
+## v12 - 2026-12-08: HSK 6 strategy course
+
+- 9 lessons and 61 drill items.
+- Summary drill with a key-point checklist.
+- PR #2.
+
+## v11.2 apps - 2026-11-22: Nadaku for Windows, Mac and Android
+
+- The web app in its own window, built and opened on each system before it is published.
+- PR #1.
+
+## v11.2 - 2026-11-13: Full-app simulation fixes
+
+- Writing tasks need a real attempt: a 1-character essay no longer scores.
+- Listening fills characters without their own word from native syllable recordings (coverage 99.0% to 99.7%, HSK 1-2 100%).
+- The Write screen's watch-mode timer no longer throws after leaving the screen; async microphone and recording callbacks guarded.
+- 126 tests.
+
+## v11.1 - 2026-11-13: Smooth HSK listening audio without a Chinese voice
+
+- Recorded words decoded in parallel, silence trimmed, played gapless on one Web Audio timeline (a 7-word line 19.2 s to 5.8 s).
+- Waits for Chrome's voice list before falling back.
+- 124 tests.
+
+## v11 - 2026-11-09: Paket B: a second original paper per level
+
+- 481 written HSK 1-6 items and 47 HSKK items.
+- A/B pickers.
+- 121 checks.
+
+## v10.1 - 2026-11-09: Links to official HSK and HSKK sample papers
+
+- Official sample papers (CTI, Confucius Institutes, community collection) linked in the exam tab.
+- 117 tests.
+
+## v10 - 2026-11-09: HSKK speaking mock and a calmer review
+
+- HSKK speaking mock for all 3 levels.
+- Calmer review and result screens.
+- 44 px tap targets in compact segments, more room above 'Done, next' while recording.
+
+## v9 - 2026-11-09: Nada on steamer paper, one accent
+
+- Nada sits on steamer paper; one accent colour.
+- The plan drives every hub.
+
+## v8.1 - 2026-11-08: Nada guide polish
+
+- The next step is shown once: queue row 1 is the primary button.
+- The pill tucks on scroll and steps aside when the screen already offers the step; vocab fills only the next-step tile.
+- Winking encourage face, joined stats footer, exam 'Nilai maks'.
+- 102 tests.
+
+## v8 - 2026-11-08: Nada study guide
+
+- Bakpao mascot and a rule-based offline daily queue with the next step and its reason.
+- Session hand-off strips, floating guide sheet, all-done state.
+- Calmer home and a 2-column desktop layout.
+- 96 tests.
+
+## v7 - 2026-11-08: HSK 1-6 mock exam in the HSK 2.0 paper format
+
+- 481 solver-verified items, timed sections, review.
+- UI polish.
+
+## v6 - 2026-11-07: Design pass and Indonesian for every example
+
+- Practice paper look, no emoji, line icons, bundled fonts, desktop layout.
+- Indonesian for every example (human and machine translated); 471 HSK 4-6 gloss fixes.
+- Pilot kit; 83 tests.
+
+## v5 - 2026-11-07: Tatoeba examples and the Nada mascot
+
+- Tatoeba examples for 3,728 words (CC BY 2.0 FR); 16 reading fixes.
+- Nada mascot; tone-practice CSV.
+- 80 tests.
+
+## v4 - 2026-11-07: First public version
+
+- HSK 1-6 Mandarin PWA for Indonesian speakers.
+- Personal FSRS, native-template Tone Mirror, sandhi, Indonesian bridge, dark theme.

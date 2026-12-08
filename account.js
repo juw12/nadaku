@@ -631,6 +631,9 @@ function accountRedraw(keepName = "") {
   }
   card.outerHTML = accountCardHtml();
   accountBindCard();
+  if (typeof syncNoteRefresh === "function") {
+    syncNoteRefresh();
+  }
   const name = document.getElementById("ac-name");
   if (name && keepName) {
     name.value = keepName;

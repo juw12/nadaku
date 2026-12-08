@@ -258,7 +258,7 @@
   seedDemo();
   const screenErrors = [];
   const unnamed = [];
-  for (const screen of ["home", "vocab", "learn", "review", "tones", "tones/speak", "write/我", "talk", "talk/1", "exam", "stats", "me", "indo"]) {
+  for (const screen of ["home", "vocab", "learn", "review", "practice", "tones", "tones/speak", "write/我", "talk", "talk/1", "exam", "stats", "me", "indo"]) {
     try {
       location.hash = screen;
       route();
@@ -431,7 +431,7 @@
   {
     // v6: professional UI, no emoji anywhere on screen
     const EMOJI = /[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B50}\u{1F1E6}-\u{1F1FF}]/u;
-    const routes = ["home", "vocab", "tones/hear", "tones/speak", "write", "talk", "exam", "me", "stats", "indo"];
+    const routes = ["home", "vocab", "practice", "tones/hear", "tones/speak", "write", "talk", "exam", "me", "stats", "indo"];
     const keepHash = location.hash;
     const withEmoji = [];
     for (const r of routes) {
@@ -444,7 +444,7 @@
       }
     }
     location.hash = keepHash;
-    check("no emoji on any of 10 screens (line icons only)", withEmoji.length === 0, withEmoji.join(" "));
+    check("no emoji on any of 11 screens (line icons only)", withEmoji.length === 0, withEmoji.join(" "));
     const twoChar = BY_HANZI.get("促进");
     const host = document.createElement("div");
     host.innerHTML = wordCardHtml(twoChar);
@@ -1708,6 +1708,91 @@
     } else {
       localStorage.setItem(STORE_KEY, keepStored);
     }
+    location.hash = keepHash;
+  }
+
+  {
+    // v14 menu: five tabs, the Practice page, the Profile page in titled groups, jump links on the exam page
+    const keepHash = location.hash;
+    const keepExamLevel = state.examLevel;
+    const keepLevel = state.level;
+    const go = (hash) => {
+      location.hash = hash;
+      route();
+    };
+    const litTab = () => (document.querySelector("#tabbar a.active") || { getAttribute: () => "" }).getAttribute("href");
+    const settle = () => new Promise((resolve) => setTimeout(resolve, 30));
+
+    go("home");
+    const tabLinks = [...document.querySelectorAll("#tabbar a")].map((a) => a.getAttribute("href"));
+    check("menu: the tab bar has five places (home, words, practice, exam, profile)",
+      tabLinks.join(" ") === "#home #vocab #practice #exam #me", tabLinks.join(" "));
+    check("menu: home has no settings icon and no Indonesian card any more (both moved)",
+      !view.querySelector(".icon-btn") && !view.querySelector(".indo-card"), "");
+
+    const wrongTab = [];
+    const expected = {
+      home: "#home", vocab: "#vocab", learn: "#vocab", review: "#vocab",
+      practice: "#practice", tones: "#practice", write: "#practice", talk: "#practice", indo: "#practice",
+      exam: "#exam", course: "#exam", me: "#me", stats: "#me",
+    };
+    for (const [screen, tab] of Object.entries(expected)) {
+      go(screen);
+      if (litTab() !== tab) {
+        wrongTab.push(`${screen}:${litTab()}`);
+      }
+    }
+    check("menu: every screen lights the tab it belongs to", wrongTab.length === 0, wrongTab.join(" "));
+
+    go("practice");
+    const drills = [...view.querySelectorAll(".menu-list a.menu-item")].map((a) => a.getAttribute("href"));
+    const drillsNamed = [...view.querySelectorAll(".menu-item")].every((a) => a.querySelector("b").textContent.trim() && a.querySelector("small").textContent.trim());
+    check("menu: Practice lists tones, writing, speaking and the page for Indonesian speakers, each with a line of explanation",
+      drills.join(" ") === "#tones #write #talk #indo" && drillsNamed && view.querySelectorAll("h1").length === 1, drills.join(" "));
+
+    go("me");
+    const groups = [...view.querySelectorAll("section.set-card > h2")].map((h) => h.textContent.trim());
+    const ids = ["level", "goal", "lang", "theme", "online", "export", "import", "csv", "csvTones", "reset"];
+    const missingIds = ids.filter((id) => !view.querySelector(`#${id}`));
+    const firstCard = view.querySelector(".card");
+    const labelled = [...view.querySelectorAll("section.set-card")].every((s) => document.getElementById(s.getAttribute("aria-labelledby")));
+    check("menu: Profile starts with the account, links to statistics, and groups the settings under five headings",
+      firstCard && firstCard.id === "account-card" && Boolean(view.querySelector('.menu-item[href="#stats"]'))
+        && groups.length === 5 && missingIds.length === 0 && labelled && !document.getElementById("nada-fab"),
+      `groups ${groups.length} missing ${missingIds.join(",")}`);
+    const reset = document.getElementById("reset");
+    check("menu: reset sits last in its own group and is no longer a filled button",
+      reset.classList.contains("ghost") && reset.closest("section") === [...view.querySelectorAll("section.set-card")].pop(), reset.className);
+
+    state.level = 6;
+    state.examLevel = 6;
+    go("exam");
+    await settle();
+    await settle();
+    const jumps = [...view.querySelectorAll(".jump-row [data-jump]")];
+    const jumpTargets = jumps.every((b) => view.querySelector(b.dataset.jump));
+    const courseLinkAtSix = Boolean(view.querySelector('.jump-row a[href="#course"]'));
+    state.examLevel = 3;
+    go("exam");
+    await settle();
+    await settle();
+    const courseLinkAtThree = Boolean(view.querySelector('.jump-row a[href="#course"]'));
+    check("menu: the exam page has jump links to each part, and the course link only at HSK 6",
+      jumps.length >= 2 && jumpTargets && courseLinkAtSix && !courseLinkAtThree,
+      `jumps ${jumps.length} targets ${jumpTargets} six ${courseLinkAtSix} three ${courseLinkAtThree}`);
+
+    go("stats");
+    const statsBack = view.querySelector('a[href="#me"]');
+    go("indo");
+    const indoBack = view.querySelector('a[href="#practice"]');
+    check("menu: statistics leads back to Profile and the Indonesian page back to Practice", Boolean(statsBack) && Boolean(indoBack), "");
+
+    if (keepExamLevel === undefined) {
+      delete state.examLevel;
+    } else {
+      state.examLevel = keepExamLevel;
+    }
+    state.level = keepLevel;
     location.hash = keepHash;
   }
 

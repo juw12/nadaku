@@ -6,7 +6,8 @@
 The window opens https://juw12.github.io/nadaku/ and keeps its browser data (what you saved in it) in a per-user
 folder, so everything is still there the next time Nadaku opens. Because the window loads the live site, every
 push to main reaches the desktop app on its next launch; the app shell itself only changes when
-desktop/shell.json gets a new version. Links to other sites open in the default browser. Without WebView2
+desktop/shell.json gets a new version. The very first start needs a connection (offline.html is shown and
+moves on by itself once there is one); after that the site's own offline copy opens the window. Links to other sites open in the default browser. Without WebView2
 Nadaku opens in the default browser instead.
 
 Opening Nadaku while its window is open brings that window to the front; `Nadaku --stop` closes it.
@@ -24,6 +25,7 @@ import subprocess
 import sys
 import threading
 import time
+import urllib.error
 import urllib.request
 import webbrowser
 
@@ -35,6 +37,7 @@ LIGHT_BACKGROUND = "#fff8f3"
 DARK_BACKGROUND = "#fff8f3"
 CONTROL_FILE = "window.json"
 SIZE_FILE = "window-size.json"
+OPENED_FILE = "opened.json"
 TEST_TIMEOUT = 60
 PAGE_SCRIPT = (
     "JSON.stringify({title: document.title, url: location.href, userAgent: navigator.userAgent,"
@@ -147,13 +150,33 @@ def fit_size(size, work_area):
 
 
 def online(url, timeout=6):
-    """True when the Nadaku site answers (the window then loads it; otherwise the offline page)."""
+    """True when there is a network to load Nadaku from (the window then loads it; otherwise the offline page).
+
+    Any HTTP answer counts, also an error such as 407 from an office proxy that wants a sign-in: this check
+    cannot sign in to such a proxy, but the window itself can, so the window should get to try.
+    """
     try:
         request = urllib.request.Request(url, method="HEAD", headers={"User-Agent": "NadakuDesktop/" + VERSION})
-        with urllib.request.urlopen(request, timeout=timeout) as response:
-            return response.status < 500
+        with urllib.request.urlopen(request, timeout=timeout):
+            return True
+    except urllib.error.HTTPError:
+        return True
     except Exception:
         return False
+
+
+def opened_before(folder):
+    """True once the window has shown the Nadaku site; from then on the site's own offline copy opens it."""
+    return os.path.isfile(os.path.join(folder, OPENED_FILE))
+
+
+def remember_opened(folder):
+    try:
+        os.makedirs(folder, exist_ok=True)
+        with open(os.path.join(folder, OPENED_FILE), "w", encoding="utf-8") as handle:
+            json.dump({"opened": int(time.time())}, handle)
+    except OSError:
+        pass
 
 
 def offline_page():
@@ -345,7 +368,7 @@ def run_window(url, folder, report_path):
     webview.settings["ALLOW_DOWNLOADS"] = True
     webview.settings["OPEN_EXTERNAL_LINKS_IN_BROWSER"] = True
 
-    start_url = url if (report_path or online(url)) else (offline_page() or url)
+    start_url = url if (report_path or opened_before(folder) or online(url)) else (offline_page() or url)
     width, height = fit_size(saved_size(folder), screen_work_area())
     window = webview.create_window(
         TITLE,
@@ -359,7 +382,7 @@ def run_window(url, folder, report_path):
         focus=not report_path,
     )
     control = WindowControl(folder, on_show=lambda: bring_to_front(window), on_quit=window.destroy)
-    state = {"tested": False}
+    state = {"tested": False, "opened": False}
 
     def remember_size():
         try:
@@ -388,6 +411,13 @@ def run_window(url, folder, report_path):
         window.destroy()
 
     def on_loaded():
+        if not report_path and not state["opened"]:
+            try:
+                if str(window.get_current_url() or "").startswith(url):
+                    state["opened"] = True
+                    remember_opened(folder)
+            except Exception:
+                pass
         if report_path and not state["tested"]:
             state["tested"] = True
             threading.Thread(target=self_test, name="nadaku-window-test", daemon=True).start()

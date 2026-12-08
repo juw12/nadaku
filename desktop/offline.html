@@ -19,7 +19,21 @@
     <div class="mark" aria-hidden="true">N</div>
     <h1>Nadaku can't reach the internet</h1>
     <p>Nadaku needs a connection the first time it opens. After that it also opens offline. Check your connection and try again.</p>
-    <a href="https://juw12.github.io/nadaku/">Try again</a>
+    <a id="retry" href="https://juw12.github.io/nadaku/">Try again</a>
   </main>
+  <script>
+    // Keeps trying quietly and opens Nadaku by itself as soon as the site answers.
+    (function () {
+      var site = document.getElementById("retry").href;
+      function attempt() {
+        fetch(site, { mode: "no-cors", cache: "no-store" }).then(function () {
+          location.replace(site);
+        }).catch(function () {
+          setTimeout(attempt, 4000);
+        });
+      }
+      attempt();
+    })();
+  </script>
 </body>
 </html>

@@ -1114,7 +1114,10 @@ function renderOnboarding() {
     state.level = Number(el.dataset.level);
     state.onboarded = true;
     saveState();
-    location.hash = "home";
+    // A link straight into the HSK 6 course keeps its place after the level choice.
+    if (!location.hash.startsWith("#course")) {
+      location.hash = "home";
+    }
     route();
   });
 }

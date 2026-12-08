@@ -4,6 +4,15 @@ Generated from `versions.json` by `scripts/make_changelog.py`. Do not edit by ha
 
 Built from the commit subjects and pull request titles of juw12/nadaku. It starts at v4, the first commit in the repository.
 
+## v18 - 2026-12-08: Nada's plan is built for your exam
+
+- With an exam date set in Profile, Nada's daily plan changes: it starts with the cards that are due, then a redo of your missed exam questions, then practice of your weakest part (taken from your last three full mocks).
+- New words follow the pace your exam date asks for, in steps of 5 and never more than 30 a day; the plan says so when the date asks for more than that.
+- A full mock comes up every 14 days, every 7 days in the last 60 days and every 3 days in the last two weeks; none on the day before the exam, and only due cards on exam day.
+- The Exam page has one filled button, the one Nada's next step points at: the mistake notebook, the part to practise, or 'Start full mock' when a mock is due.
+- Without an exam date the plan is as before, plus the redo step while the mistake notebook has questions.
+- 195 checks, cache v22. PR #9.
+
 ## v17 - 2026-12-08: No blank start, and updates apply themselves
 
 - The app shows 'Loading Nadaku' while it starts, and a Reload button if the start takes longer than 8 seconds, in place of an empty page.

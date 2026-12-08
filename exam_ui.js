@@ -890,11 +890,16 @@ function renderExamHome() {
   const totalItems = paper.sections.reduce((sum, s) => sum + s.questions.length, 0);
   const totalMinutes = paper.sections.reduce((sum, s) => sum + s.minutes, 0);
   const attempts = (state.examAttempts || []).filter((a) => a.level === level && a.mode === "full").slice(-5).reverse();
-  // When Nada's next step is "practise one exam section", that section becomes the one filled button
+  // When Nada's next step is "practise one exam section" or "practise your weakest part", that section becomes the one filled button
   // and the full mock exam steps back, so the page offers a single next action.
   const nadaNext = typeof guideSummary === "function" ? guideSummary().next : null;
-  const nadaSection = nadaNext && nadaNext.id === "exam" && level === state.level && !progress
-    ? examPickFor(paper, Math.floor(Date.now() / DAY)) : null;
+  // With an exam date the step is the learner's weakest part; a full mock keeps "Start full mock" as the filled button.
+  const nadaHere = nadaNext && level === state.level && !progress;
+  const nadaSection = !nadaHere ? null
+    : nadaNext.id === "weak" && paper.sections.some((s) => s.id === nadaNext.section) ? nadaNext.section
+      : nadaNext.id === "exam" && !nadaNext.full ? examPickFor(paper, Math.floor(Date.now() / DAY)) : null;
+  // When the next step is the mistake notebook, its button on the readiness card is the filled one.
+  const nadaBook = Boolean(nadaHere) && nadaNext.id === "mistakes";
   const nextTag = nadaSection && typeof gt === "function" ? `<small class="tile-next inline">${gt("next")}</small>` : "";
   view.innerHTML = `
     <h1>${et("title")}</h1>
@@ -915,7 +920,7 @@ function renderExamHome() {
           <div class="muted small">${progress.only ? et("mbRedoMode") : progress.mode === "full" ? et("simMode") : et("practiceMode")} · ${sectionName(progress.sections[progress.sectionIndex])} · ${et("question")} ${progress.qIndex + 1}</div></div>
         <div class="row"><button class="btn ghost small" id="discard">${et("discard")}</button><a class="btn small" href="#exam/go">${et("resume")}</a></div>
       </div>` : ""}
-    ${readinessCardHtml(level, paper)}
+    ${readinessCardHtml(level, paper, nadaBook)}
     <section class="card paper-card" aria-label="HSK ${level} ${et("paper")}">
       <div class="paper-head"><h2>HSK ${level} <span class="muted">· ${et("paperSet")} ${paper.set}</span></h2>
         <span class="pill">${totalItems} ${et("items")} · ${totalMinutes} ${et("min")}</span></div>
@@ -930,7 +935,7 @@ function renderExamHome() {
       </table>
       <p class="small muted">${et("passLine")}: <b>${paper.pass}</b> / ${paper.total}</p>
       ${level <= 2 && typeof ht === "function" ? `<p class="small muted tight">${ht("hsk12Write")}</p>` : ""}
-      <button class="btn block${nadaSection ? " ghost" : ""}" id="start-full">${icon("exam", 18)} ${et("startFull")}</button>
+      <button class="btn block${nadaSection || nadaBook ? " ghost" : ""}" id="start-full">${icon("exam", 18)} ${et("startFull")}</button>
       <p class="small muted center tight">${et("startFullSub")}</p>
     </section>
     <section class="card practice-card" aria-label="${et("choose")}">
@@ -1031,6 +1036,16 @@ function runExamSession() {
   const practice = progress.mode === "practice";
   const noteAnswer = (q, persist) => {
     progress.noted = progress.noted || [];
+    progress.counted = progress.counted || [];
+    if (persist && typeof guideActivity === "function" && !progress.counted.includes(q.key)) {
+      // Nada's plan counts each checked question once: a redo towards the notebook step, section practice
+      // towards "practise your weakest part".
+      progress.counted.push(q.key);
+      const today = guideActivity();
+      const area = redo ? "redo" : `drill${q.sec}`;
+      today[area] = (today[area] || 0) + 1;
+      saveState();
+    }
     if (!progress.noted.includes(q.key) && noteExamAnswer(progress.level, progress.set || "A", q, progress.responses[q.key])) {
       progress.noted.push(q.key);
       if (persist) {
@@ -1791,7 +1806,7 @@ function reviewCard(q, attempt) {
 }
 
 // The card at the top of the Exam page: how far the pass line is, what to practise, how long is left.
-function readinessCardHtml(level, paper) {
+function readinessCardHtml(level, paper, bookNext = false) {
   const ready = examReadiness(level);
   const open = mistakeCounts().open;
   const days = level === state.level ? examDaysLeft() : null;
@@ -1805,7 +1820,7 @@ function readinessCardHtml(level, paper) {
       <div class="ready-row"><span>${et("readyWeak")}: <b>${sectionName(ready.weakest)}</b> <span class="muted">${ready.bySection[ready.weakest]} / 100</span></span>
         <button class="btn small ghost" type="button" data-ready-practice="${ready.weakest}">${et("readyPractise")} ${sectionName(ready.weakest)}</button></div>`
       : `<p class="small muted tight">${et("readyNone")}</p>`}
-    ${open ? `<div class="ready-row"><span><b>${open}</b> ${et("mbOpen")}</span><a class="btn small ghost" href="#exam/mistakes">${et("mbOpenBook")}</a></div>` : ""}
+    ${open ? `<div class="ready-row"><span><b>${open}</b> ${et("mbOpen")}</span><a class="btn small${bookNext ? "" : " ghost"}" href="#exam/mistakes">${et("mbOpenBook")}</a></div>` : ""}
     <div class="ready-row"><span id="ready-days">${days === null ? et("examDay") : days === 0 ? et("examToday") : `<b>${days}</b> ${et("daysLeft")}`}</span>
       <a class="small" href="#me">${et("setDate")}</a></div>
   </section>`;

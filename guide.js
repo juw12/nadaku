@@ -1,5 +1,5 @@
 // Nada, the study guide.
-// Rule-based and fully offline: Nada reads your progress on this device, builds today's queue, always shows
+// Rule-based and fully offline: Nada reads your progress on this device (and your exam date, if set), builds today's queue, always shows
 // the single next step with the reason for it, and moves you to the next step after each session until the
 // queue is empty. No cloud model is involved.
 "use strict";
@@ -40,6 +40,21 @@ const GUIDE_TEXT = {
     whyTalk: "Kata yang dipakai dalam kalimat lebih cepat keluar saat bicara.",
     stepExam: "Latihan 1 bagian ujian HSK {lv}",
     whyExam: "Latihan format ujian seminggu sekali membuat hari ujian terasa biasa.",
+    stepMistakes: "Ulang {n} soal ujian yang salah",
+    whyMistakes: "Soal yang pernah salah paling mungkin salah lagi. Dua kali benar, soal itu keluar dari buku.",
+    stepWeak: "Latih bagian terlemahmu: {section}",
+    whyWeak: "Rata-rata {section} kamu {score} dari 100 di simulasi terakhir, paling rendah dari semua bagian.",
+    stepLearnPace: "Pelajari {n} kata baru HSK {lv}",
+    stepLearnMore: "Pelajari {n} kata baru HSK {lv} lagi",
+    whyLearnPace: "Sisa hari ke ujian: {days}. Kata yang belum dipelajari: {left}. Itu berarti {pace} kata per hari.",
+    whyLearnEasy: "Sisa hari ke ujian: {days}. Kata yang belum dipelajari: {left}. Lima kata sehari sudah cukup untuk selesai tepat waktu.",
+    whyLearnCap: "Sisa hari ke ujian: {days}. Kata yang belum dipelajari: {left}. Itu {pace} kata per hari, terlalu banyak untuk diingat. Nada membatasi {cap} per hari dan mendahulukan latihan soal.",
+    stepMock: "Simulasi penuh HSK {lv}",
+    whyMock: "Simulasi penuh terakhirmu {n} hari lalu. Sisa hari ke ujian: {days}, jadi satu simulasi setiap {every} hari menjaga perkiraan nilaimu tetap baru.",
+    whyMockFirst: "Belum ada simulasi penuh. Satu simulasi menunjukkan bagian terlemahmu, lalu Nada melatih bagian itu.",
+    lineExam: "{days} hari lagi ke ujian HSK {lv}. Hari ini {left} langkah, sekitar {min} menit.",
+    lineExamTomorrow: "Ujian HSK {lv} kamu besok. Hari ini {left} langkah ringan, sekitar {min} menit.",
+    lineExamToday: "Hari ini ujianmu. Cukup ulang sebentar, lalu berangkat dengan tenang. Semoga sukses!",
     lineFirst: "Halo, aku Nada. Aku akan memandu kamu langkah demi langkah. Mulai dari langkah pertama di bawah.",
     lineMany: "Hari ini agak padat: {n} kartu jatuh tempo. Rencananya {left} langkah, sekitar {min} menit.",
     lineProgress: "Bagus, {done} langkah selesai. Tinggal {left} lagi.",
@@ -96,6 +111,21 @@ const GUIDE_TEXT = {
     whyTalk: "Words you use in sentences come out faster when you speak.",
     stepExam: "Practise 1 HSK {lv} exam section",
     whyExam: "Practising the exam format once a week makes test day feel normal.",
+    stepMistakes: "Redo {n} missed exam questions",
+    whyMistakes: "A question you missed once is the one you are most likely to miss again. Two right answers clear it from the notebook.",
+    stepWeak: "Practise your weakest part: {section}",
+    whyWeak: "Your {section} average is {score} out of 100 in your latest mocks, the lowest of all parts.",
+    stepLearnPace: "Learn {n} new HSK {lv} words",
+    stepLearnMore: "Learn {n} more new HSK {lv} words",
+    whyLearnPace: "Days to the exam: {days}. Words still new: {left}. That needs {pace} words a day.",
+    whyLearnEasy: "Days to the exam: {days}. Words still new: {left}. Five a day finishes the list in time.",
+    whyLearnCap: "Days to the exam: {days}. Words still new: {left}. That would be {pace} a day, too many to remember. Nada caps it at {cap} a day and puts exam practice first.",
+    stepMock: "Full HSK {lv} mock exam",
+    whyMock: "Your last full mock was {n} days ago. Days to the exam: {days}, so one mock every {every} days keeps your score estimate fresh.",
+    whyMockFirst: "No full mock yet. One mock shows your weakest part, and Nada then drills that part.",
+    lineExam: "{days} days to your HSK {lv} exam. Today: {left} steps, about {min} minutes.",
+    lineExamTomorrow: "Your HSK {lv} exam is tomorrow. Today: {left} light steps, about {min} minutes.",
+    lineExamToday: "Your exam is today. A short review is enough, then go in calm. Good luck!",
     lineFirst: "Hi, I'm Nada. I'll guide you step by step. Start with the first step below.",
     lineMany: "A busy day: {n} cards are due. The plan is {left} steps, about {min} minutes.",
     lineProgress: "Nice, {done} steps done. {left} to go.",
@@ -121,10 +151,18 @@ const GUIDE_TEXT = {
 
 // Minimum activity (XP earned in that area today) that counts a step as done.
 const GUIDE_DONE_XP = { review: 1, learn: 5, tones: 5, write: 2, talk: 5, exam: 1 };
-const GUIDE_MINUTES = { review: 6, learn: 5, tones: 3, write: 3, talk: 3, exam: 10 };
+const GUIDE_MINUTES = { review: 6, learn: 5, tones: 3, write: 3, talk: 3, exam: 10, mistakes: 8, weak: 10 };
+// The plan once an exam date is set in Profile.
+const GUIDE_REDO_DONE = 5; // notebook questions redone today that tick the step
+const GUIDE_DRILL_DONE = 5; // checked questions of the weakest part that tick the step
+const GUIDE_REDO_SHOWN = 20; // one redo round holds at most this many questions
+const GUIDE_LEARN_CAP = 30; // most new words a day Nada asks for
+const GUIDE_EXAM_NEAR = 14; // the last two weeks: a mock every 3 days, no tone drill
+const GUIDE_EXAM_WINDOW = 60; // inside this window a mock every 7 days, before it every 14
+const GUIDE_MOCK_MINUTES = { 1: 32, 2: 47, 3: 80, 4: 95, 5: 115, 6: 130 };
 const GUIDE_HUB_ROUTES = ["vocab", "practice", "talk", "exam", "stats", "indo"];
 
-const GUIDE_ICONS = { review: "review", learn: "plus", tones: "tone", write: "pen", talk: "chat", exam: "exam" };
+const GUIDE_ICONS = { review: "review", learn: "plus", tones: "tone", write: "pen", talk: "chat", exam: "exam", mistakes: "review", weak: "exam" };
 const GUIDE_AREAS = ["review", "learn", "tones", "write", "talk", "exam"];
 
 function gt(key) {
@@ -162,6 +200,13 @@ function guideRecord(amount, now = Date.now()) {
   }
 }
 
+// Called when a learn session ends: the exam plan asks for a number of new words a day, not for one session.
+function guideNoteWords(count, now = Date.now()) {
+  const today = guideActivity(dateKey(now));
+  today.words = (today.words || 0) + Math.max(0, count);
+  return today.words;
+}
+
 function daysSinceExam(now) {
   const dates = (state.examAttempts || []).map((a) => a.date || a.at || 0).filter(Boolean);
   if (!dates.length) {
@@ -171,18 +216,28 @@ function daysSinceExam(now) {
 }
 
 // Builds today's ordered queue. Each step: {id, title, why, href, icon, minutes, done}.
+// Without an exam date: review, missed exam questions, new words, tones, writing, then talk or a weekly exam section.
+// With an exam date (Profile): the plan is built for the exam, see guideExamSteps.
 function guidePlan(now = Date.now()) {
   const today = guideActivity(dateKey(now));
   const due = dueWords(now).length;
   const learned = Object.keys(state.cards || {}).length;
   const levelLeft = wordsAtLevel(state.level).filter((w) => !(state.cards || {})[w.hanzi]).length;
   const weakest = typeof weakestTone === "function" ? weakestTone() : null;
+  const daysLeft = typeof examDaysLeft === "function" ? examDaysLeft(now) : null;
   const steps = [];
-  const add = (id, title, why, href) => {
+  const add = (id, title, why, href, extra = {}) => {
     steps.push({
       id, title, why, href, icon: GUIDE_ICONS[id], minutes: GUIDE_MINUTES[id],
-      done: (today[id] || 0) >= GUIDE_DONE_XP[id],
+      done: (today[id] || 0) >= GUIDE_DONE_XP[id], ...extra,
     });
+  };
+  const addTones = () => {
+    if (weakest) {
+      add("tones", fill(gt("stepTones"), { tone: weakest }), gt("whyTones"), "#tones");
+    } else {
+      add("tones", gt("stepTonesAny"), gt("whyTonesAny"), "#tones");
+    }
   };
   if (due > 0 || today.review) {
     add("review", fill(gt("stepReview"), { n: Math.max(due, 1) }), gt("whyReview"), "#review");
@@ -190,14 +245,23 @@ function guidePlan(now = Date.now()) {
       steps[steps.length - 1].done = true;
     }
   }
+  if (daysLeft === 0) {
+    // Exam day: nothing new, only the cards that are due.
+    return steps;
+  }
+  const open = typeof mistakeCounts === "function" ? mistakeCounts().open : 0;
+  if (open > 0 || today.redo) {
+    add("mistakes", fill(gt("stepMistakes"), { n: Math.min(Math.max(open, 1), GUIDE_REDO_SHOWN) }), gt("whyMistakes"), "#exam/mistakes",
+      { done: open === 0 || (today.redo || 0) >= GUIDE_REDO_DONE });
+  }
+  if (daysLeft !== null) {
+    guideExamSteps({ now, today, daysLeft, learned, levelLeft, add, addTones, steps });
+    return steps;
+  }
   if (levelLeft > 0 || today.learn) {
     add("learn", fill(gt("stepLearn"), { lv: state.level }), gt("whyLearn"), "#learn");
   }
-  if (weakest) {
-    add("tones", fill(gt("stepTones"), { tone: weakest }), gt("whyTones"), "#tones");
-  } else {
-    add("tones", gt("stepTonesAny"), gt("whyTonesAny"), "#tones");
-  }
+  addTones();
   if (learned > 0) {
     add("write", gt("stepWrite"), gt("whyWrite"), "#write");
   }
@@ -209,6 +273,53 @@ function guidePlan(now = Date.now()) {
   return steps;
 }
 
+// The exam plan: the weakest part of the learner's own mocks, new words at the pace the exam date asks for
+// (capped), and a full mock at a rhythm that tightens as the date comes closer. Writing strokes and talk
+// step aside; the tone drill goes too in the last two weeks.
+function guideExamSteps({ now, today, daysLeft, learned, levelLeft, add, addTones, steps }) {
+  const level = state.level;
+  const todayKey = dateKey(now);
+  const attempts = (state.examAttempts || []).filter((a) => a.level === level);
+  const mocks = attempts.filter((a) => a.mode === "full");
+  const lastMock = mocks.length ? Math.max(...mocks.map((a) => a.date || 0)) : 0;
+  const mockToday = mocks.some((a) => dateKey(a.date || 0) === todayKey);
+  const every = daysLeft <= GUIDE_EXAM_NEAR ? 3 : daysLeft <= GUIDE_EXAM_WINDOW ? 7 : 14;
+  const sinceMock = lastMock ? Math.floor((now - lastMock) / DAY) : Infinity;
+  // No mock on the day before the exam, and none for a learner with almost no words yet.
+  const mockDue = learned >= 20 && daysLeft > 1 && sinceMock >= every;
+  const ready = typeof examReadiness === "function" ? examReadiness(level) : null;
+
+  if (ready && ready.weakest && !mockDue && !mockToday) {
+    const part = ready.weakest;
+    const drilled = (today[`drill${part}`] || 0) >= GUIDE_DRILL_DONE
+      || attempts.some((a) => a.mode === "practice" && (a.sections || []).includes(part) && dateKey(a.date || 0) === todayKey);
+    add("weak", fill(gt("stepWeak"), { section: sectionName(part) }),
+      fill(gt("whyWeak"), { section: sectionName(part), score: ready.bySection[part] }), "#exam", { done: drilled, section: part });
+  }
+
+  const wordsToday = today.words || 0;
+  if (levelLeft > 0 || wordsToday) {
+    const pace = Math.ceil((levelLeft + wordsToday) / Math.max(daysLeft, 1));
+    const target = Math.min(GUIDE_LEARN_CAP, Math.max(5, Math.ceil(pace / 5) * 5));
+    const done = wordsToday >= target || levelLeft === 0;
+    const remaining = Math.max(target - wordsToday, 0);
+    const why = pace > GUIDE_LEARN_CAP ? "whyLearnCap" : pace < 5 ? "whyLearnEasy" : "whyLearnPace";
+    add("learn", fill(gt(wordsToday > 0 && !done ? "stepLearnMore" : "stepLearnPace"), { n: done ? target : remaining, lv: level }),
+      fill(gt(why), { days: daysLeft, left: levelLeft, pace, cap: GUIDE_LEARN_CAP }), "#learn",
+      { done, target, minutes: Math.max(5, remaining) });
+  }
+
+  if (daysLeft > GUIDE_EXAM_NEAR || steps.length < 2) {
+    addTones();
+  }
+
+  if (mockDue || mockToday) {
+    add("exam", fill(gt("stepMock"), { lv: level }),
+      lastMock ? fill(gt("whyMock"), { n: sinceMock, days: daysLeft, every }) : gt("whyMockFirst"), "#exam",
+      { done: mockToday, full: true, minutes: GUIDE_MOCK_MINUTES[level] || 90 });
+  }
+}
+
 function guideSummary(now = Date.now()) {
   const steps = guidePlan(now);
   const done = steps.filter((s) => s.done).length;
@@ -216,9 +327,13 @@ function guideSummary(now = Date.now()) {
   const next = steps.find((s) => !s.done) || null;
   const minutes = steps.filter((s) => !s.done).reduce((sum, s) => sum + s.minutes, 0);
   const due = dueWords(now).length;
+  const daysLeft = typeof examDaysLeft === "function" ? examDaysLeft(now) : null;
   let line;
   let mood;
-  if (!next) {
+  if (daysLeft === 0) {
+    line = gt("lineExamToday");
+    mood = "cheer";
+  } else if (!next) {
     line = gt("allDoneLine");
     mood = "cheer";
   } else if (!Object.keys(state.cards || {}).length) {
@@ -230,6 +345,9 @@ function guideSummary(now = Date.now()) {
   } else if (done > 0) {
     line = fill(gt("lineProgress"), { done, left });
     mood = "encourage";
+  } else if (daysLeft !== null) {
+    line = fill(gt(daysLeft === 1 ? "lineExamTomorrow" : "lineExam"), { days: daysLeft, lv: state.level, left, min: minutes });
+    mood = "happy";
   } else {
     line = fill(gt("lineStart"), { left, min: minutes });
     mood = "happy";
@@ -320,7 +438,7 @@ function guideNextHtml(now = Date.now()) {
 // without anything moving or competing while the timer runs.
 function guideAfterExamHtml(now = Date.now()) {
   const summary = guideSummary(now);
-  const after = summary.steps.find((s) => !s.done && s.id !== "exam");
+  const after = summary.steps.find((s) => !s.done && !["exam", "weak", "mistakes"].includes(s.id));
   const text = after ? `${gt("afterThis")}: <b>${esc(after.title)}</b>` : esc(gt("afterThisDone"));
   return `<p class="ex-after-nada">${mascotSvg(after ? "happy" : "cheer", 32)}<span>${text}</span></p>`;
 }

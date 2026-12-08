@@ -642,6 +642,11 @@
     const keepActivity = state.activity;
     const keepHash = location.hash;
     const keepOnboarded = state.onboarded;
+    // These checks are about the plan without an exam date and with an empty mistake notebook.
+    const keepPlanDate = state.examDate;
+    const keepPlanMistakes = state.mistakes;
+    delete state.examDate;
+    state.mistakes = {};
     state.onboarded = true;
     state.activity = {};
 
@@ -1049,6 +1054,14 @@
 
     state.activity = keepActivity;
     state.onboarded = keepOnboarded;
+    if (keepPlanDate !== undefined) {
+      state.examDate = keepPlanDate;
+    }
+    if (keepPlanMistakes === undefined) {
+      delete state.mistakes;
+    } else {
+      state.mistakes = keepPlanMistakes;
+    }
     location.hash = keepHash;
   }
 
@@ -1937,6 +1950,8 @@
     const keepMistakes = state.mistakes;
     const keepAttempts = state.examAttempts;
     const keepDate = state.examDate;
+    const keepPlanActivity = JSON.stringify(state.activity || {});
+    const keepCards = state.cards;
     const keepXp = state.xp;
     const keepDays = JSON.stringify(state.days);
     const keepExam = localStorage.getItem(EXAM_PROGRESS_KEY);
@@ -2094,6 +2109,109 @@
     const skipIndonesian = skip.textContent;
     check("language: the skip link is in the chosen language",
       skipEnglish === "Skip to content" && skipIndonesian === "Lewati ke konten", `en "${skipEnglish}" id "${skipIndonesian}"`);
+
+    // v18: Nada's plan once an exam date is set
+    const creditSeen = (guideActivity().drillR || 0) >= 1 && (guideActivity().redo || 0) >= 1;
+    const planNow = Date.now();
+    const planDay = dateKey(planNow);
+    const idsOf = (plan) => plan.map((s) => s.id).join(">");
+    const stepOf = (plan, id) => plan.find((s) => s.id === id);
+    state.lang = "en";
+    state.level = 6;
+    state.examLevel = 6;
+    localStorage.removeItem(EXAM_PROGRESS_KEY);
+    state.cards = Object.fromEntries(wordsAtLevel(1).slice(0, 30).map((w) => [w.hanzi, { ...schedule(null, 3, planNow), due: planNow + 30 * DAY }]));
+    const newWords = wordsAtLevel(6).filter((w) => !state.cards[w.hanzi]).length;
+    state.activity = {};
+    state.mistakes = { [idShown]: { n: 1, ok: 0, r: wrongOf(shownFirst), at: 10 } };
+    state.examAttempts = [mock(150, 60, 40, 50, planNow - 2 * DAY)];
+    delete state.examDate;
+    const noDate = guidePlan(planNow);
+    const bookStep = stepOf(noDate, "mistakes");
+    state.activity[planDay] = { redo: GUIDE_REDO_DONE };
+    const bookDone = stepOf(guidePlan(planNow), "mistakes").done;
+    state.activity = {};
+    state.mistakes = {};
+    const noBook = guidePlan(planNow);
+    check("plan without an exam date: the usual steps, plus a redo of the missed exam questions while the notebook has any; five redone questions tick it",
+      idsOf(noDate) === "mistakes>learn>tones>write>talk" && bookStep.href === "#exam/mistakes" && !bookStep.done && bookStep.title === fill(gt("stepMistakes"), { n: 1 })
+        && bookDone && idsOf(noBook) === "learn>tones>write>talk" && creditSeen,
+      `${idsOf(noDate)} | done ${bookDone} | ${idsOf(noBook)} | credit ${creditSeen}`);
+
+    state.mistakes = { [idShown]: { n: 1, ok: 0, r: wrongOf(shownFirst), at: 10 } };
+    state.examDate = dayText(35);
+    const pace35 = Math.ceil(newWords / 35);
+    const target35 = Math.min(GUIDE_LEARN_CAP, Math.max(5, Math.ceil(pace35 / 5) * 5));
+    const plan35 = guidePlan(planNow);
+    const weak35 = stepOf(plan35, "weak");
+    const learn35 = stepOf(plan35, "learn");
+    const whyWanted = fill(gt(pace35 > GUIDE_LEARN_CAP ? "whyLearnCap" : "whyLearnPace"), { days: 35, left: newWords, pace: pace35, cap: GUIDE_LEARN_CAP });
+    state.activity[planDay] = { drillL: 9, words: target35 - 5 };
+    const partDone = guidePlan(planNow);
+    state.activity[planDay] = { drillR: GUIDE_DRILL_DONE, words: target35, redo: GUIDE_REDO_DONE };
+    const allDone = guidePlan(planNow);
+    state.activity = {};
+    state.examAttempts.push({ level: 6, set: "A", mode: "practice", sections: ["R"], date: planNow, scores: { R: 50 }, total: 50, passed: false, seconds: 60, responses: {} });
+    const weakByPractice = stepOf(guidePlan(planNow), "weak");
+    state.examAttempts.pop();
+    check("plan with an exam date: the weakest part of the last mocks, then new words at the pace the date asks for (capped at 30 a day), no writing or talk step",
+      idsOf(plan35) === "mistakes>weak>learn>tones" && weak35.section === "R" && weak35.title.includes(sectionName("R")) && weak35.why.includes("40")
+        && learn35.target === target35 && learn35.title === fill(gt("stepLearnPace"), { n: target35, lv: 6 }) && learn35.why === whyWanted,
+      `${idsOf(plan35)} | weak ${weak35 ? weak35.section : "none"} | target ${learn35 ? learn35.target : "none"} of pace ${pace35}`);
+    check("plan with an exam date: steps are ticked by what was done (five questions of that part or one finished practice of it, the day's words), not by other work",
+      !stepOf(partDone, "weak").done && !stepOf(partDone, "learn").done && stepOf(partDone, "learn").title === fill(gt("stepLearnMore"), { n: 5, lv: 6 })
+        && allDone.filter((s) => s.id !== "tones").every((s) => s.done) && weakByPractice.done && weakByPractice.section === "R",
+      `part weak ${stepOf(partDone, "weak").done} learn ${stepOf(partDone, "learn").done} "${stepOf(partDone, "learn").title}" | all ${allDone.map((s) => `${s.id}:${s.done}`).join(" ")} | practice ${weakByPractice.done}`);
+
+    state.examAttempts = [mock(150, 60, 40, 50, planNow - 8 * DAY)];
+    const weekly = guidePlan(planNow);
+    const weeklyMock = stepOf(weekly, "exam");
+    state.examDate = dayText(10);
+    state.examAttempts = [mock(150, 60, 40, 50, planNow - 4 * DAY)];
+    const near = guidePlan(planNow);
+    state.examAttempts.push(mock(160, 60, 45, 55, planNow));
+    const afterMock = guidePlan(planNow);
+    state.examAttempts.pop();
+    state.examDate = dayText(1);
+    const dayBefore = guidePlan(planNow);
+    const dayBeforeLine = guideSummary(planNow).line;
+    state.examDate = dayText(0);
+    const examDay = guideSummary(planNow);
+    const paperMinutes = (lv) => EXAM_PAPERS[lv].sections.reduce((sum, s) => sum + s.minutes, 0);
+    check("plan with an exam date: a full mock every 7 days (every 3 in the last two weeks, tone drill dropped), none on the day before, and only due cards on exam day",
+      idsOf(weekly) === "mistakes>learn>tones>exam" && weeklyMock.full === true && !weeklyMock.done && weeklyMock.minutes === paperMinutes(6)
+        && LEVELS.every((lv) => GUIDE_MOCK_MINUTES[lv] === paperMinutes(lv))
+        && idsOf(near) === "mistakes>learn>exam" && idsOf(afterMock) === "mistakes>learn>exam" && stepOf(afterMock, "exam").done
+        && idsOf(dayBefore) === "mistakes>weak>learn" && dayBeforeLine.includes("tomorrow")
+        && examDay.steps.length === 0 && examDay.line === gt("lineExamToday"),
+      `${idsOf(weekly)} | near ${idsOf(near)} | after ${idsOf(afterMock)} ${stepOf(afterMock, "exam") ? stepOf(afterMock, "exam").done : ""} | before ${idsOf(dayBefore)} | day ${idsOf(examDay.steps)}`);
+
+    state.examDate = dayText(35);
+    state.activity = {};
+    state.examAttempts = [mock(150, 60, 40, 50, planNow - 2 * DAY)];
+    await go("exam");
+    const bookLink = view.querySelector(".ready-card a[href='#exam/mistakes']");
+    const bookPicked = Boolean(bookLink) && !bookLink.classList.contains("ghost") && document.getElementById("start-full").classList.contains("ghost")
+      && !view.querySelector(".nada-pick") && getComputedStyle(bookLink).color === "rgb(255, 255, 255)";
+    state.mistakes = {};
+    await go("exam");
+    const weakPicks = [...view.querySelectorAll("[data-practice].nada-pick, #hskk-start.nada-pick")];
+    const weakPicked = weakPicks.length === 1 && weakPicks[0].dataset.practice === "R" && document.getElementById("start-full").classList.contains("ghost");
+    await go("home");
+    const lineShown = view.querySelector(".guide-line").textContent === fill(gt("lineExam"), { days: 35, lv: 6, left: 3, min: guideSummary().minutes });
+    const rowsShown = view.querySelectorAll(".guide-steps li").length === 3 && view.querySelector("a.guide-next").textContent.includes(sectionName("R"));
+    state.examAttempts = [mock(150, 60, 40, 50, planNow - 8 * DAY)];
+    state.activity[planDay] = { words: target35, tones: 99 };
+    await go("exam");
+    const mockNext = guideSummary().next;
+    const mockPicked = Boolean(mockNext) && mockNext.full === true && !view.querySelector(".nada-pick") && !document.getElementById("start-full").classList.contains("ghost");
+    state.activity = {};
+    const wordsNoted = guideNoteWords(5, planNow) === 5 && guideNoteWords(5, planNow) === 10 && state.activity[planDay].words === 10;
+    check("plan with an exam date: Home says how many days are left and leads with the weakest part; the Exam page has one filled button: the notebook, that part, or the full mock when it is due",
+      bookPicked && weakPicked && lineShown && rowsShown && mockPicked && wordsNoted,
+      `book ${bookPicked} weak ${weakPicked} line ${lineShown} rows ${rowsShown} mock ${mockPicked} words ${wordsNoted}`);
+    state.cards = keepCards;
+    state.activity = JSON.parse(keepPlanActivity);
 
     if (keepExam === null) {
       localStorage.removeItem(EXAM_PROGRESS_KEY);

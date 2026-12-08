@@ -262,6 +262,17 @@ function accountMergeTallies(left = {}, right = {}) {
 // - Settings and the place in a course come from the copy that was changed last.
 // - XP is a running count. With `base` (the XP this device had at its last sync) the XP earned here since then
 //   is added on top of the other copy; without it the larger count per day is kept, which never counts twice.
+// The mistake notebook: per question, the entry touched last wins (a cleared entry is an entry too).
+function accountMergeMistakes(a, b) {
+  const merged = { ...(a || {}) };
+  for (const [id, entry] of Object.entries(b || {})) {
+    if (!merged[id] || (entry.at || 0) > (merged[id].at || 0)) {
+      merged[id] = entry;
+    }
+  }
+  return merged;
+}
+
 function mergeStates(local, remote, base = null) {
   const localEpoch = local.epoch || 0;
   const remoteEpoch = remote.epoch || 0;
@@ -295,6 +306,9 @@ function mergeStates(local, remote, base = null) {
   merged.examBest = accountMaxMap(local.examBest, remote.examBest);
   merged.quizBest = accountMaxMap(local.quizBest, remote.quizBest);
   merged.examAttempts = accountMergeAttempts(local.examAttempts, remote.examAttempts);
+  if (local.mistakes || remote.mistakes) {
+    merged.mistakes = accountMergeMistakes(local.mistakes, remote.mistakes);
+  }
   merged.hskkAttempts = accountMergeAttempts(local.hskkAttempts, remote.hskkAttempts);
   merged.badges = [...new Set([...(older.badges || []), ...(newer.badges || [])].map((badge) => JSON.stringify(badge)))].map((badge) => JSON.parse(badge));
   merged.activity = { ...(older.activity || {}), ...(newer.activity || {}) };

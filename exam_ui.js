@@ -10,6 +10,15 @@ const EXAM_LISTEN_KINDS = new Set(["pic_tf", "pic_choose", "pic_match", "mc", "m
 
 const EXAM_TEXT = {
   id: {
+    mbTitle: "Buku salah", mbLead: "Soal yang kamu jawab salah di simulasi dan latihan per bagian masuk ke sini sendiri. Jawab benar dua kali, soalnya keluar dari daftar.",
+    mbOpen: "soal belum beres", mbFixed: "sudah beres", mbEmpty: "Belum ada soal salah. Kerjakan simulasi atau latihan per bagian; jawaban yang salah tersimpan di sini.",
+    mbRedo: "Kerjakan ulang", mbRedoSub: "Paling banyak 20 soal sekali jalan, yang paling sering salah dulu.", mbWeak: "Jenis soal paling lemah",
+    mbTimes: "× salah", mbRight: "× benar", mbRedoMode: "Ulang soal salah", mbDone: "{right} dari {count} benar", mbList: "Daftar soal",
+    mbOpenBook: "Buka Buku salah", mbReplace: "Ada ujian yang belum selesai. Tekan sekali lagi untuk membuangnya dan mulai.", mbBack: "Kembali ke Ujian",
+    readyTitle: "Kesiapan", readyEstimate: "Perkiraan nilai", readyFrom: "rata-rata {n} simulasi terakhir", readyNone: "Kerjakan satu simulasi penuh untuk melihat perkiraan nilaimu.",
+    readyAbove: "{n} di atas batas lulus", readyBelow: "kurang {n} dari batas lulus", readyWeak: "Paling lemah", readyPractise: "Latih",
+    readyNotOfficial: "Perkiraan dari latihanmu sendiri, bukan nilai resmi.", daysLeft: "hari lagi ke ujian", examToday: "Ujianmu hari ini", setDate: "Atur tanggal ujian", examDay: "Tanggal ujian",
+    pace: "{n} kata baru per hari sampai ujian", paceDone: "Semua kata level ini sudah dipelajari",
     title: "Ujian HSK", lead: "Simulasi ujian lengkap dengan format kertas HSK yang berlaku sekarang: bagian, jumlah soal, waktu dan nilai.",
     paper: "Paket A", sections: "Bagian", items: "soal", min: "menit", total: "Total", passLine: "Batas lulus",
     paperSet: "Paket", setNote: "Dua kertas latihan per level dengan format yang sama; Paket B memakai teks dan soal yang berbeda.",
@@ -46,6 +55,15 @@ const EXAM_TEXT = {
     exit: "Keluar", sectionScore: "Nilai bagian", choose: "Pilih bagian latihan", picture: "Gambar",
   },
   en: {
+    mbTitle: "Mistake notebook", mbLead: "Questions you get wrong in mock exams and section practice land here by themselves. Answer one right twice and it leaves the list.",
+    mbOpen: "questions to fix", mbFixed: "fixed", mbEmpty: "No mistakes yet. Take a mock exam or practise a section; wrong answers are saved here.",
+    mbRedo: "Redo", mbRedoSub: "Up to 20 questions at a time, the ones you miss most first.", mbWeak: "Weakest question types",
+    mbTimes: "× wrong", mbRight: "× right", mbRedoMode: "Mistake redo", mbDone: "{right} of {count} right", mbList: "Questions",
+    mbOpenBook: "Open the notebook", mbReplace: "You have an unfinished exam. Press once more to discard it and start.", mbBack: "Back to Exam",
+    readyTitle: "Readiness", readyEstimate: "Estimated score", readyFrom: "average of your last {n} mock exams", readyNone: "Take one full mock exam to see your estimated score.",
+    readyAbove: "{n} above the pass line", readyBelow: "{n} below the pass line", readyWeak: "Weakest", readyPractise: "Practise",
+    readyNotOfficial: "An estimate from your own practice, not an official score.", daysLeft: "days to your exam", examToday: "Your exam is today", setDate: "Set your exam date", examDay: "Exam date",
+    pace: "{n} new words a day until the exam", paceDone: "Every word of this level is learned",
     title: "HSK Exam", lead: "A full mock exam in the current HSK paper format: same sections, item counts, timing and scoring.",
     paper: "Paper A", sections: "Sections", items: "items", min: "min", total: "Total", passLine: "Pass mark",
     paperSet: "Set", setNote: "Two practice papers per level in the same format; Set B uses different texts and questions.",
@@ -294,6 +312,99 @@ function partBreakdown(paper, responses) {
     rows.push(...parts.values());
   }
   return rows;
+}
+
+// ---------- mistake notebook ----------
+// Every objective question answered wrong (mock exam or section practice) is kept in state.mistakes under
+// "level|set|key". Two right answers clear it; a cleared entry stays as a record so that a merge with another
+// device cannot bring it back.
+const MISTAKE_CLEAR = 2;
+const MISTAKE_REDO_MAX = 20;
+
+function mistakeId(level, set, key) {
+  return `${level}|${set}|${key}`;
+}
+
+function noteExamAnswer(level, set, q, response, now = Date.now()) {
+  if (EXAM_SUBJECTIVE.has(q.kind) || response === undefined || response === null || response === "") {
+    return null;
+  }
+  if (!state.mistakes || typeof state.mistakes !== "object") {
+    state.mistakes = {};
+  }
+  const id = mistakeId(level, set, q.key);
+  const entry = state.mistakes[id];
+  if (scoreExamQuestion(q, response) < 1) {
+    state.mistakes[id] = { n: (entry ? entry.n : 0) + 1, ok: 0, r: response, at: now };
+    return "wrong";
+  }
+  if (entry && entry.ok < MISTAKE_CLEAR) {
+    state.mistakes[id] = { ...entry, ok: entry.ok + 1, at: now };
+    return state.mistakes[id].ok >= MISTAKE_CLEAR ? "cleared" : "right";
+  }
+  return null;
+}
+
+function mistakeCounts() {
+  const entries = Object.values(state.mistakes || {});
+  const open = entries.filter((entry) => entry.ok < MISTAKE_CLEAR).length;
+  return { open, fixed: entries.length - open };
+}
+
+// Open entries joined to their questions, grouped per paper ("6|A"), most missed first.
+function mistakeGroups() {
+  const groups = new Map();
+  for (const [id, entry] of Object.entries(state.mistakes || {})) {
+    if (entry.ok >= MISTAKE_CLEAR) {
+      continue;
+    }
+    const [levelText, set, key] = id.split("|");
+    const level = Number(levelText);
+    if (!EXAM_PAPERS[level] || !examSetAvailable(level, set)) {
+      continue;
+    }
+    const groupId = `${level}|${set}`;
+    if (!groups.has(groupId)) {
+      const paper = flattenPaper(level, set);
+      groups.set(groupId, { id: groupId, level, set, paper, byKey: new Map(paper.sections.flatMap((s) => s.questions).map((q) => [q.key, q])), rows: [] });
+    }
+    const group = groups.get(groupId);
+    const q = group.byKey.get(key);
+    if (q) {
+      group.rows.push({ q, entry });
+    }
+  }
+  const list = [...groups.values()].filter((group) => group.rows.length);
+  for (const group of list) {
+    group.rows.sort((a, b) => b.entry.n - a.entry.n || b.entry.at - a.entry.at);
+  }
+  return list.sort((a, b) => b.level - a.level || a.set.localeCompare(b.set));
+}
+
+// ---------- readiness: an estimate from the learner's own full mocks ----------
+function examReadiness(level) {
+  const attempts = (state.examAttempts || []).filter((a) => a.level === level && a.mode === "full" && a.scores).slice(-3);
+  if (!attempts.length) {
+    return null;
+  }
+  const mean = (values) => Math.round(values.reduce((sum, value) => sum + value, 0) / values.length);
+  const bySection = {};
+  for (const id of Object.keys(attempts[attempts.length - 1].scores)) {
+    bySection[id] = mean(attempts.map((a) => a.scores[id]).filter((value) => typeof value === "number"));
+  }
+  const weakest = Object.keys(bySection).sort((a, b) => bySection[a] - bySection[b])[0];
+  return { count: attempts.length, total: mean(attempts.map((a) => a.total)), bySection, weakest };
+}
+
+// Whole days from today to state.examDate ("YYYY-MM-DD"); null when no date is set or it has passed.
+function examDaysLeft(now = Date.now()) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(state.examDate || "")) {
+    return null;
+  }
+  const [year, month, day] = state.examDate.split("-").map(Number);
+  const today = new Date(now);
+  const days = Math.round((new Date(year, month - 1, day).getTime() - new Date(today.getFullYear(), today.getMonth(), today.getDate()).getTime()) / 86400000);
+  return days >= 0 ? days : null;
 }
 
 // ---------- progress persistence ----------
@@ -754,6 +865,8 @@ function renderExamScreen(arg) {
         runExamSession();
       } else if (arg === "result") {
         renderExamResult();
+      } else if (arg === "mistakes") {
+        renderMistakes();
       } else {
         renderExamHome();
       }
@@ -794,13 +907,15 @@ function renderExamHome() {
       <button class="jump" type="button" data-jump=".practice-card">${et("jumpPractice")}</button>
       ${typeof hskkHomeCardHtml === "function" ? `<button class="jump" type="button" data-jump=".hskk-card">${et("jumpSpeak")}</button>` : ""}
       ${level === 6 && typeof COURSE !== "undefined" ? `<a class="jump go" href="#course">${et("jumpCourse")} ${icon("arrow", 16)}</a>` : ""}
+      ${mistakeCounts().open ? `<a class="jump go" href="#exam/mistakes">${et("mbTitle")} (${mistakeCounts().open}) ${icon("arrow", 16)}</a>` : ""}
     </nav>
     ${progress ? `
       <div class="card resume-card">
         <div><b>${et("resume")}: HSK ${progress.level} · ${et("paperSet")} ${progress.set || "A"}</b>
-          <div class="muted small">${progress.mode === "full" ? et("simMode") : et("practiceMode")} · ${sectionName(progress.sections[progress.sectionIndex])} · ${et("question")} ${progress.qIndex + 1}</div></div>
+          <div class="muted small">${progress.only ? et("mbRedoMode") : progress.mode === "full" ? et("simMode") : et("practiceMode")} · ${sectionName(progress.sections[progress.sectionIndex])} · ${et("question")} ${progress.qIndex + 1}</div></div>
         <div class="row"><button class="btn ghost small" id="discard">${et("discard")}</button><a class="btn small" href="#exam/go">${et("resume")}</a></div>
       </div>` : ""}
+    ${readinessCardHtml(level, paper)}
     <section class="card paper-card" aria-label="HSK ${level} ${et("paper")}">
       <div class="paper-head"><h2>HSK ${level} <span class="muted">· ${et("paperSet")} ${paper.set}</span></h2>
         <span class="pill">${totalItems} ${et("items")} · ${totalMinutes} ${et("min")}</span></div>
@@ -862,6 +977,7 @@ function renderExamHome() {
       renderExamHome();
     };
   }
+  bind("[data-ready-practice]", (el) => startExam(level, "practice", [el.dataset.readyPractice], paper.set));
   document.getElementById("start-full").onclick = () => startExam(level, "full", paper.sections.map((s) => s.id), paper.set);
   bind("[data-practice]", (el) => startExam(level, "practice", [el.dataset.practice], paper.set));
   if (typeof hskkBindHome === "function") {
@@ -869,10 +985,11 @@ function renderExamHome() {
   }
 }
 
-function startExam(level, mode, sectionIds, set = examSetFor(level)) {
+function startExam(level, mode, sectionIds, set = examSetFor(level), only = null) {
   saveExamProgress({
     level, set, mode, sections: sectionIds, sectionIndex: 0, qIndex: 0, responses: {}, flags: [],
-    started: Date.now(), sectionStarted: null, spent: {}, played: {}, intro: true,
+    started: Date.now(), sectionStarted: null, spent: {}, played: {}, intro: true, noted: [],
+    ...(only ? { only } : {}),
   });
   if (location.hash === "#exam/go") {
     runExamSession();
@@ -891,8 +1008,36 @@ function runExamSession() {
     return;
   }
   const paper = flattenPaper(progress.level, progress.set || "A");
+  const redo = Array.isArray(progress.only);
+  if (redo) {
+    // A redo of the mistake notebook: the same paper, cut down to the listed questions. A question taken out of
+    // its group becomes the first of it, so the group's recording still plays.
+    const keep = new Set(progress.only);
+    for (const sec of paper.sections) {
+      const kept = sec.questions.filter((q) => keep.has(q.key));
+      sec.questions = kept.map((q, i) => ({ ...q, first: q.first || i === 0 || kept[i - 1].block !== q.block }));
+    }
+  }
   const sectionsById = Object.fromEntries(paper.sections.map((s) => [s.id, s]));
+  if (redo) {
+    progress.sections = progress.sections.filter((id) => sectionsById[id] && sectionsById[id].questions.length);
+    if (!progress.sections.length) {
+      saveExamProgress(null);
+      location.hash = "#exam/mistakes";
+      return;
+    }
+    progress.sectionIndex = Math.min(progress.sectionIndex, progress.sections.length - 1);
+  }
   const practice = progress.mode === "practice";
+  const noteAnswer = (q, persist) => {
+    progress.noted = progress.noted || [];
+    if (!progress.noted.includes(q.key) && noteExamAnswer(progress.level, progress.set || "A", q, progress.responses[q.key])) {
+      progress.noted.push(q.key);
+      if (persist) {
+        saveState();
+      }
+    }
+  };
   let feedbackShown = false;
 
   const section = () => sectionsById[progress.sections[progress.sectionIndex]];
@@ -948,7 +1093,7 @@ function runExamSession() {
     const sec = section();
     view.innerHTML = `
       <div class="ex-intro card">
-        <p class="eyebrow">HSK ${progress.level} · ${practice ? et("practiceMode") : et("simMode")}</p>
+        <p class="eyebrow">HSK ${progress.level} · ${redo ? et("mbRedoMode") : practice ? et("practiceMode") : et("simMode")}</p>
         <h1>${sectionName(sec.id)}</h1>
         <p class="ex-intro-meta">${sec.questions.length} ${et("items")} · ${practice ? "" : `${sec.minutes} ${et("min")}`}</p>
         <ol class="ex-parts">${[...new Set(sec.questions.map((q) => q.part))].map((p) => {
@@ -1336,6 +1481,8 @@ function runExamSession() {
         feedbackShown = true;
         stopAudio();
         examPlayToken += 1;
+        noteAnswer(q, true);
+        save();
         showQuestion();
         announce(scoreExamQuestion(q, progress.responses[q.key]) >= 1 ? et("correctNow") : et("wrongNow"));
       };
@@ -1447,6 +1594,20 @@ function runExamSession() {
       sectionIntro();
       return;
     }
+    const asked = progress.sections.flatMap((id) => sectionsById[id].questions);
+    if (!practice) {
+      asked.forEach((q) => noteAnswer(q, false));
+    }
+    if (redo) {
+      // A redo is not an exam attempt: it only moves the notebook.
+      const right = asked.filter((q) => scoreExamQuestion(q, progress.responses[q.key]) >= 1).length;
+      addXP(right);
+      saveState();
+      saveExamProgress(null);
+      toast(et("mbDone").replace("{right}", right).replace("{count}", asked.length));
+      location.hash = "#exam/mistakes";
+      return;
+    }
     const totals = examTotals({ ...paper, sections: progress.sections.map((id) => sectionsById[id]) }, progress.responses);
     const attempt = {
       level: progress.level, set: progress.set || "A", mode: progress.mode, sections: progress.sections, date: Date.now(),
@@ -1533,6 +1694,7 @@ function renderExamResult() {
     </section>
     <div class="stack">
       <button class="btn block" id="add-words">${icon("plus", 18)} ${et("addWords")}</button>
+      ${mistakeCounts().open ? `<a class="btn ghost block" id="open-mistakes" href="#exam/mistakes">${icon("review", 18)} ${et("mbOpenBook")} (${mistakeCounts().open})</a>` : ""}
       <a class="btn ghost block" href="#exam">${icon("restart", 18)} ${et("backExam")}</a>
     </div>
     <section class="review-wrap">
@@ -1626,4 +1788,116 @@ function reviewCard(q, attempt) {
     ${why ? `<p class="small"><span class="muted">${et("why")}:</span> ${esc(why)}</p>` : ""}
     </div>
   </details>`;
+}
+
+// The card at the top of the Exam page: how far the pass line is, what to practise, how long is left.
+function readinessCardHtml(level, paper) {
+  const ready = examReadiness(level);
+  const open = mistakeCounts().open;
+  const days = level === state.level ? examDaysLeft() : null;
+  const gap = ready ? ready.total - paper.pass : 0;
+  const fill = (key, n) => et(key).replace("{n}", n);
+  return `<section class="card ready-card" aria-labelledby="ready-title">
+    <h2 class="h3" id="ready-title">${et("readyTitle")} HSK ${level}</h2>
+    ${ready ? `<p class="ready-score"><span class="big">${ready.total}</span><span class="muted"> / ${paper.total}</span>
+        <span class="pill ${gap >= 0 ? "green" : "red"}">${gap >= 0 ? fill("readyAbove", gap) : fill("readyBelow", -gap)}</span></p>
+      <p class="small muted tight">${et("readyEstimate")}: ${fill("readyFrom", ready.count)}. ${et("readyNotOfficial")}</p>
+      <div class="ready-row"><span>${et("readyWeak")}: <b>${sectionName(ready.weakest)}</b> <span class="muted">${ready.bySection[ready.weakest]} / 100</span></span>
+        <button class="btn small ghost" type="button" data-ready-practice="${ready.weakest}">${et("readyPractise")} ${sectionName(ready.weakest)}</button></div>`
+      : `<p class="small muted tight">${et("readyNone")}</p>`}
+    ${open ? `<div class="ready-row"><span><b>${open}</b> ${et("mbOpen")}</span><a class="btn small ghost" href="#exam/mistakes">${et("mbOpenBook")}</a></div>` : ""}
+    <div class="ready-row"><span id="ready-days">${days === null ? et("examDay") : days === 0 ? et("examToday") : `<b>${days}</b> ${et("daysLeft")}`}</span>
+      <a class="small" href="#me">${et("setDate")}</a></div>
+  </section>`;
+}
+
+// ---------- mistake notebook page (#exam/mistakes) ----------
+let mistakeGroupShown = null;
+
+function renderMistakes() {
+  document.body.classList.remove("exam-focus");
+  const groups = mistakeGroups();
+  const counts = mistakeCounts();
+  const wanted = state.examLevel || state.level;
+  const group = groups.find((g) => g.id === mistakeGroupShown) || groups.find((g) => g.level === wanted) || groups[0];
+  const head = `<h1>${et("mbTitle")}</h1><p class="muted lead">${et("mbLead")}</p>`;
+  if (!group) {
+    view.innerHTML = `${head}
+      <section class="card"><p class="muted">${et("mbEmpty")}</p>
+        ${counts.fixed ? `<p class="small muted tight"><b>${counts.fixed}</b> ${et("mbFixed")}</p>` : ""}</section>
+      <a class="btn ghost block" href="#exam">${icon("back", 18)} ${et("mbBack")}</a>`;
+    return;
+  }
+  const redoRows = group.rows.slice(0, MISTAKE_REDO_MAX);
+  const redoKeys = redoRows.map((row) => row.q.key);
+  const redoSections = group.paper.sections.map((s) => s.id).filter((id) => redoRows.some((row) => row.q.sec === id));
+  const types = new Map();
+  for (const row of group.rows) {
+    const typeId = `${row.q.sec}${row.q.part}`;
+    const type = types.get(typeId) || { sec: row.q.sec, part: row.q.part, count: 0 };
+    type.count += 1;
+    types.set(typeId, type);
+  }
+  const weakest = [...types.values()].sort((a, b) => b.count - a.count).slice(0, 5);
+  const pageSize = 10;
+  let shown = pageSize;
+  let armed = false;
+  view.innerHTML = `${head}
+    ${groups.length > 1 ? `<div class="seg seg-small" role="radiogroup" aria-label="${et("paperSet")}">
+      ${groups.map((g) => `<button class="seg-btn ${g === group ? "on" : ""}" role="radio" aria-checked="${g === group}" data-group="${g.id}">HSK ${g.level} · ${g.set} (${g.rows.length})</button>`).join("")}
+    </div>` : ""}
+    <section class="card mb-head">
+      <p class="mb-count"><span class="big">${group.rows.length}</span> ${et("mbOpen")} <span class="muted">· HSK ${group.level} · ${et("paperSet")} ${group.set}${counts.fixed ? ` · ${counts.fixed} ${et("mbFixed")}` : ""}</span></p>
+      <button class="btn block" type="button" id="mb-redo">${icon("restart", 18)} ${et("mbRedo")} (${redoRows.length})</button>
+      <p class="small muted center tight" id="mb-note">${et("mbRedoSub")}</p>
+    </section>
+    <section class="card">
+      <h2 class="h3">${et("mbWeak")}</h2>
+      <table class="paper-table"><tbody>${weakest.map((type) => `<tr><td>${sectionName(type.sec)} <span lang="zh-CN" class="muted">${PART_ZH[type.part]}</span></td><td class="num">${type.count}</td></tr>`).join("")}</tbody></table>
+    </section>
+    <section class="review-wrap">
+      <h2>${et("mbList")}</h2>
+      <div id="mb-list"></div>
+    </section>
+    <a class="btn ghost block" href="#exam">${icon("back", 18)} ${et("mbBack")}</a>`;
+  const list = document.getElementById("mb-list");
+  const draw = () => {
+    const more = group.rows.length - shown;
+    list.innerHTML = `<p class="small muted">${et("tapOpen")}</p>${group.rows.slice(0, shown).map(({ q, entry }) => `<div class="mb-item" data-key="${q.key}">
+        <p class="small muted mb-meta">${entry.n}${et("mbTimes")}${entry.ok ? ` · ${entry.ok}${et("mbRight")}` : ""}</p>
+        ${reviewCard(q, { level: group.level, responses: { [q.key]: entry.r } })}</div>`).join("")}
+      ${more > 0 ? `<button class="btn ghost block" id="mb-more">${et("showMore")} <span class="muted">(${more})</span></button>` : ""}`;
+    list.querySelectorAll("[data-play]").forEach((el) => {
+      el.onclick = (event) => {
+        event.preventDefault();
+        stopAudio();
+        examPlayToken += 1;
+        speakExamLines(JSON.parse(el.dataset.play), group.level, examPlayToken, () => {});
+      };
+    });
+    const moreButton = document.getElementById("mb-more");
+    if (moreButton) {
+      moreButton.onclick = () => {
+        shown += pageSize;
+        draw();
+      };
+    }
+  };
+  draw();
+  bind("[data-group]", (el) => {
+    mistakeGroupShown = el.dataset.group;
+    renderMistakes();
+  });
+  document.getElementById("mb-redo").onclick = () => {
+    const pending = loadExamProgress();
+    if (pending && !pending.only && !armed) {
+      // Starting a redo replaces the saved exam; say so and wait for a second press.
+      armed = true;
+      const note = document.getElementById("mb-note");
+      note.textContent = et("mbReplace");
+      note.setAttribute("role", "alert");
+      return;
+    }
+    startExam(group.level, "practice", redoSections, group.set, redoKeys);
+  };
 }

@@ -4,6 +4,15 @@ Generated from `versions.json` by `scripts/make_changelog.py`. Do not edit by ha
 
 Built from the commit subjects and pull request titles of juw12/nadaku. It starts at v4, the first commit in the repository.
 
+## v16 - 2026-12-08: Mistake notebook, readiness card and exam date
+
+- Mistake notebook (Exam, also on the Practice list): every question answered wrong in a mock exam or in section practice is saved by itself, with your answer, the key and the explanation.
+- Redo from the notebook: up to 20 questions at a time, the most missed first; a question leaves the list after two right answers. The notebook shows your weakest question types and is synced with your account.
+- Readiness card on the Exam page: the average of your last three full mocks against the pass line, your weakest section with a practise button, and the questions still to fix.
+- Exam date in Profile: Home and the Exam page show the days left and how many new words a day finish the level's list in time.
+- The hidden skip link now follows the chosen language.
+- The self-tests run on GitHub's machines on every pull request. 188 checks, cache v20. PR #7.
+
 ## v15 - 2026-12-08: Continue strip, a true sync line and this version history
 
 - Home and Practice show a 'Continue where you stopped' strip: the next HSK 6 course lesson, and a mock exam left half-way, each one press away.

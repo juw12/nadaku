@@ -1294,6 +1294,423 @@
     location.hash = keepHash;
   }
 
+  // ---------- v13: account and progress sync between devices ----------
+  {
+    const settle = () => new Promise((resolve) => setTimeout(resolve, 30));
+    const until = async (probe, limit = 10000) => {
+      const end = Date.now() + limit;
+      while (Date.now() < end) {
+        if (probe()) {
+          return true;
+        }
+        await settle();
+      }
+      return false;
+    };
+    const copyOf = (value) => JSON.parse(JSON.stringify(value));
+    const keepState = JSON.stringify(state);
+    const keepStored = localStorage.getItem(STORE_KEY);
+    const keepSession = localStorage.getItem(ACCOUNT_KEY);
+    const keepAccount = account;
+    const keepFetch = accountFetch;
+    const keepConfirm = window.confirm;
+    const keepHash = location.hash;
+
+    // --- wording ---
+    const idKeys = Object.keys(ACCOUNT_STRINGS.id).sort();
+    const enKeys = Object.keys(ACCOUNT_STRINGS.en).sort();
+    const allCopy = [...Object.values(ACCOUNT_STRINGS.id), ...Object.values(ACCOUNT_STRINGS.en)];
+    check("account: Indonesian and English text have the same keys, none empty, no emoji or exclamation marks",
+      idKeys.join() === enKeys.join() && allCopy.every((line) => line && !/[!\u{1F300}-\u{1FAFF}\u2600-\u27BF]/u.test(line)),
+      `${idKeys.length} keys`);
+
+    // --- merging two copies ---
+    const base = () => ({ ...defaultState(), onboarded: true, level: 6, touched: 1000 });
+    const cardAt = (last, reps = 1) => ({ s: 3, d: 5, reps, lapses: 0, last, due: last + DAY });
+    const phone = {
+      ...base(), lang: "en", goal: 20, touched: 2000, xp: 50,
+      days: { "2026-12-01": 30, "2026-12-02": 20 },
+      cards: { 我: cardAt(100), 你: cardAt(500, 3) },
+      log: [[100, "我", 3, 0.9, 0.9], [500, "你", 3, 0.9, 0.9]],
+      examBest: { 6: 70 }, talkBest: { greet: 2 }, badges: ["first"],
+      tones: { 1: [5, 1], 2: [0, 0], 3: [0, 0], 4: [0, 0] },
+      examAttempts: [{ date: 400, level: 6, total: 180 }],
+      course: { last: "l1", best: { "l1.d1": 80 }, texts: {} },
+    };
+    const laptop = {
+      ...base(), lang: "id", goal: 40, touched: 3000, xp: 45,
+      days: { "2026-12-02": 35, "2026-12-03": 10 },
+      cards: { 我: cardAt(300, 2), 他: cardAt(200) },
+      log: [[100, "我", 3, 0.9, 0.9], [300, "我", 3, 0.8, 0.8], [200, "他", 3, 0.9, 0.9]],
+      examBest: { 6: 55, 5: 90 }, talkBest: { greet: 3 }, badges: ["first", "week"],
+      tones: { 1: [2, 1], 2: [4, 4], 3: [0, 0], 4: [0, 0] },
+      examAttempts: [{ date: 400, level: 6, total: 180 }, { date: 900, level: 6, total: 210 }],
+      course: { last: "l4", best: { "l1.d1": 60, "l2.d1": 90 }, texts: {} },
+    };
+    const phoneBefore = JSON.stringify(phone);
+    const merged = mergeStates(phone, laptop);
+    check("sync merge: per word the latest review wins and words studied on only one device are kept",
+      merged.cards.我.last === 300 && merged.cards.你.reps === 3 && merged.cards.他.last === 200 && Object.keys(merged.cards).length === 3,
+      Object.entries(merged.cards).map(([hanzi, card]) => `${hanzi}:${card.last}`).join(" "));
+    check("sync merge: review rows appear once, oldest first; exam attempts are not doubled",
+      merged.log.map((row) => row[0]).join() === "100,200,300,500" && merged.examAttempts.length === 2,
+      `log ${merged.log.map((row) => row[0]).join()} attempts ${merged.examAttempts.length}`);
+    check("sync merge: each day keeps its highest XP, total XP never drops below the days, best scores keep the maximum",
+      accountStable(merged.days) === accountStable({ "2026-12-01": 30, "2026-12-02": 35, "2026-12-03": 10 }) && merged.xp === 75
+        && merged.examBest[6] === 70 && merged.examBest[5] === 90 && merged.talkBest.greet === 3
+        && merged.course.best["l1.d1"] === 80 && merged.course.best["l2.d1"] === 90 && merged.tones[1][0] === 5 && merged.tones[2][0] === 4,
+      `xp ${merged.xp} days ${JSON.stringify(merged.days)}`);
+    check("sync merge: settings and the place in the course come from the device that changed last",
+      merged.lang === "id" && merged.goal === 40 && merged.course.last === "l4" && merged.touched === 3000 && merged.badges.join() === "first,week",
+      `${merged.lang} ${merged.goal} ${merged.course.last} ${merged.badges.join()}`);
+    check("sync merge: the same result in either order, repeating it changes nothing, and the inputs are left alone",
+      accountStable(mergeStates(laptop, phone)) === accountStable(merged)
+        && accountStable(mergeStates(merged, laptop)) === accountStable(merged)
+        && accountStable(mergeStates(phone, merged)) === accountStable(merged)
+        && JSON.stringify(phone) === phoneBefore);
+    const sharedStart = { days: { "2026-12-02": 15 }, xp: 15 };
+    const added = mergeStates(phone, laptop, sharedStart);
+    check("sync merge: XP earned on two devices on the same day adds up, and merging again adds nothing more",
+      added.days["2026-12-02"] === 40 && added.days["2026-12-01"] === 30 && added.days["2026-12-03"] === 10 && added.xp === 80
+        && accountStable(mergeStates(added, added, { days: added.days, xp: added.xp })) === accountStable(added),
+      `days ${JSON.stringify(added.days)} xp ${added.xp}`);
+    const afterReset = { ...defaultState(), epoch: 5000, touched: 5000 };
+    check("sync merge: a reset on one device clears the progress on the other device too",
+      mergeStates(phone, afterReset) === afterReset && mergeStates(afterReset, phone) === afterReset);
+
+    // --- password key and packing ---
+    const keyOne = await accountDeriveKey("tester", "correct horse 电池", 2000);
+    const keyAgain = await accountDeriveKey("tester", "correct horse 电池", 2000);
+    const keyOtherName = await accountDeriveKey("tester2", "correct horse 电池", 2000);
+    const keyOtherWord = await accountDeriveKey("tester", "correct horse 电地", 2000);
+    check("account: the password is turned into a 256-bit key that depends on both the name and the password",
+      /^[A-Za-z0-9_-]{43}$/.test(keyOne) && keyOne === keyAgain && keyOne !== keyOtherName && keyOne !== keyOtherWord);
+    const packed = await accountEncode(merged);
+    const unpacked = await accountDecode(packed.enc, packed.blob);
+    const plain = await accountDecode("json", JSON.stringify(merged));
+    check("sync: progress survives packing for the server, Chinese text included",
+      accountStable(unpacked) === accountStable(merged) && accountStable(plain) === accountStable(merged) && packed.blob.length > 0,
+      `${packed.enc} ${packed.blob.length} chars`);
+
+    // --- a stand-in for server/worker.js ---
+    const makeServer = () => {
+      const server = { users: {}, sessions: {}, calls: [], bodies: [], offline: false, beforePut: null, issued: 0 };
+      const reply = (status, data) => ({ status, json: async () => data });
+      server.open = (username) => {
+        server.issued += 1;
+        const token = "t".repeat(40) + String(server.issued).padStart(3, "0");
+        server.sessions[token] = username;
+        return token;
+      };
+      server.addUser = (username, authKey = "") => {
+        server.users[username] = { authKey, version: 0, enc: "json", blob: null };
+        return server.open(username);
+      };
+      server.setState = async (username, value) => {
+        const user = server.users[username];
+        const pack = await accountEncode(value);
+        user.version += 1;
+        user.enc = pack.enc;
+        user.blob = pack.blob;
+      };
+      server.getState = async (username) => {
+        const user = server.users[username];
+        return user.blob ? accountDecode(user.enc, user.blob) : null;
+      };
+      server.fetch = async (url, options) => {
+        if (server.offline) {
+          throw new TypeError("Failed to fetch");
+        }
+        const path = url.slice(url.indexOf("/v1/"));
+        const body = options.body ? JSON.parse(options.body) : {};
+        server.calls.push(`${options.method} ${path}`);
+        server.bodies.push(options.body || "");
+        if (path === "/v1/signup") {
+          if (server.users[body.username]) {
+            return reply(409, { error: "name_taken" });
+          }
+          const token = server.addUser(body.username, body.authKey);
+          return reply(201, { username: body.username, token, recoveryCode: "ABCD-EFGH-JKLM-NPQR", version: 0 });
+        }
+        if (path === "/v1/login") {
+          const known = server.users[body.username];
+          if (!known || known.authKey !== body.authKey) {
+            return reply(401, { error: "invalid_login" });
+          }
+          return reply(200, { username: body.username, token: server.open(body.username) });
+        }
+        const token = ((options.headers || {}).Authorization || "").slice(7);
+        const user = server.users[server.sessions[token]];
+        if (!user) {
+          return reply(401, { error: "unauthorized" });
+        }
+        if (path === "/v1/logout") {
+          delete server.sessions[token];
+          return reply(200, { ok: true });
+        }
+        if (path === "/v1/state" && options.method === "GET") {
+          return reply(200, { version: user.version, enc: user.enc, blob: user.blob, updatedAt: 0 });
+        }
+        if (path === "/v1/state" && options.method === "PUT") {
+          if (server.beforePut) {
+            const hook = server.beforePut;
+            server.beforePut = null;
+            await hook();
+          }
+          if (body.baseVersion !== user.version) {
+            return reply(409, { error: "conflict", version: user.version });
+          }
+          user.version += 1;
+          user.enc = body.enc;
+          user.blob = body.blob;
+          return reply(200, { version: user.version });
+        }
+        return reply(404, { error: "not_found" });
+      };
+      return server;
+    };
+    const signedIn = (token) => ({ username: "tester", token, version: 0, syncedAt: 0, dirty: true });
+
+    // --- sync against the stand-in server ---
+    let server = makeServer();
+    accountFetch = server.fetch;
+    let token = server.addUser("tester");
+    account = signedIn(token);
+    state = copyOf(phone);
+    const firstOutcome = await accountSync();
+    const firstRemote = await server.getState("tester");
+    check("sync: the first sync uploads this device's progress and marks it as belonging to the account",
+      firstOutcome === "changed" && state.owner === "tester" && accountStable(firstRemote) === accountStable(state)
+        && server.users.tester.version === 1 && account.version === 1 && account.dirty === false && account.syncedAt > 0,
+      `${firstOutcome} v${server.users.tester.version}`);
+    server.calls.length = 0;
+    const quietOutcome = await accountSync();
+    check("sync: with nothing new only a read is made, nothing is uploaded",
+      quietOutcome === "same" && server.calls.join() === "GET /v1/state", `${quietOutcome} ${server.calls.join()}`);
+
+    await server.setState("tester", { ...copyOf(laptop), owner: "tester" });
+    server.calls.length = 0;
+    const pullOutcome = await accountSync();
+    const pulledRemote = await server.getState("tester");
+    check("sync: progress from the other device is merged in here and the merged copy goes back to the server",
+      pullOutcome === "changed" && Object.keys(state.cards).sort().join() === ["我", "你", "他"].sort().join() && state.cards.我.last === 300
+        && state.xp === 75 && accountStable(pulledRemote) === accountStable(state) && server.users.tester.version === 3,
+      `${pullOutcome} cards ${Object.keys(state.cards).join("")} v${server.users.tester.version}`);
+
+    // Both devices now study on the same day: +6 XP here, +4 and then +3 XP on the other device, which saves in between.
+    const today = "2026-12-03";
+    const xpBefore = state.xp;
+    const dayBefore = state.days[today];
+    const otherDeviceStudies = async (hanzi, when, gain) => {
+      const other = await server.getState("tester");
+      other.cards[hanzi] = cardAt(when);
+      other.days[today] += gain;
+      other.xp += gain;
+      other.touched = when;
+      await server.setState("tester", other);
+    };
+    state.cards.她 = cardAt(900);
+    state.days[today] += 6;
+    state.xp += 6;
+    state.touched = 4000;
+    await otherDeviceStudies("它", 4500, 4);
+    server.calls.length = 0;
+    server.beforePut = () => otherDeviceStudies("们", 4600, 3);
+    const raceOutcome = await accountSync();
+    const racedRemote = await server.getState("tester");
+    check("sync: when another device saves in between, the upload is refused, merged again and nothing is lost",
+      server.calls.filter((call) => call === "PUT /v1/state").length === 2 && state.cards.她 && state.cards.它 && state.cards.们
+        && racedRemote.cards.她 && racedRemote.cards.它 && racedRemote.cards.们 && Object.keys(racedRemote.cards).length === 6 && raceOutcome === "changed",
+      `${raceOutcome} ${server.calls.join(" | ")}`);
+    check("sync: XP earned on both devices on the same day is added once each, also after a refused upload",
+      state.days[today] === dayBefore + 13 && state.xp === xpBefore + 13 && racedRemote.xp === state.xp && racedRemote.days[today] === state.days[today],
+      `day ${dayBefore} -> ${state.days[today]} xp ${xpBefore} -> ${state.xp}`);
+    server.calls.length = 0;
+    const settledOutcome = await accountSync();
+    check("sync: a further sync after that adds no XP and uploads nothing",
+      settledOutcome === "same" && state.xp === xpBefore + 13 && server.calls.join() === "GET /v1/state", `${settledOutcome} xp ${state.xp}`);
+
+    server.offline = true;
+    state.cards.好 = cardAt(990);
+    account.dirty = true;
+    const offlineOutcome = await accountSync();
+    server.offline = false;
+    check("sync: without a connection the device stays signed in, keeps its progress and tries again later",
+      offlineOutcome === "offline" && account && account.dirty === true && Boolean(state.cards.好), offlineOutcome);
+
+    server.sessions = {};
+    const expiredOutcome = await accountSync();
+    check("sync: an ended session signs this device out and leaves its progress in place",
+      expiredOutcome === "expired" && account === null && Object.keys(state.cards).length === 7 && localStorage.getItem(ACCOUNT_KEY) === null,
+      `${expiredOutcome} cards ${Object.keys(state.cards).length}`);
+
+    server = makeServer();
+    accountFetch = server.fetch;
+    token = server.addUser("tester");
+    await server.setState("tester", {
+      ...base(), owner: "tester", level: 5, lang: "en", epoch: 7000, touched: 8000, cards: { 他: cardAt(200) }, xp: 40, days: { "2026-12-05": 40 },
+    });
+    account = signedIn(token);
+    state = { ...base(), level: 2, lang: "id", touched: 9000, cards: { 我: cardAt(100) }, xp: 25, days: { "2026-12-05": 25 } };
+    await accountSync({ adopt: true });
+    check("sync: signing in on a device that already has guest progress keeps that progress and takes the account's settings",
+      state.level === 5 && state.lang === "en" && Boolean(state.cards.我) && Boolean(state.cards.他) && state.epoch === 7000 && state.owner === "tester",
+      `level ${state.level} lang ${state.lang} cards ${Object.keys(state.cards).join("")} epoch ${state.epoch}`);
+    const xpAfterJoining = state.xp;
+    account = signedIn(token);
+    await accountSync({ adopt: true });
+    check("sync: guest XP is added to the account once, and signing in again on the same device does not add it twice",
+      xpAfterJoining === 65 && state.xp === 65 && state.days["2026-12-05"] === 65, `xp ${xpAfterJoining} then ${state.xp}`);
+
+    state = { ...base(), owner: "someone-else", cards: { 你: cardAt(100) } };
+    account = signedIn(token);
+    await accountSync({ replace: true });
+    check("sync: progress that belongs to a different account is never mixed into this one",
+      !state.cards.你 && Boolean(state.cards.我) && Boolean(state.cards.他) && state.owner === "tester",
+      `cards ${Object.keys(state.cards).join("")} owner ${state.owner}`);
+
+    // --- the account card in Settings ---
+    server = makeServer();
+    accountFetch = server.fetch;
+    account = null;
+    accountStore();
+    accountView = { mode: "signin", busy: false, error: "", recoveryCode: "", panel: "" };
+    state = { ...base(), lang: "en", cards: { 我: cardAt(100) } };
+    const card = () => document.getElementById("account-card");
+    const errorText = () => {
+      const box = document.getElementById("ac-error");
+      return box && !box.hidden ? box.textContent : "";
+    };
+    const fill = (id, value) => {
+      document.getElementById(id).value = value;
+    };
+    const submit = () => document.getElementById("ac-form").dispatchEvent(new Event("submit", { cancelable: true }));
+    const secret = "plain-Secret-42";
+
+    state.onboarded = false;
+    location.hash = "home";
+    route();
+    await settle();
+    const linkOnWelcome = Boolean(document.getElementById("have-account"));
+    location.hash = "me";
+    route();
+    await settle();
+    const cardBeforeLevel = Boolean(card()) && document.getElementById("ac-form").dataset.action === "signin";
+    state.onboarded = true;
+    check("account: the welcome screen links to sign-in, and Settings opens with a labelled sign-in form",
+      linkOnWelcome && cardBeforeLevel && card().querySelectorAll("label.ac-field input").length === 2
+        && document.getElementById("ac-name").autocomplete === "username" && document.getElementById("ac-password").type === "password",
+      `link ${linkOnWelcome} card ${cardBeforeLevel}`);
+
+    card().querySelector('[data-ac-mode="signup"]').click();
+    await settle();
+    const signupForm = document.getElementById("ac-form").dataset.action === "signup" && Boolean(document.getElementById("ac-password-hint"));
+    fill("ac-name", "ab");
+    fill("ac-password", secret);
+    submit();
+    await settle();
+    const nameError = errorText() === ACCOUNT_STRINGS.en.errName;
+    fill("ac-name", "Tester2");
+    fill("ac-password", "short");
+    submit();
+    await settle();
+    const shortError = errorText() === ACCOUNT_STRINGS.en.errPassword && document.getElementById("ac-name").value === "tester2";
+    fill("ac-password", "tester2");
+    submit();
+    await settle();
+    const sameError = errorText() === ACCOUNT_STRINGS.en.errPassword;
+    fill("ac-password", "TESTER22");
+    fill("ac-name", "tester22");
+    submit();
+    await settle();
+    const nameAsPassword = errorText() === ACCOUNT_STRINGS.en.errPasswordIsName;
+    check("account: sign-up explains a bad name, a short password and a password equal to the name, and sends nothing",
+      signupForm && nameError && shortError && sameError && nameAsPassword && server.calls.length === 0
+        && document.getElementById("ac-error").getAttribute("role") === "alert",
+      `form ${signupForm} name ${nameError} short ${shortError} ${sameError} same ${nameAsPassword} calls ${server.calls.length}`);
+
+    fill("ac-name", "tester2");
+    fill("ac-password", secret);
+    submit();
+    const sawCode = await until(() => document.getElementById("ac-code"));
+    const codeShown = sawCode && document.getElementById("ac-code").textContent === "ABCD-EFGH-JKLM-NPQR";
+    const sentKey = JSON.parse(server.bodies[0] || "{}").authKey || "";
+    const uploaded = server.users.tester2 ? await server.getState("tester2") : null;
+    check("account: creating an account signs in, uploads the progress and shows the recovery code once",
+      codeShown && account && account.username === "tester2" && state.owner === "tester2" && uploaded && Boolean(uploaded.cards.我)
+        && JSON.parse(localStorage.getItem(ACCOUNT_KEY)).token === account.token,
+      `code ${codeShown} calls ${server.calls.join(" | ")}`);
+    check("account: the password itself is never sent, only the derived key",
+      /^[A-Za-z0-9_-]{43}$/.test(sentKey) && server.bodies.every((body) => !body.includes(secret)), `${sentKey.length} chars`);
+
+    if (document.getElementById("ac-saved")) {
+      document.getElementById("ac-saved").click();
+    }
+    await settle();
+    const who = card().querySelector(".ac-who b");
+    const signedInCard = Boolean(who) && who.textContent === "tester2" && Boolean(document.getElementById("ac-sync"))
+      && !document.getElementById("ac-code") && document.getElementById("account-status").textContent.startsWith(ACCOUNT_STRINGS.en.syncedAt);
+    card().querySelector('[data-ac-panel="password"]').click();
+    await settle();
+    const passwordPanel = document.getElementById("ac-form").dataset.action === "password" && Boolean(document.getElementById("ac-new"));
+    card().querySelector('[data-ac-panel=""]').click();
+    await settle();
+    document.getElementById("ac-signout").click();
+    const signedOut = await until(() => account === null && document.getElementById("ac-name"));
+    check("account: the signed-in card shows the name and sync time, opens the change-password form, and signing out keeps the progress here",
+      signedInCard && passwordPanel && signedOut && localStorage.getItem(ACCOUNT_KEY) === null && Boolean(state.cards.我)
+        && server.calls.includes("POST /v1/logout"),
+      `card ${signedInCard} panel ${passwordPanel} out ${signedOut}`);
+
+    fill("ac-name", "tester2");
+    fill("ac-password", "wrong-Secret-42");
+    submit();
+    const wrongShown = await until(() => errorText() === ACCOUNT_STRINGS.en.errLogin);
+    const stillOut = account === null;
+    fill("ac-password", secret);
+    submit();
+    const backIn = await until(() => account && document.getElementById("ac-sync"));
+    check("account: a wrong password is refused with a clear message, the right one signs in without showing a recovery code",
+      wrongShown && stillOut && backIn && !document.getElementById("ac-code"), `wrong ${wrongShown} in ${backIn}`);
+
+    document.getElementById("ac-signout").click();
+    await until(() => account === null && document.getElementById("ac-name"));
+    let asked = "";
+    window.confirm = (message) => {
+      asked = message;
+      return false;
+    };
+    card().querySelector('[data-ac-mode="signup"]').click();
+    await settle();
+    fill("ac-name", "other9");
+    fill("ac-password", secret);
+    const callsBefore = server.calls.length;
+    submit();
+    await until(() => asked, 2000);
+    await settle();
+    check("account: signing in as someone else on this device asks first, and saying no sends nothing and changes nothing",
+      asked.includes("tester2") && asked.includes("other9") && account === null && state.owner === "tester2" && Boolean(state.cards.我)
+        && server.calls.length === callsBefore && !server.users.other9,
+      asked.slice(0, 80));
+
+    window.confirm = keepConfirm;
+    accountFetch = keepFetch;
+    account = keepAccount;
+    accountView = { mode: "signin", busy: false, error: "", recoveryCode: "", panel: "" };
+    if (keepSession === null) {
+      localStorage.removeItem(ACCOUNT_KEY);
+    } else {
+      localStorage.setItem(ACCOUNT_KEY, keepSession);
+    }
+    state = JSON.parse(keepState);
+    if (keepStored === null) {
+      localStorage.removeItem(STORE_KEY);
+    } else {
+      localStorage.setItem(STORE_KEY, keepStored);
+    }
+    location.hash = keepHash;
+  }
+
   state = JSON.parse(saved);
 
   const failed = results.filter((r) => !r.pass);

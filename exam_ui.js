@@ -898,6 +898,8 @@ function renderExamHome() {
   const nadaSection = !nadaHere ? null
     : nadaNext.id === "weak" && paper.sections.some((s) => s.id === nadaNext.section) ? nadaNext.section
       : nadaNext.id === "exam" && !nadaNext.full ? examPickFor(paper, Math.floor(Date.now() / DAY)) : null;
+  // When the next step is the mistake notebook, its button on the readiness card is the filled one.
+  const nadaBook = Boolean(nadaHere) && nadaNext.id === "mistakes";
   const nextTag = nadaSection && typeof gt === "function" ? `<small class="tile-next inline">${gt("next")}</small>` : "";
   view.innerHTML = `
     <h1>${et("title")}</h1>
@@ -918,7 +920,7 @@ function renderExamHome() {
           <div class="muted small">${progress.only ? et("mbRedoMode") : progress.mode === "full" ? et("simMode") : et("practiceMode")} · ${sectionName(progress.sections[progress.sectionIndex])} · ${et("question")} ${progress.qIndex + 1}</div></div>
         <div class="row"><button class="btn ghost small" id="discard">${et("discard")}</button><a class="btn small" href="#exam/go">${et("resume")}</a></div>
       </div>` : ""}
-    ${readinessCardHtml(level, paper)}
+    ${readinessCardHtml(level, paper, nadaBook)}
     <section class="card paper-card" aria-label="HSK ${level} ${et("paper")}">
       <div class="paper-head"><h2>HSK ${level} <span class="muted">· ${et("paperSet")} ${paper.set}</span></h2>
         <span class="pill">${totalItems} ${et("items")} · ${totalMinutes} ${et("min")}</span></div>
@@ -933,7 +935,7 @@ function renderExamHome() {
       </table>
       <p class="small muted">${et("passLine")}: <b>${paper.pass}</b> / ${paper.total}</p>
       ${level <= 2 && typeof ht === "function" ? `<p class="small muted tight">${ht("hsk12Write")}</p>` : ""}
-      <button class="btn block${nadaSection ? " ghost" : ""}" id="start-full">${icon("exam", 18)} ${et("startFull")}</button>
+      <button class="btn block${nadaSection || nadaBook ? " ghost" : ""}" id="start-full">${icon("exam", 18)} ${et("startFull")}</button>
       <p class="small muted center tight">${et("startFullSub")}</p>
     </section>
     <section class="card practice-card" aria-label="${et("choose")}">
@@ -1804,7 +1806,7 @@ function reviewCard(q, attempt) {
 }
 
 // The card at the top of the Exam page: how far the pass line is, what to practise, how long is left.
-function readinessCardHtml(level, paper) {
+function readinessCardHtml(level, paper, bookNext = false) {
   const ready = examReadiness(level);
   const open = mistakeCounts().open;
   const days = level === state.level ? examDaysLeft() : null;
@@ -1818,7 +1820,7 @@ function readinessCardHtml(level, paper) {
       <div class="ready-row"><span>${et("readyWeak")}: <b>${sectionName(ready.weakest)}</b> <span class="muted">${ready.bySection[ready.weakest]} / 100</span></span>
         <button class="btn small ghost" type="button" data-ready-practice="${ready.weakest}">${et("readyPractise")} ${sectionName(ready.weakest)}</button></div>`
       : `<p class="small muted tight">${et("readyNone")}</p>`}
-    ${open ? `<div class="ready-row"><span><b>${open}</b> ${et("mbOpen")}</span><a class="btn small ghost" href="#exam/mistakes">${et("mbOpenBook")}</a></div>` : ""}
+    ${open ? `<div class="ready-row"><span><b>${open}</b> ${et("mbOpen")}</span><a class="btn small${bookNext ? "" : " ghost"}" href="#exam/mistakes">${et("mbOpenBook")}</a></div>` : ""}
     <div class="ready-row"><span id="ready-days">${days === null ? et("examDay") : days === 0 ? et("examToday") : `<b>${days}</b> ${et("daysLeft")}`}</span>
       <a class="small" href="#me">${et("setDate")}</a></div>
   </section>`;

@@ -2187,9 +2187,13 @@
       `${idsOf(weekly)} | near ${idsOf(near)} | after ${idsOf(afterMock)} ${stepOf(afterMock, "exam") ? stepOf(afterMock, "exam").done : ""} | before ${idsOf(dayBefore)} | day ${idsOf(examDay.steps)}`);
 
     state.examDate = dayText(35);
-    state.mistakes = {};
     state.activity = {};
     state.examAttempts = [mock(150, 60, 40, 50, planNow - 2 * DAY)];
+    await go("exam");
+    const bookLink = view.querySelector(".ready-card a[href='#exam/mistakes']");
+    const bookPicked = Boolean(bookLink) && !bookLink.classList.contains("ghost") && document.getElementById("start-full").classList.contains("ghost")
+      && !view.querySelector(".nada-pick");
+    state.mistakes = {};
     await go("exam");
     const weakPicks = [...view.querySelectorAll("[data-practice].nada-pick, #hskk-start.nada-pick")];
     const weakPicked = weakPicks.length === 1 && weakPicks[0].dataset.practice === "R" && document.getElementById("start-full").classList.contains("ghost");
@@ -2203,9 +2207,9 @@
     const mockPicked = Boolean(mockNext) && mockNext.full === true && !view.querySelector(".nada-pick") && !document.getElementById("start-full").classList.contains("ghost");
     state.activity = {};
     const wordsNoted = guideNoteWords(5, planNow) === 5 && guideNoteWords(5, planNow) === 10 && state.activity[planDay].words === 10;
-    check("plan with an exam date: Home says how many days are left and leads with the weakest part, the Exam page fills that part's button, and a due full mock keeps the mock button filled",
-      weakPicked && lineShown && rowsShown && mockPicked && wordsNoted,
-      `weak ${weakPicked} line ${lineShown} rows ${rowsShown} mock ${mockPicked} words ${wordsNoted}`);
+    check("plan with an exam date: Home says how many days are left and leads with the weakest part; the Exam page has one filled button: the notebook, that part, or the full mock when it is due",
+      bookPicked && weakPicked && lineShown && rowsShown && mockPicked && wordsNoted,
+      `book ${bookPicked} weak ${weakPicked} line ${lineShown} rows ${rowsShown} mock ${mockPicked} words ${wordsNoted}`);
     state.cards = keepCards;
     state.activity = JSON.parse(keepPlanActivity);
 

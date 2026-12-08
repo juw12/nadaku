@@ -71,6 +71,13 @@ const STRINGS = {
     personalNeed: "review lagi sampai jadwal pribadi aktif", personalScale: "Daya ingatmu", personalVs: "× model standar",
     personalFit: "Kecocokan prediksi (log-loss)", badges: "Lencana", newBadge: "Lencana baru!", wordsBadge: "kata",
     toneAccuracy: "Akurasi Tone Mirror pada rekaman penutur asli",
+    me: "Profil", meTitle: "Profil & pengaturan", practiceLead: "Pilih yang mau kamu latih. Semua jalan offline.",
+    writeDesc: "Urutan goresan hanzi: lihat, tiru, uji ingatan",
+    setProgress: "Progres", statsDesc: "Lencana, kalibrasi ingatan, jadwal pribadi",
+    setLearn: "Belajar", setLook: "Tampilan", setData: "Cadangan & data",
+    setDataNote: "Simpan salinan progres ke berkas, atau pulihkan dari berkas.",
+    setRaw: "Data mentah untuk analisis", setReset: "Mulai dari nol",
+    resetNote: "Menghapus semua progres di perangkat ini. Kalau kamu sedang masuk, progres di akunmu ikut terhapus.",
   },
   en: {
     home: "Home", vocab: "Words", tones: "Tones", write: "Write", talk: "Talk", exam: "Exam",
@@ -121,6 +128,13 @@ const STRINGS = {
     personalNeed: "more reviews until your personal schedule switches on", personalScale: "Your memory", personalVs: "× the standard model",
     personalFit: "Prediction fit (log-loss)", badges: "Badges", newBadge: "New badge!", wordsBadge: "words",
     toneAccuracy: "Tone Mirror accuracy on native-speaker recordings",
+    me: "Profile", meTitle: "Profile & settings", practiceLead: "Pick what you want to practise. Everything works offline.",
+    writeDesc: "Hanzi stroke order: watch, trace, recall",
+    setProgress: "Progress", statsDesc: "Badges, memory calibration, personal schedule",
+    setLearn: "Learning", setLook: "Display", setData: "Backup & data",
+    setDataNote: "Save a copy of your progress to a file, or restore it from one.",
+    setRaw: "Raw data for analysis", setReset: "Start over",
+    resetNote: "Deletes all progress on this device. If you are signed in, the progress in your account is deleted too.",
   },
 };
 
@@ -967,14 +981,21 @@ function generateQuiz(count, rng = Math.random, level = state.level, withListeni
 }
 
 // ---------- Router & shell ----------
+// Five places: today's plan, the word list, the three skill drills, the exam, and the learner's own page.
 const TABS = [
   ["home", "home"],
   ["vocab", "book"],
-  ["tones", "tone"],
-  ["write", "pen"],
-  ["talk", "chat"],
+  ["practice", "target"],
   ["exam", "exam"],
+  ["me", "user"],
 ];
+// Which tab is lit on a screen that is not a tab itself.
+const TAB_OF = {
+  learn: "vocab", review: "vocab",
+  tones: "practice", write: "practice", talk: "practice", indo: "practice",
+  course: "exam",
+  stats: "me",
+};
 
 const view = document.getElementById("view");
 let keyHandler = null;
@@ -991,6 +1012,8 @@ const ICON_PATHS = {
   flame: "M12 3c.8 3.5 5 5.2 5 10a5 5 0 0 1-10 0c0-2.4 1.2-3.7 2.3-5 .3 1.6 1.1 2.6 2.2 3C12.9 8.6 11.6 5.8 12 3z",
   star: "M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z",
   settings: "M4 7h9M17 7h3M4 17h3M11 17h9M15 5v4M9 15v4",
+  target: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 16.5a4.5 4.5 0 1 0 0-9 4.5 4.5 0 0 0 0 9zM12 11.5v1",
+  user: "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4.5 20.5a7.5 7.5 0 0 1 15 0",
   sound: "M4 9.5h3.5L12 5.5v13l-4.5-4H4zM15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.8 7.8 0 0 1 0 11",
   mic: "M12 3a3 3 0 0 1 3 3v6a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3zM5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3",
   review: "M20 11a8 8 0 0 0-14.3-4.9L4 8M4 3.5V8h4.5M4 13a8 8 0 0 0 14.3 4.9L20 16M20 20.5V16h-4.5",
@@ -1050,6 +1073,7 @@ function route() {
     write: renderWrite,
     talk: renderTalk,
     exam: renderExam,
+    practice: renderPractice,
     me: renderSettings,
     stats: renderStats,
     indo: renderIndo,
@@ -1059,7 +1083,7 @@ function route() {
   if (!state.onboarded && name !== "me") {
     screen = renderOnboarding;
   }
-  const tab = { learn: "vocab", review: "vocab", me: "home", stats: "home", indo: "home", course: "exam" }[name] || name;
+  const tab = TAB_OF[name] || name;
   renderTabbar(screens[name] ? tab : "home");
   updateTopbar();
   stopAudio();
@@ -1213,8 +1237,7 @@ function renderHome() {
   const levelLearned = levelWords.filter((w) => state.cards[w.hanzi]).length;
 
   view.innerHTML = `
-    <div class="row page-head"><h1>${t("greeting")}</h1><span class="spacer"></span>
-      <a href="#me" class="icon-btn" aria-label="${t("settings")}">${icon("settings")}</a></div>
+    <div class="row page-head"><h1>${t("greeting")}</h1></div>
     <div class="home-grid">
     <div class="home-main">${guideCardHtml(now)}</div>
     <aside class="home-side">
@@ -1237,15 +1260,32 @@ function renderHome() {
       </a>
     </section>
 
-    <a class="card row indo-card" href="#indo">
-      <span class="ic" aria-hidden="true">${FLAG_ID}</span>
-      <div style="flex:1"><b>${t("indoTitle")}</b><div class="muted small-text">${t("indoDesc")}</div></div>
-      <span aria-hidden="true">${icon("arrow", 18)}</span>
-    </a>
-
     <p class="sub center offline-note">${icon("offline", 16)} ${t("offline")}</p>
     </aside>
     </div>`;
+}
+
+// One row of a menu: icon, name, one line of what it is, arrow.
+function menuItemHtml(href, iconHtml, title, desc) {
+  return `<a class="menu-item" href="${href}">
+      <span class="mi-ic" aria-hidden="true">${iconHtml}</span>
+      <span class="mi-text"><b>${title}</b><small>${desc}</small></span>
+      <span class="mi-go" aria-hidden="true">${icon("arrow", 18)}</span>
+    </a>`;
+}
+
+// ---------- Practice: the three skill drills and the page for Indonesian speakers, in one place ----------
+function renderPractice() {
+  const weak = weakestTone();
+  view.innerHTML = `
+    <h1>${t("practice")}</h1>
+    <p class="sub">${t("practiceLead")}</p>
+    <nav class="card menu-list" aria-label="${t("practice")}">
+      ${menuItemHtml("#tones", icon("tone", 22), t("tones"), weak ? `${t("weakTone")}: ${weak}` : t("toneDesc"))}
+      ${menuItemHtml("#write", icon("pen", 22), t("write"), t("writeDesc"))}
+      ${menuItemHtml("#talk", icon("chat", 22), t("talk"), t("talkDesc"))}
+      ${menuItemHtml("#indo", FLAG_ID, t("indoTitle"), t("indoDesc"))}
+    </nav>`;
 }
 
 function weakestTone() {
@@ -2389,7 +2429,7 @@ function renderStats() {
   const plotted = cal.bins.filter((b) => b.n);
   const toXY = (p, a) => `${20 + p * 260},${270 - a * 250}`;
   view.innerHTML = `
-    <div class="row"><a href="#home" class="btn ghost small" aria-label="←">←</a><h1 style="margin:0">${t("stats")}</h1></div>
+    <div class="row"><a href="#me" class="btn ghost small back-btn" aria-label="${t("back")}">←</a><h1 style="margin:0">${t("stats")}</h1></div>
     <div class="card">
       <b>${t("calibration")}</b>
       <p class="sub">${t("calibDesc")}</p>
@@ -2434,7 +2474,7 @@ function renderStats() {
 // ---------- Made for Indonesian speakers ----------
 function renderIndo() {
   view.innerHTML = `
-    <div class="row"><a href="#home" class="btn ghost small" aria-label="←">←</a><h1 style="margin:0">${FLAG_ID} ${t("indoTitle")}</h1></div>
+    <div class="row"><a href="#practice" class="btn ghost small back-btn" aria-label="${t("back")}">←</a><h1 style="margin:0">${FLAG_ID} ${t("indoTitle")}</h1></div>
     <p class="sub">${t("indoDesc")}</p>
     <div class="card">
       <b>${t("loanTitle")}</b>
@@ -2468,29 +2508,50 @@ function renderIndo() {
 
 // ---------- Settings ----------
 function renderSettings() {
+  const select = (id, options) => `<select id="${id}">${options}</select>`;
   view.innerHTML = `
-    <h1>${t("settings")}</h1>
+    <h1>${t("meTitle")}</h1>
     ${accountCardHtml()}
-    <div class="card">
-      <div class="list-item"><label for="lang" style="flex:1">${t("language")}</label>
-        <select id="lang"><option value="id">Bahasa Indonesia</option><option value="en">English</option></select></div>
+    <nav class="card menu-list" aria-label="${t("setProgress")}">
+      ${menuItemHtml("#stats", icon("chart", 22), t("stats"), t("statsDesc"))}
+    </nav>
+    <section class="card set-card" aria-labelledby="set-learn">
+      <h2 id="set-learn">${t("setLearn")}</h2>
       <div class="list-item"><label for="level" style="flex:1">${t("level")}</label>
-        <select id="level">${LEVELS.map((lv) => `<option value="${lv}" ${lv === state.level ? "selected" : ""}>HSK ${lv} (${wordsAtLevel(lv).length})</option>`).join("")}</select></div>
-      <div class="list-item"><label for="theme" style="flex:1">${t("theme")}</label>
-        <select id="theme">${["auto", "light", "dark"].map((th) => `<option value="${th}" ${th === (state.theme || "auto") ? "selected" : ""}>${t("theme" + th[0].toUpperCase() + th.slice(1))}</option>`).join("")}</select></div>
+        ${select("level", LEVELS.map((lv) => `<option value="${lv}" ${lv === state.level ? "selected" : ""}>HSK ${lv} (${wordsAtLevel(lv).length})</option>`).join(""))}</div>
       <div class="list-item"><label for="goal" style="flex:1">${t("dailyGoal")} (XP)</label>
-        <select id="goal">${[10, 20, 30, 50, 80].map((g) => `<option ${g === state.goal ? "selected" : ""}>${g}</option>`).join("")}</select></div>
-      <div class="list-item"><span style="flex:1">${t("voice")}</span><span class="ok small-text">${t("voiceOk")}</span></div>
-      <div class="list-item"><label for="online" style="flex:1">${t("onlineSpeech")}</label><input type="checkbox" id="online" ${state.onlineSpeech ? "checked" : ""}></div>
-    </div>
-    <div class="card">
-      <a class="btn block ghost" href="#stats">${icon("chart", 18)} ${t("stats")}</a>
-      <button class="btn block ghost" id="export" style="margin-top:10px">${icon("download", 18)} ${t("exportData")}</button>
-      <button class="btn block ghost" id="csv" style="margin-top:10px">${icon("download", 18)} ${t("studyData")}</button>
-      <button class="btn block ghost" id="csvTones" style="margin-top:10px">${icon("download", 18)} ${t("toneData")} (${(state.toneLog || []).length})</button>
-      <label class="btn block ghost" style="margin-top:10px">${icon("upload", 18)} ${t("importData")}<input type="file" id="import" accept="application/json" class="sr-only"></label>
-      <button class="btn block" id="reset" style="margin-top:10px">${icon("trash", 18)} ${t("reset")}</button>
-    </div>
+        ${select("goal", [10, 20, 30, 50, 80].map((g) => `<option ${g === state.goal ? "selected" : ""}>${g}</option>`).join(""))}</div>
+    </section>
+    <section class="card set-card" aria-labelledby="set-look">
+      <h2 id="set-look">${t("setLook")}</h2>
+      <div class="list-item"><label for="lang" style="flex:1">${t("language")}</label>
+        ${select("lang", '<option value="id">Bahasa Indonesia</option><option value="en">English</option>')}</div>
+      <div class="list-item"><label for="theme" style="flex:1">${t("theme")}</label>
+        ${select("theme", ["auto", "light", "dark"].map((th) => `<option value="${th}" ${th === (state.theme || "auto") ? "selected" : ""}>${t("theme" + th[0].toUpperCase() + th.slice(1))}</option>`).join(""))}</div>
+    </section>
+    <section class="card set-card" aria-labelledby="set-audio">
+      <h2 id="set-audio">${t("voice")}</h2>
+      <div class="list-item"><span style="flex:1">${t("voiceOk")}</span><span class="ok" aria-hidden="true">${icon("check", 18)}</span></div>
+      <label class="list-item set-check" for="online"><span style="flex:1">${t("onlineSpeech")}</span><input type="checkbox" id="online" ${state.onlineSpeech ? "checked" : ""}></label>
+    </section>
+    <section class="card set-card" aria-labelledby="set-data">
+      <h2 id="set-data">${t("setData")}</h2>
+      <p class="sub">${t("setDataNote")}</p>
+      <div class="set-pair">
+        <button class="btn ghost" id="export">${icon("download", 18)} ${t("exportData")}</button>
+        <label class="btn ghost">${icon("upload", 18)} ${t("importData")}<input type="file" id="import" accept="application/json" class="sr-only"></label>
+      </div>
+      <p class="sub set-sub">${t("setRaw")}</p>
+      <div class="set-pair">
+        <button class="btn ghost" id="csv">${icon("download", 18)} ${t("studyData")}</button>
+        <button class="btn ghost" id="csvTones">${icon("download", 18)} ${t("toneData")} (${(state.toneLog || []).length})</button>
+      </div>
+    </section>
+    <section class="card set-card" aria-labelledby="set-reset">
+      <h2 id="set-reset">${t("setReset")}</h2>
+      <p class="sub">${t("resetNote")}</p>
+      <button class="btn ghost danger" id="reset">${icon("trash", 18)} ${t("reset")}</button>
+    </section>
     <p class="sub center offline-note">${icon("offline", 16)} ${t("offline")}</p>
     <p class="sub center small-text">Data: HSK 3.0 list (complete-hsk-vocabulary, MIT) · CC-CIDICT (CC BY-SA 4.0) · audio-cmn / Shtooka (CC BY-SA) · Make Me a Hanzi stroke data (Arphic PL)</p>`;
   accountBindCard();

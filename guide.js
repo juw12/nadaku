@@ -56,6 +56,7 @@ const GUIDE_TEXT = {
       talk: "Pilih jawaban, lalu tahan tombol mikrofon untuk menirukan. Semua offline.",
       exam: "Mulai dari latihan per bagian. Simulasi penuh paling berguna seminggu sekali.",
       me: "Ganti level HSK atau target harian di sini. Rencana Nada ikut menyesuaikan.",
+      practice: "Nada dulu kalau ragu mau mulai dari mana: lima menit sehari sudah terasa.",
       stats: "Garis diagonal berarti ramalan ingatan tepat. Semakin dekat titik ke garis, semakin akurat.",
       indo: "Mulai dari kata yang sudah kamu kenal, lalu hindari jebakan pinyin di bagian bawah.",
     },
@@ -111,6 +112,7 @@ const GUIDE_TEXT = {
       talk: "Pick a reply, then hold the mic button to repeat it. Everything works offline.",
       exam: "Start with practice by section. A full mock is most useful once a week.",
       me: "Change your HSK level or daily goal here. Nada's plan adjusts to it.",
+      practice: "Start with tones if you are not sure where to begin: five minutes a day already shows.",
       stats: "The diagonal means perfect memory forecasts. Dots close to the line mean accurate forecasts.",
       indo: "Start with words you already know, then avoid the pinyin traps further down.",
     },
@@ -120,7 +122,7 @@ const GUIDE_TEXT = {
 // Minimum activity (XP earned in that area today) that counts a step as done.
 const GUIDE_DONE_XP = { review: 1, learn: 5, tones: 5, write: 2, talk: 5, exam: 1 };
 const GUIDE_MINUTES = { review: 6, learn: 5, tones: 3, write: 3, talk: 3, exam: 10 };
-const GUIDE_HUB_ROUTES = ["vocab", "talk", "exam", "me", "stats", "indo"];
+const GUIDE_HUB_ROUTES = ["vocab", "practice", "talk", "exam", "stats", "indo"];
 
 const GUIDE_ICONS = { review: "review", learn: "plus", tones: "tone", write: "pen", talk: "chat", exam: "exam" };
 const GUIDE_AREAS = ["review", "learn", "tones", "write", "talk", "exam"];
@@ -333,7 +335,8 @@ function guideMountFab(routeName, force = false) {
   if (sheet) {
     sheet.remove();
   }
-  const hidden = ["home", "", "onboarding"].includes(routeName) || !state.onboarded || document.body.classList.contains("exam-focus")
+  // The Profile page is a form; the floating button sat on top of its controls, so it stays away there.
+  const hidden = ["home", "", "onboarding", "me"].includes(routeName) || !state.onboarded || document.body.classList.contains("exam-focus")
     || (!force && location.search.includes("test=1"));
   if (hidden) {
     return;

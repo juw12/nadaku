@@ -17,6 +17,7 @@ const EXAM_TEXT = {
     startFull: "Mulai simulasi penuh", startFullSub: "Berwaktu, audio diputar sesuai aturan, nilai di akhir",
     practice: "Latihan per bagian", practiceSub: "Tanpa batas waktu, langsung lihat jawaban dan penjelasan",
     resume: "Lanjutkan ujian", discard: "Buang", quick: "Kuis kosakata cepat (10 soal)",
+    jump: "Di halaman ini", jumpSim: "Simulasi", jumpPractice: "Per bagian", jumpCourse: "Kursus HSK 6", jumpSpeak: "Lisan (HSKK)",
     history: "Riwayat", noHistory: "Belum ada simulasi. Nilai, bagian lemah dan pembahasan akan muncul di sini.",
     note: "Soal latihan orisinal yang mengikuti format resmi HSK 2.0, bukan soal ujian asli. Kosakata dibatasi pada daftar HSK Nadaku sampai level ini. Audio memakai suara Mandarin di perangkatmu; tanpa suara itu, rekaman kata penutur asli dirangkai.",
     papersTitle: "Contoh soal resmi", papersSub: "Kertas contoh dari penyelenggara HSK dan Institut Konfusius, untuk latihan setelah simulasi di sini. Perlu internet; dibuka di tab baru.",
@@ -52,6 +53,7 @@ const EXAM_TEXT = {
     startFull: "Start full mock exam", startFullSub: "Timed, audio plays by the exam rules, score at the end",
     practice: "Practise one section", practiceSub: "No time limit, see the answer and explanation right away",
     resume: "Resume exam", discard: "Discard", quick: "Quick vocabulary quiz (10 questions)",
+    jump: "On this page", jumpSim: "Mock exam", jumpPractice: "One section", jumpCourse: "HSK 6 course", jumpSpeak: "Speaking (HSKK)",
     history: "History", noHistory: "No mock exams yet. Scores, weak parts and explanations will appear here.",
     note: "Original practice items that follow the official HSK 2.0 format, not real exam papers. Vocabulary stays within Nadaku's HSK lists up to this level. Audio uses your device's Mandarin voice; without one, native word recordings are chained.",
     papersTitle: "Official sample papers", papersSub: "Sample papers from the HSK organiser and Confucius Institutes, to practise after the mocks here. Needs internet; opens in a new tab.",
@@ -787,6 +789,12 @@ function renderExamHome() {
     <div class="seg" role="radiogroup" aria-label="HSK">
       ${LEVELS.map((lv) => `<button class="seg-btn ${lv === level ? "on" : ""}" role="radio" aria-checked="${lv === level}" data-level="${lv}">HSK ${lv}</button>`).join("")}
     </div>
+    <nav class="jump-row" aria-label="${et("jump")}">
+      <button class="jump" type="button" data-jump=".paper-card">${et("jumpSim")}</button>
+      <button class="jump" type="button" data-jump=".practice-card">${et("jumpPractice")}</button>
+      ${typeof hskkHomeCardHtml === "function" ? `<button class="jump" type="button" data-jump=".hskk-card">${et("jumpSpeak")}</button>` : ""}
+      ${level === 6 && typeof COURSE !== "undefined" ? `<a class="jump go" href="#course">${et("jumpCourse")} ${icon("arrow", 16)}</a>` : ""}
+    </nav>
     ${progress ? `
       <div class="card resume-card">
         <div><b>${et("resume")}: HSK ${progress.level} · ${et("paperSet")} ${progress.set || "A"}</b>
@@ -829,6 +837,14 @@ function renderExamHome() {
     </section>` : ""}
     <p class="small muted note">${et("note")}</p>
     <a class="btn ghost block" href="#exam/quick">${icon("review", 18)} ${et("quick")}</a>`;
+  // The page is long; these buttons bring one of its parts to the top.
+  bind("[data-jump]", (el) => {
+    const part = view.querySelector(el.dataset.jump);
+    if (part) {
+      const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      part.scrollIntoView({ behavior: calm ? "auto" : "smooth", block: "start" });
+    }
+  });
   bind("[data-set]", (el) => {
     state.examSet = el.dataset.set;
     saveState();

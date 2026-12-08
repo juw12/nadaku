@@ -1050,12 +1050,13 @@ function route() {
     me: renderSettings,
     stats: renderStats,
     indo: renderIndo,
+    course: (courseArg) => renderCourseScreen(courseArg),
   };
   let screen = screens[name] || renderHome;
   if (!state.onboarded && name !== "me") {
     screen = renderOnboarding;
   }
-  const tab = { learn: "vocab", review: "vocab", me: "home", stats: "home", indo: "home" }[name] || name;
+  const tab = { learn: "vocab", review: "vocab", me: "home", stats: "home", indo: "home", course: "exam" }[name] || name;
   renderTabbar(screens[name] ? tab : "home");
   updateTopbar();
   stopAudio();

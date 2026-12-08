@@ -890,11 +890,14 @@ function renderExamHome() {
   const totalItems = paper.sections.reduce((sum, s) => sum + s.questions.length, 0);
   const totalMinutes = paper.sections.reduce((sum, s) => sum + s.minutes, 0);
   const attempts = (state.examAttempts || []).filter((a) => a.level === level && a.mode === "full").slice(-5).reverse();
-  // When Nada's next step is "practise one exam section", that section becomes the one filled button
+  // When Nada's next step is "practise one exam section" or "practise your weakest part", that section becomes the one filled button
   // and the full mock exam steps back, so the page offers a single next action.
   const nadaNext = typeof guideSummary === "function" ? guideSummary().next : null;
-  const nadaSection = nadaNext && nadaNext.id === "exam" && level === state.level && !progress
-    ? examPickFor(paper, Math.floor(Date.now() / DAY)) : null;
+  // With an exam date the step is the learner's weakest part; a full mock keeps "Start full mock" as the filled button.
+  const nadaHere = nadaNext && level === state.level && !progress;
+  const nadaSection = !nadaHere ? null
+    : nadaNext.id === "weak" && paper.sections.some((s) => s.id === nadaNext.section) ? nadaNext.section
+      : nadaNext.id === "exam" && !nadaNext.full ? examPickFor(paper, Math.floor(Date.now() / DAY)) : null;
   const nextTag = nadaSection && typeof gt === "function" ? `<small class="tile-next inline">${gt("next")}</small>` : "";
   view.innerHTML = `
     <h1>${et("title")}</h1>
@@ -1031,6 +1034,16 @@ function runExamSession() {
   const practice = progress.mode === "practice";
   const noteAnswer = (q, persist) => {
     progress.noted = progress.noted || [];
+    progress.counted = progress.counted || [];
+    if (persist && typeof guideActivity === "function" && !progress.counted.includes(q.key)) {
+      // Nada's plan counts each checked question once: a redo towards the notebook step, section practice
+      // towards "practise your weakest part".
+      progress.counted.push(q.key);
+      const today = guideActivity();
+      const area = redo ? "redo" : `drill${q.sec}`;
+      today[area] = (today[area] || 0) + 1;
+      saveState();
+    }
     if (!progress.noted.includes(q.key) && noteExamAnswer(progress.level, progress.set || "A", q, progress.responses[q.key])) {
       progress.noted.push(q.key);
       if (persist) {

@@ -1251,7 +1251,7 @@ function mascotSay(mood, text, size = 64) {
 
 // ---------- Continue: what is unfinished, one press away (Home and Practice) ----------
 // The version shown in Profile. The newest entry of versions.json must carry the same number (a self-test checks it).
-const APP_VERSION = "17";
+const APP_VERSION = "18";
 const CONTINUE_TEXT = {
   id: {
     title: "Lanjutkan dari terakhir", go: "Lanjutkan", course: "Kursus HSK 6",
@@ -1695,6 +1695,9 @@ function renderLearnSession() {
     const now = Date.now();
     for (const word of fresh) {
       state.cards[word.hanzi] = schedule(null, firstTry.get(word.hanzi) ? 3 : 1, now);
+    }
+    if (typeof guideNoteWords === "function") {
+      guideNoteWords(fresh.length, now);
     }
     addXP(xpGained + 5);
     view.innerHTML = `

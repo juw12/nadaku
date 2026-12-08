@@ -1245,6 +1245,8 @@ body.hskk-on .nada-fab { display: none; }
 .ready-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; min-height: 48px; padding: 6px 0; border-top: 1px solid var(--line); }
 .ready-row .btn { flex: none; min-height: 44px; }
 .ready-row > a.small { display: inline-flex; align-items: center; min-height: 44px; color: var(--red-dark); text-underline-offset: 3px; }
+/* The notebook button when it is Nada's next step: a filled button keeps the white text of .btn. */
+.ready-row > a.btn.small:not(.ghost) { color: #fff; }
 .ready-card > .ready-row:last-child { padding-bottom: 0; }
 .mb-count { margin: 0 0 12px; }
 .mb-item { margin-bottom: 10px; }

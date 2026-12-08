@@ -2192,7 +2192,7 @@
     await go("exam");
     const bookLink = view.querySelector(".ready-card a[href='#exam/mistakes']");
     const bookPicked = Boolean(bookLink) && !bookLink.classList.contains("ghost") && document.getElementById("start-full").classList.contains("ghost")
-      && !view.querySelector(".nada-pick");
+      && !view.querySelector(".nada-pick") && getComputedStyle(bookLink).color === "rgb(255, 255, 255)";
     state.mistakes = {};
     await go("exam");
     const weakPicks = [...view.querySelectorAll("[data-practice].nada-pick, #hskk-start.nada-pick")];

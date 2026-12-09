@@ -232,7 +232,10 @@ function guideLessonStep(today, add) {
   if (!open.length && !doneToday) {
     return;
   }
-  const lesson = open[0] || null;
+  // The same lesson as the course's own Continue button: the one last opened if it is an unfinished exam-part lesson,
+  // otherwise the first unfinished one. Home and the course list never name two different lessons.
+  const resumed = typeof courseNextLesson === "function" ? courseNextLesson() : null;
+  const lesson = (resumed && open.includes(resumed) ? resumed : open[0]) || null;
   const name = (value) => (typeof value === "string" ? value : value[state.lang] ?? value.en);
   const title = lesson && !doneToday
     ? fill(gt("stepLesson"), { n: COURSE.lessons.indexOf(lesson), part: name(lesson.part) })

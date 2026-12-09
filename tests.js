@@ -2417,6 +2417,23 @@
         && !lessonLevel5 && !lessonAllDone,
       `${idsOf(lessonPlan)} | named ${lessonNamed} picked ${lessonPicked} home ${lessonOnHome} credited ${lessonCredited} ticked ${lessonTicked} writing ${skipsTyping} | no date ${lessonNoDate} | mock ${lessonMockDay} | before ${lessonDayBefore} | lv5 ${Boolean(lessonLevel5)} | all done ${Boolean(lessonAllDone)}`);
 
+    // v21: Home's plan and the course's Continue button name the same lesson
+    state.course = { best: { "l0.d1": 61, "l1.d1": 63 }, lastPct: {}, missed: {}, texts: {}, last: "l5" };
+    const cardOf = () => (continueItems().find((item) => item.id === "course") || {}).href;
+    const stepHref = () => (stepOf(guidePlan(planNow), "lesson") || {}).href;
+    const resumedPlan = stepHref();
+    const resumedCard = cardOf();
+    state.course.last = "l1";
+    const afterDonePlan = stepHref();
+    const afterDoneCard = cardOf();
+    state.course = { best: {}, lastPct: {}, missed: {}, texts: {}, last: "l0" };
+    const typedTestPlan = stepHref();
+    check("plan: the lesson step is the lesson the course's Continue button names (the one last opened if unfinished, else the next unfinished one); only the typed starting test is still left out of the plan",
+      resumedPlan === "#course/l5" && resumedCard === "#course/l5" && afterDonePlan === "#course/l2" && afterDoneCard === "#course/l2"
+        && typedTestPlan === "#course/l1",
+      `opened l5: plan ${resumedPlan} card ${resumedCard} | l1 done: plan ${afterDonePlan} card ${afterDoneCard} | starting test open: plan ${typedTestPlan}`);
+    state.course = courseAllDone();
+
     state.mistakes = { [idShown]: { n: 1, ok: 0, r: wrongOf(shownFirst), at: 10 } };
     state.examDate = dayText(35);
     state.activity = {};
@@ -2496,6 +2513,119 @@
     check("start: the page shows a loading line, with a reload button after 8 seconds, until the app draws; a new offline cache is filled from the server, not from the browser's copy",
       bootInView && bootBeforeScripts && shell.includes("8000") && worker.includes('cache: "reload"') && !document.getElementById("boot"),
       `boot ${bootInView} before ${bootBeforeScripts} reload-cache ${worker.includes('cache: "reload"')} gone ${!document.getElementById("boot")}`);
+  }
+
+  {
+    // v21: no step of the service worker waits for the cache without a limit (the Windows app once stayed blank for 5.5 minutes).
+    // sw.js runs here against a stand-in cache and network, with its timers 200 times faster.
+    const workerSource = await (await fetch("sw.js")).text();
+    const never = new Promise(() => {});
+    const runWorker = (fakeCaches, network) => {
+      const handlers = {};
+      const log = { skipWaiting: 0, claim: 0, network: 0 };
+      const fakeSelf = {
+        addEventListener: (type, handler) => {
+          handlers[type] = handler;
+        },
+        skipWaiting: () => {
+          log.skipWaiting += 1;
+        },
+        clients: {
+          claim: () => {
+            log.claim += 1;
+          },
+        },
+      };
+      const fakeFetch = (request) => {
+        log.network += 1;
+        return network(request);
+      };
+      const quickTimer = (work, ms) => setTimeout(work, ms / 200);
+      new Function("self", "caches", "fetch", "setTimeout", workerSource)(fakeSelf, fakeCaches, fakeFetch, quickTimer);
+      return { handlers, log };
+    };
+    const ask = (worker, path) => {
+      let reply = null;
+      worker.handlers.fetch({
+        request: new Request(new URL(path, location.href).href),
+        respondWith: (promise) => {
+          reply = promise;
+        },
+      });
+      return reply;
+    };
+    const lifecycle = (worker, type) => {
+      let waited = null;
+      worker.handlers[type]({
+        waitUntil: (promise) => {
+          waited = promise;
+        },
+      });
+      return waited.then(() => "done", () => "failed");
+    };
+    const online = () => Promise.resolve(new Response("network"));
+    const offline = () => Promise.reject(new Error("offline"));
+    const stuck = { open: () => never, keys: () => never, delete: () => never };
+
+    const healthy = runWorker({ open: () => Promise.resolve({ match: () => Promise.resolve(new Response("cache")) }) }, online);
+    const quickHit = await (await ask(healthy, "app.js")).text();
+    const hitSkipsNetwork = healthy.log.network === 0;
+
+    const stuckOnline = runWorker(stuck, online);
+    const stuckStart = performance.now();
+    const viaNetwork = await (await ask(stuckOnline, "app.js")).text();
+    const stuckMs = Math.round(performance.now() - stuckStart);
+    const pageViaNetwork = await (await ask(stuckOnline, "./")).text();
+
+    let cacheArrives = null;
+    const lateCache = new Promise((resolve) => {
+      cacheArrives = resolve;
+    });
+    const stuckOffline = runWorker({ open: () => lateCache }, offline);
+    let offlineSettled = false;
+    const offlineReply = ask(stuckOffline, "app.js").then((response) => {
+      offlineSettled = true;
+      return response.text();
+    });
+    await new Promise((resolve) => setTimeout(resolve, 80));
+    const waitsOffline = offlineSettled === false;
+    cacheArrives({ match: () => Promise.resolve(new Response("late cache")) });
+    const offlineText = await offlineReply;
+
+    const kept = [];
+    const emptyCache = { match: () => Promise.resolve(undefined), put: (request) => Promise.resolve(kept.push(new URL(request.url).pathname.split("/").pop())) };
+    const missing = runWorker({ open: () => Promise.resolve(emptyCache) }, online);
+    const missText = await (await ask(missing, "app.js")).text();
+    await ask(missing, "tests.js");
+    await ask(missing, "audio/ma1.mp3");
+    await new Promise((resolve) => setTimeout(resolve, 20));
+
+    const installStuck = runWorker(stuck, online);
+    const installStuckEnd = await lifecycle(installStuck, "install");
+    let precached = [];
+    const installFine = runWorker({
+      open: () => Promise.resolve({
+        addAll: (requests) => {
+          precached = requests;
+          return Promise.resolve();
+        },
+      }),
+    }, online);
+    const installFineEnd = await lifecycle(installFine, "install");
+    const installFailed = runWorker({ open: () => Promise.resolve({ addAll: () => Promise.reject(new Error("offline")) }) }, offline);
+    const installFailedEnd = await lifecycle(installFailed, "install");
+    const activateStuck = runWorker(stuck, online);
+    const activateStuckEnd = await lifecycle(activateStuck, "activate");
+
+    check("start: a cache that does not answer never blocks the app: files come from the network after a short wait (from the cache after all when offline), a new version still installs and takes over, a failed download still fails the install, and a missing core file is kept when fetched",
+      quickHit === "cache" && hitSkipsNetwork && viaNetwork === "network" && pageViaNetwork === "network" && stuckMs < 1000
+        && waitsOffline && offlineText === "late cache"
+        && missText === "network" && kept.join(",") === "app.js,ma1.mp3"
+        && installStuckEnd === "done" && installStuck.log.skipWaiting === 1
+        && installFineEnd === "done" && installFine.log.skipWaiting === 1 && precached.length > 20 && precached.every((request) => request.cache === "reload")
+        && installFailedEnd === "failed" && installFailed.log.skipWaiting === 0
+        && activateStuckEnd === "done" && activateStuck.log.claim === 1,
+      `hit ${quickHit} net ${healthy.log.network} | stuck ${viaNetwork} page ${pageViaNetwork} in ${stuckMs} ms | offline waits ${waitsOffline} then ${offlineText} | miss ${missText} kept ${kept.join(",")} | install stuck ${installStuckEnd}/${installStuck.log.skipWaiting} fine ${installFineEnd}/${precached.length} failed ${installFailedEnd}/${installFailed.log.skipWaiting} | activate ${activateStuckEnd}/${activateStuck.log.claim}`);
   }
 
   state = JSON.parse(saved);

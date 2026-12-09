@@ -4,6 +4,14 @@ Generated from `versions.json` by `scripts/make_changelog.py`. Do not edit by ha
 
 Built from the commit subjects and pull request titles of juw12/nadaku. It starts at v4, the first commit in the repository.
 
+## v21 - 2026-12-09: The app no longer waits for a stuck offline store
+
+- Start-up fix. Measured in the Windows app: the browser's offline store stopped answering, the app waited for it, and the window stayed blank for 5.5 minutes while the internet had every file in 3 seconds. Now a look-up that has no answer after 2 seconds goes to the internet instead.
+- Offline use is unchanged: with no internet the app still waits for the offline store.
+- A new version installs and takes over even when the offline store does not answer, so this fix reaches a device that is already stuck. A file missing from the store is saved the next time it is fetched.
+- Home's plan and the course's Continue button now name the same lesson: the one you opened last if it is unfinished, otherwise the next unfinished one. Before, Home could say lesson 2 while the course said lesson 5.
+- Why the offline store stopped answering on that PC is not known. 206 checks, cache v25. PR #12.
+
 ## v20 - 2026-12-09: Nada leads you to the next HSK 6 lesson
 
 - At HSK 6, Nada's daily plan now has a lesson step: the next unfinished exam-part lesson, named with its number and exam part (for example 'Lesson 1: Reading part 1'). It opens the lesson directly.

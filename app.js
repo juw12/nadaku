@@ -1,3 +1,5 @@
+// When this file began to run, in ms from the moment the page began to load: every script before it has run by then.
+const APP_JS_BEGAN = performance.now();
 const FLAG_ID = '<svg class="flag-id" viewBox="0 0 3 2" width="1.3em" height="0.87em" aria-hidden="true" style="vertical-align:-0.1em;border-radius:2px;box-shadow:0 0 0 1px rgba(0,0,0,.15)"><rect width="3" height="1" fill="#CE1126"/><rect y="1" width="3" height="1" fill="#fff"/></svg>';
 /* Nadaku — offline-first Mandarin trainer for Indonesian learners (HSK 3.0, levels 1-6).
    Vanilla JS, no build step, no server, no account. */
@@ -1260,7 +1262,7 @@ function mascotSay(mood, text, size = 64) {
 
 // ---------- Continue: what is unfinished, one press away (Home and Practice) ----------
 // The version shown in Profile. The newest entry of versions.json must carry the same number (a self-test checks it).
-const APP_VERSION = "25";
+const APP_VERSION = "26";
 const CONTINUE_TEXT = {
   id: {
     title: "Lanjutkan dari terakhir", go: "Lanjutkan", course: "Kursus HSK 6",
@@ -1271,8 +1273,9 @@ const CONTINUE_TEXT = {
     running: "versi ini", changes: "perubahan", loading: "Memuat…",
     versionsFail: "Riwayat versi belum bisa dimuat. Coba lagi saat online.",
     starts: "Waktu mulai di perangkat ini", startsSlowest: "paling lama",
-    startsLead: "Sepuluh kali mulai terakhir: berapa lama sampai halaman pertama tampil, kapan berkas pertama dan berkas terakhir halaman tiba, dan berapa lama membaca data tersimpan. Hanya disimpan di perangkat ini.",
+    startsLead: "Sepuluh kali mulai terakhir: berapa lama sampai halaman pertama tampil, kapan berkas pertama dan berkas terakhir halaman tiba, kapan kata pertama tampil, kapan aplikasi mulai jalan, dan berapa lama membaca data tersimpan. Hanya disimpan di perangkat ini.",
     startsReady: "halaman tampil", startsRead: "data tersimpan", startsDoc: "berkas pertama tiba", startsFiles: "berkas terakhir tiba",
+    startsPaint: "kata pertama tampil", startsRun: "aplikasi mulai jalan",
   },
   en: {
     title: "Continue where you stopped", go: "Continue", course: "HSK 6 course",
@@ -1283,8 +1286,9 @@ const CONTINUE_TEXT = {
     running: "this version", changes: "changes", loading: "Loading…",
     versionsFail: "The version history could not be loaded. Try again when you are online.",
     starts: "Start-up times on this device", startsSlowest: "slowest",
-    startsLead: "The last ten starts: how long until the first page showed, when the page's first file and its last file had arrived, and how long reading the saved data took. Kept on this device only.",
+    startsLead: "The last ten starts: how long until the first page showed, when the page's first file and its last file had arrived, when the first words were drawn, when the app began to run, and how long reading the saved data took. Kept on this device only.",
     startsReady: "page shown", startsRead: "saved data", startsDoc: "first file in", startsFiles: "last file in",
+    startsPaint: "first words drawn", startsRun: "app began to run",
   },
 };
 
@@ -1360,8 +1364,10 @@ function syncNoteRefresh() {
 // page began to load), when the page's first file (index.html) and its last script or style sheet had arrived, and
 // how long the first read of the saved data took. A slow start can then be looked up afterwards on the Version
 // history page, and it says where the time went. Measured in the Windows app on 2026-12-09: a start of 34.2 s had
-// a saved-data read of 0 ms, so the wait was for the files. Kept on the device only: its own key, never sent to
-// the account.
+// a saved-data read of 0 ms, so the wait was for the files. A second one, 164.7 s, had every file in after 5.6 s
+// and again a read of 0 ms: the time went after the files and before the first page. So a start also keeps when
+// the page drew its first words and when app.js began to run (the scripts before it had run by then); what is
+// left up to "page shown" is app.js itself. Kept on the device only: its own key, never sent to the account.
 const STARTS_KEY = "nadaku.starts";
 const STARTS_KEPT = 10;
 
@@ -1379,12 +1385,15 @@ function arrivalTimes() {
   try {
     const page = performance.getEntriesByType("navigation")[0];
     const files = performance.getEntriesByType("resource").filter((file) => file.initiatorType === "script" || file.initiatorType === "link");
+    const painted = performance.getEntriesByName("first-contentful-paint")[0];
     return {
       doc: page ? Math.round(page.responseEnd) : null,
       files: files.length ? Math.round(Math.max(...files.map((file) => file.responseEnd))) : null,
+      paint: painted ? Math.round(painted.startTime) : null,
+      run: Math.round(APP_JS_BEGAN),
     };
   } catch (err) {
-    return { doc: null, files: null };
+    return { doc: null, files: null, paint: null, run: Math.round(APP_JS_BEGAN) };
   }
 }
 
@@ -1415,7 +1424,7 @@ function startTimesHtml() {
       <p class="sub">${ct("startsLead")}</p>
       <ul>${list.map((entry) => {
     const part = (key, ms) => (typeof ms === "number" ? ` · ${ct(key)} ${secondsText(ms)}` : "");
-    return `<li>${esc(when(entry.at))} · ${ct("startsReady")} ${secondsText(entry.ready)}${part("startsDoc", entry.doc)}${part("startsFiles", entry.files)}${part("startsRead", entry.read)} · v${esc(String(entry.v || "?"))}</li>`;
+    return `<li>${esc(when(entry.at))} · ${ct("startsReady")} ${secondsText(entry.ready)}${part("startsDoc", entry.doc)}${part("startsFiles", entry.files)}${part("startsPaint", entry.paint)}${part("startsRun", entry.run)}${part("startsRead", entry.read)} · v${esc(String(entry.v || "?"))}</li>`;
   }).join("")}</ul>
     </details>`;
 }

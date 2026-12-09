@@ -4,6 +4,16 @@ Generated from `versions.json` by `scripts/make_changelog.py`. Do not edit by ha
 
 Built from the commit subjects and pull request titles of juw12/nadaku. It starts at v4, the first commit in the repository.
 
+## v19 - 2026-12-09: A lesson and solved examples for every HSK 6 part
+
+- Every part of the HSK 6 paper now has a lesson: listening parts 1 to 3, reading parts 1 to 4 and writing. A new lesson covers listening parts 2 and 3 (interviews and long passages).
+- Each lesson has worked examples in exam format: read the question, try it in your head, then press 'Show the answer and the thinking' for the key and the steps that lead to it. 11 examples in all.
+- Writing: a full-size example (a story of about 930 characters with a model summary of about 390), showing what was kept, what was cut and where the title comes from.
+- Writing without typing: two new tap-only drills (what goes into the summary, how to build it). The typing drills are now optional, so both writing lessons can be finished by tapping. The real exam still asks for about 400 written characters.
+- On the Exam page for HSK 6 the course card sits right under the readiness card, with a 'Lesson + examples' link for listening, reading and writing.
+- In a drill with several questions on one audio, the audio text is held back until the last question.
+- 203 checks, cache v23. PR #10.
+
 ## v18 - 2026-12-08: Nada's plan is built for your exam
 
 - With an exam date set in Profile, Nada's daily plan changes: it starts with the cards that are due, then a redo of your missed exam questions, then practice of your weakest part (taken from your last three full mocks).

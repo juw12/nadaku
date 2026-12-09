@@ -921,6 +921,7 @@ function renderExamHome() {
         <div class="row"><button class="btn ghost small" id="discard">${et("discard")}</button><a class="btn small" href="#exam/go">${et("resume")}</a></div>
       </div>` : ""}
     ${readinessCardHtml(level, paper, nadaBook)}
+    ${typeof courseHomeCardHtml === "function" ? courseHomeCardHtml(level) : ""}
     <section class="card paper-card" aria-label="HSK ${level} ${et("paper")}">
       <div class="paper-head"><h2>HSK ${level} <span class="muted">· ${et("paperSet")} ${paper.set}</span></h2>
         <span class="pill">${totalItems} ${et("items")} · ${totalMinutes} ${et("min")}</span></div>
@@ -945,7 +946,6 @@ function renderExamHome() {
         ${paper.sections.map((s) => `<button class="btn small${s.id === nadaSection ? " nada-pick" : " ghost"}" data-practice="${s.id}">${sectionName(s.id)}${s.id === nadaSection ? nextTag : ""}</button>`).join("")}
       </div>
     </section>
-    ${typeof courseHomeCardHtml === "function" ? courseHomeCardHtml(level) : ""}
     ${typeof hskkHomeCardHtml === "function" ? hskkHomeCardHtml(level, nadaSection === "S" ? nextTag : "") : ""}
     ${officialPapersHtml(level)}
     ${attempts.length ? `<section class="card">

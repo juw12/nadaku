@@ -1169,6 +1169,30 @@ body.hskk-on .nada-fab { display: none; }
 .cr-score { font-family: "Source Serif 4", "Noto Serif CJK SC", serif; font-size: 44px; font-weight: 600; line-height: 1.1; font-variant-numeric: tabular-nums; }
 .cr-actions { display: grid; gap: 8px; margin: 14px 0; }
 .course-card .btn { margin-top: 12px; }
+.course-parts { margin-top: 10px; }
+.course-parts .btn { margin-top: 0; }
+.course-parts .ready-row:last-child { border-bottom: 1px solid var(--line); }
+/* v19: worked examples on a lesson page (question first, answer and thinking closed until asked) */
+.cr-ex { border-top: 1px solid var(--line); margin-top: 16px; padding-top: 2px; }
+.cr-ex .ex-stem { text-align: left; font-size: 18px; margin: 8px 0 10px; }
+.cr-ex .ex-q { font-size: 17px; }
+.cr-ex .ex-bank li { font-size: 16px; }
+.cr-ex-q + .cr-ex-q { margin-top: 14px; }
+.cr-reveal { margin: 12px 0 4px; border: 1px solid var(--line); border-radius: 4px; background: var(--card); }
+.cr-reveal > summary { cursor: pointer; padding: 12px 14px; line-height: 22px; font-weight: 600; color: var(--red-dark); }
+.cr-reveal > summary:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
+.cr-reveal[open] > summary { border-bottom: 1px solid var(--line); color: var(--ink); }
+.cr-reveal-body { padding: 12px 14px 6px; line-height: 1.6; }
+.cr-reveal-body p { margin: 0 0 10px; max-width: 68ch; }
+.cr-reveal-body .cr-h:first-child { margin-top: 0; }
+.cr-answer { font-size: 17px; }
+.cr-answer b { color: var(--ok-ink); }
+.cr-transcript { margin-bottom: 10px; }
+.cr-model { border-left: 3px solid var(--line); padding: 2px 0 2px 12px; margin: 6px 0 12px; }
+.cr-model .cr-zh { font-size: 17px; }
+.pill.cr-optional { margin-left: 6px; vertical-align: middle; background: var(--soft2); color: var(--ink); font-weight: 600; }
+.cr-optional-note { margin-top: 12px; }
+#cr-item .ex-q + .ex-stem { text-align: left; font-size: 18px; }
 
 /* ---------- Account card (Settings) ---------- */
 .ac-card h2 { margin: 0 0 6px; font-size: 18px; }

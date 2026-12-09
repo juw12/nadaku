@@ -1,14 +1,16 @@
 /* Nadaku HSK 6 strategy course: screens for the lessons and drills in course.js.
    Routes: #course (lesson list), #course/l5 (lesson), #course/l5.d1 (drill), #course/l5.d1.x (retry the missed items).
+   A lesson page shows notes, then worked examples (answer and thinking closed until asked), then drills.
+   Drills marked optional (the typing ones) do not count towards finishing a lesson.
    Progress lives in state.course. The summary (缩写) score is an automatic estimate from key points, length and title. */
 "use strict";
 
 const COURSE_TEXT = {
   id: {
     title: "Kursus strategi HSK 6",
-    lead: "Sembilan pelajaran pendek untuk bagian yang paling banyak menghabiskan poin: 语病, 选词填空, 选句填空, bacaan panjang dan 缩写.",
+    lead: "Satu pelajaran untuk setiap bagian ujian: catatan singkat, contoh soal dengan jawaban dan cara berpikirnya, lalu latihan pendek. Bagian menulis bisa diselesaikan tanpa mengetik.",
     card: "Kursus strategi HSK 6",
-    cardSub: "Pelajaran dan latihan untuk 语病, pilihan kata, kecepatan membaca dan ringkasan 缩写.",
+    cardSub: "Untuk setiap bagian ujian: pelajaran, contoh soal dengan jawaban, lalu latihan pendek. Menulis bisa dipelajari tanpa mengetik.",
     open: "Buka kursus",
     lessons: "pelajaran",
     lesson: "Pelajaran",
@@ -79,13 +81,26 @@ const COURSE_TEXT = {
     mockNone: "Belum ada simulasi penuh HSK 6 yang selesai.",
     honest: "Semua soal di kursus ini adalah soal latihan asli Nadaku dan bukan soal resmi. Nilai ringkasan adalah perkiraan otomatis. Audio memakai suara perangkat.",
     notFound: "Pelajaran tidak ditemukan.",
+    examples: "Contoh soal dan jawaban",
+    examplesSub: "Coba jawab dulu di kepala, lalu buka jawabannya. Tidak ada yang perlu diketik.",
+    example: "Contoh",
+    reveal: "Lihat jawaban dan cara berpikir",
+    optional: "Opsional",
+    optionalNote: "Latihan mengetik bersifat opsional: pelajaran ini selesai tanpa itu. Ujian asli tetap meminta sekitar 400 karakter tulisan, jadi tulis paling sedikit dua ringkasan penuh sebelum hari ujian.",
+    listenAsk: "Dengarkan, lalu jawab pertanyaannya. Di ujian audio hanya diputar sekali.",
+    sameAudio: "Audio yang sama dengan soal sebelumnya. Putar lagi hanya kalau perlu.",
+    transcriptLater: "Teks audio muncul sesudah soal terakhir untuk audio ini.",
+    partListen: "Menyimak",
+    partRead: "Membaca",
+    partWrite: "Menulis",
+    partLink: "Pelajaran + contoh",
     exam: "Ujian",
   },
   en: {
     title: "HSK 6 strategy course",
-    lead: "Nine short lessons for the parts that cost the most points: 语病, 选词填空, 选句填空, long passages and 缩写.",
+    lead: "One lesson for every part of the paper: short notes, worked examples with the answer and the thinking, then a short drill. The writing part can be finished without typing.",
     card: "HSK 6 strategy course",
-    cardSub: "Lessons and drills for 语病, word choice, reading speed and the 缩写 summary.",
+    cardSub: "For every part of the paper: a lesson, worked examples with answers, then a short drill. Writing can be learned without typing.",
     open: "Open the course",
     lessons: "lessons",
     lesson: "Lesson",
@@ -156,6 +171,19 @@ const COURSE_TEXT = {
     mockNone: "No full HSK 6 mock finished yet.",
     honest: "Every item in this course is an original Nadaku practice item, not an official one. The summary score is an automatic estimate. Audio uses the device voice.",
     notFound: "Lesson not found.",
+    examples: "Worked examples",
+    examplesSub: "Try it in your head first, then open the answer. Nothing to type.",
+    example: "Example",
+    reveal: "Show the answer and the thinking",
+    optional: "Optional",
+    optionalNote: "The typing drills are optional: this lesson is finished without them. The real exam still asks for about 400 written characters, so write at least two full summaries before exam day.",
+    listenAsk: "Listen, then answer the question. In the exam the audio plays once.",
+    sameAudio: "The same audio as the question before. Play it again only if you need to.",
+    transcriptLater: "The audio text appears after the last question for this audio.",
+    partListen: "Listening",
+    partRead: "Reading",
+    partWrite: "Writing",
+    partLink: "Lesson + examples",
     exam: "Exam",
   },
 };
@@ -210,6 +238,12 @@ function courseMockAttempt() {
   return (state.examAttempts || []).filter((a) => a.level === 6 && a.mode === "full").slice(-1)[0] || null;
 }
 
+// Drills that count towards finishing a lesson. Typing drills are marked optional and are left out.
+function courseRequiredDrills(lesson) {
+  const required = lesson.drills.filter((drill) => !drill.optional);
+  return required.length ? required : lesson.drills;
+}
+
 // { done, attempted, total, best } for one lesson. The mock lesson is done once a full HSK 6 mock is finished.
 function courseLessonStatus(lesson) {
   if (lesson.mock) {
@@ -217,11 +251,12 @@ function courseLessonStatus(lesson) {
     return { done: Boolean(attempt), attempted: attempt ? 1 : 0, total: 1, best: null };
   }
   const store = courseState();
-  const bests = lesson.drills.map((drill) => store.best[drill.id]).filter((value) => typeof value === "number");
+  const required = courseRequiredDrills(lesson);
+  const bests = required.map((drill) => store.best[drill.id]).filter((value) => typeof value === "number");
   return {
-    done: bests.length === lesson.drills.length,
+    done: bests.length === required.length,
     attempted: bests.length,
-    total: lesson.drills.length,
+    total: required.length,
     best: bests.length ? Math.min(...bests) : null,
   };
 }
@@ -362,6 +397,14 @@ function courseNotesHtml(notes) {
       const tag = block.ul ? "ul" : "ol";
       return `<${tag} class="cr-list">${(block.ul || block.ol).map((line) => `<li>${cz(line)}</li>`).join("")}</${tag}>`;
     }
+    if (block.zh) {
+      const zhText = Array.isArray(block.zh) ? block.zh : [block.zh];
+      if (block.title) {
+        return zhText.map((line) => `<p class="cr-zh center" lang="zh-CN"><b>${esc(line)}</b></p>`).join("");
+      }
+      return `<div class="cr-model">${zhText.map((line) => `<p class="cr-zh" lang="zh-CN">${esc(line)}</p>`).join("")}
+        ${zhText.length > 1 ? `<p class="small muted tight">${charCount(zhText.join(""))} ${kt("chars")}</p>` : ""}</div>`;
+    }
     if (block.table) {
       return `<div class="cr-table-wrap"><table class="paper-table cr-table">
         <thead><tr>${block.table.head.map((cell) => `<th>${cz(cell)}</th>`).join("")}</tr></thead>
@@ -387,15 +430,87 @@ function courseDoneCount() {
   return COURSE.lessons.filter((lesson) => courseLessonStatus(lesson).done).length;
 }
 
-// Card on the exam home, shown for HSK 6 only.
+// ---------- worked examples ----------
+// The answer line(s) of an example, built from its key so that text and key cannot drift apart.
+function courseExampleAnswerHtml(example) {
+  const questions = example.qs || [];
+  const rows = questions.map((question, index) => `<p class="cr-answer">${questions.length > 1 ? `${index + 1}. ` : ""}<span class="muted small">${kt("answer")}:</span>
+    <b>${EXAM_LETTERS[question.a]}</b> <span lang="zh-CN">${esc(question.opts[question.a])}</span></p>`);
+  if (example.insert) {
+    rows.push(`<p class="cr-answer"><span class="muted small">${kt("answer")}:</span>
+      <b>${example.insert.a.map((option, blank) => `(${blank + 1}) ${EXAM_LETTERS[option]}`).join(" · ")}</b></p>`);
+  }
+  return rows.join("");
+}
+
+function courseBankHtml(options) {
+  return `<ol class="ex-bank">${options.map((option, index) => `<li><span class="ex-letter" aria-hidden="true">${EXAM_LETTERS[index]}</span> <span lang="zh-CN">${esc(option)}</span></li>`).join("")}</ol>`;
+}
+
+// One example: the question as it looks in the exam, then the answer and the thinking steps inside a closed <details>.
+function courseExampleHtml(example, index, total) {
+  const questions = example.qs || [];
+  const audio = example.audio ? `<div class="ex-audio"><span class="ex-audio-ic">${icon("listen", 22)}</span>
+      <span class="small" data-ex-state aria-live="polite"></span>
+      <button class="btn small ghost" type="button" data-ex-audio="${index}">${icon("play", 16)} ${kt("play")}</button></div>` : "";
+  const passage = example.passage ? `<div class="ex-passage long">${zhLines(example.passage.split(/\n+/))}</div>` : "";
+  const story = example.story ? `<div class="ex-passage long cr-story">${zhLines(example.story)}</div>` : "";
+  const bank = example.insert ? courseBankHtml(example.insert.opts) : "";
+  const asked = questions.map((question, number) => `<div class="cr-ex-q">
+      ${question.ask ? `<p class="ex-q" lang="zh-CN">${questions.length > 1 ? `${number + 1}. ` : ""}${esc(question.ask)}</p>` : ""}
+      ${question.stem ? `<p class="ex-stem" lang="zh-CN">${esc(question.stem)}</p>` : ""}
+      ${courseBankHtml(question.opts)}</div>`).join("");
+  return `<article class="cr-ex">
+    <h3 class="cr-h">${kt("example")}${total > 1 ? ` ${index + 1}` : ""} · ${cz(example.label)}</h3>
+    ${example.task ? `<p class="small muted">${cz(example.task)}</p>` : ""}
+    ${audio}${passage}${story}${bank}${asked}
+    <details class="cr-reveal"><summary>${kt("reveal")}</summary>
+      <div class="cr-reveal-body">
+        ${courseExampleAnswerHtml(example)}
+        ${example.audio ? `<div class="small cr-transcript"><span class="muted">${kt("transcript")}:</span>${zhLines(example.audio)}</div>` : ""}
+        ${courseNotesHtml(example.steps)}
+      </div>
+    </details>
+  </article>`;
+}
+
+function courseExamplesHtml(lesson) {
+  const examples = lesson.examples || [];
+  if (!examples.length) {
+    return "";
+  }
+  return `<section class="card cr-examples" aria-label="${kt("examples")}">
+    <h2 class="h3">${kt("examples")}</h2>
+    <p class="small muted tight">${kt("examplesSub")}</p>
+    ${examples.map((example, index) => courseExampleHtml(example, index, examples.length)).join("")}
+  </section>`;
+}
+
+// The lessons for one skill of the paper: "L" listening, "R" reading, "W" writing.
+function coursePartLessons(letter) {
+  return COURSE.lessons.filter((lesson) => (lesson.covers || []).some((code) => code.startsWith(letter)));
+}
+
+// Card on the exam home, shown for HSK 6 only: one row per skill, each leading to its first unfinished lesson.
 function courseHomeCardHtml(level) {
   if (level !== 6 || typeof COURSE === "undefined") {
     return "";
   }
+  const rows = [["L", kt("partListen")], ["R", kt("partRead")], ["W", kt("partWrite")]].map(([letter, name]) => {
+    const lessons = coursePartLessons(letter);
+    if (!lessons.length) {
+      return "";
+    }
+    const target = lessons.find((lesson) => !courseLessonStatus(lesson).done) || lessons[0];
+    const done = lessons.filter((lesson) => courseLessonStatus(lesson).done).length;
+    return `<div class="ready-row"><span><b>${name}</b> <span class="muted small">${done} / ${lessons.length} ${kt("lessons")}</span></span>
+      <a class="btn ghost small" data-course-part="${letter}" href="#course/${target.id}">${kt("partLink")}</a></div>`;
+  }).join("");
   return `<section class="card course-card" aria-label="${kt("card")}">
     <div class="paper-head"><h2 class="h3">${kt("card")}</h2>
       <span class="pill">${courseDoneCount()} / ${COURSE.lessons.length} ${kt("lessons")}</span></div>
     <p class="small muted tight">${cz(kt("cardSub"))}</p>
+    <div class="course-parts">${rows}</div>
     <a class="btn ghost block" id="course-open" href="#course">${icon("book", 18)} ${kt("open")}</a>
   </section>`;
 }
@@ -445,7 +560,7 @@ function renderCourseHome() {
     <ol class="cr-lessons">
       ${COURSE.lessons.map((lesson) => `<li><a class="cr-lesson${next && lesson.id === next.id ? " current" : ""}" href="#course/${lesson.id}">
         <span class="cr-num" aria-hidden="true">${courseLessonNumber(lesson)}</span>
-        <span class="cr-main"><b>${cz(lesson.title)}</b><span class="small muted" lang="zh-CN">${esc(lesson.zh)}</span></span>
+        <span class="cr-main"><b>${cz(lesson.title)}</b><span class="small muted">${lesson.part ? `<span class="cr-part">${esc(cl(lesson.part))}</span> · ` : ""}<span lang="zh-CN">${esc(lesson.zh)}</span></span></span>
         ${courseStatusPill(lesson)}
       </a></li>`).join("")}
     </ol>
@@ -459,14 +574,16 @@ function renderCourseLesson(lesson) {
   const number = courseLessonNumber(lesson);
   const previous = COURSE.lessons[number - 1];
   const following = COURSE.lessons[number + 1];
-  const firstOpen = lesson.drills.find((drill) => typeof store.best[drill.id] !== "number");
+  // The filled button is the first required drill not done yet; optional (typing) drills never take it.
+  const firstOpen = courseRequiredDrills(lesson).find((drill) => typeof store.best[drill.id] !== "number");
+  const hasOptional = lesson.drills.some((drill) => drill.optional);
   const mock = courseMockAttempt();
   const drillRows = lesson.drills.map((drill) => {
     const best = store.best[drill.id];
     const missed = (store.missed[drill.id] || []).length;
     const primary = firstOpen && drill.id === firstOpen.id;
     return `<li>
-      <div class="cr-main"><b>${cz(drill.title)}</b>
+      <div class="cr-main"><b>${cz(drill.title)}${drill.optional ? ` <span class="pill tiny cr-optional">${kt("optional")}</span>` : ""}</b>
         <span class="small muted">${typeof best === "number" ? `${kt("best")} ${best}%` : kt("notStarted")}</span></div>
       <div class="row wrap">
         ${missed ? `<a class="btn ghost small" data-run href="#course/${drill.id}.x">${kt("retryMissed")} (${missed})</a>` : ""}
@@ -476,16 +593,18 @@ function renderCourseLesson(lesson) {
   }).join("");
   view.innerHTML = `
     <a class="back-link" href="#course">${icon("back", 16)} ${kt("title")}</a>
-    <p class="cr-kicker">${kt("lesson")} ${number} · <span lang="zh-CN">${esc(lesson.zh)}</span></p>
+    <p class="cr-kicker">${kt("lesson")} ${number} · <span lang="zh-CN">${esc(lesson.zh)}</span>${lesson.part ? ` · ${esc(cl(lesson.part))}` : ""}</p>
     <h1>${cz(lesson.title)}</h1>
     <p class="muted lead">${cz(lesson.goal)}</p>
     <section class="card cr-notes" aria-label="${kt("notes")}">${courseNotesHtml(lesson.notes)}</section>
+    ${courseExamplesHtml(lesson)}
     ${lesson.mock ? `<section class="card">
       <p class="small muted tight">${mock ? `${kt("mockDone")}: <b>${mock.total}</b> / 300` : kt("mockNone")}</p>
       <button class="btn block" id="cr-mock">${icon("exam", 18)} ${kt("openMock")}</button>
     </section>` : `<section class="card" aria-label="${kt("drills")}">
       <h2 class="h3">${kt("drills")}</h2>
       <ul class="cr-drills">${drillRows}</ul>
+      ${hasOptional ? `<p class="small muted tight cr-optional-note">${kt("optionalNote")}</p>` : ""}
     </section>`}
     <div class="cr-nav">
       ${previous ? `<a class="btn ghost small" href="#course/${previous.id}">${icon("back", 16)} ${kt("prevLesson")}</a>` : "<span></span>"}
@@ -494,6 +613,25 @@ function renderCourseLesson(lesson) {
   // A drill button always starts a fresh run, even if the same drill was left half-way.
   bind("[data-run]", () => {
     courseRun = null;
+  });
+  // Example audio: one plays at a time; starting another (or leaving the page) stops the first.
+  bind("[data-ex-audio]", (button) => {
+    const example = lesson.examples[Number(button.dataset.exAudio)];
+    examPlayToken += 1;
+    stopAudio();
+    const token = examPlayToken;
+    view.querySelectorAll("[data-ex-audio]").forEach((other) => {
+      other.disabled = false;
+      other.parentElement.querySelector("[data-ex-state]").textContent = "";
+    });
+    const stateLabel = button.parentElement.querySelector("[data-ex-state]");
+    stateLabel.textContent = kt("playing");
+    button.disabled = true;
+    speakExamLines(example.audio, 6, token, () => {
+      stateLabel.textContent = "";
+      button.disabled = false;
+      button.innerHTML = `${icon("play", 16)} ${kt("playAgain")}`;
+    });
   });
   const mockButton = document.getElementById("cr-mock");
   if (mockButton) {
@@ -519,7 +657,7 @@ function courseItemHtml(item, run) {
       ${courseChoiceHtml([kt("judgeOk"), kt("judgeBad")], { grid: true, noLetter: true })}`;
   }
   if (item.k === "mc") {
-    const audio = item.audio ? `<p class="ex-ins">${kt("listenIns")}</p>
+    const audio = item.audio ? `<p class="ex-ins">${run.sameAudio ? kt("sameAudio") : item.ask ? kt("listenAsk") : kt("listenIns")}</p>
       <div class="ex-audio"><span class="ex-audio-ic">${icon("listen", 22)}</span>
         <span id="cr-audio-state" class="small" aria-live="polite"></span>
         <button class="btn small" id="cr-play">${icon("play", 16)} ${kt("play")}</button></div>` : "";
@@ -559,7 +697,8 @@ function courseItemHtml(item, run) {
   return "";
 }
 
-function courseFeedbackHtml(item, response, score) {
+// holdTranscript: more questions on the same audio follow, so its text is kept back until the last of them.
+function courseFeedbackHtml(item, response, score, holdTranscript = false) {
   if (item.k === "summary") {
     const detail = courseSummaryScore(item, response.title, response.body);
     const inRange = detail.chars >= item.min && detail.chars <= item.max;
@@ -605,7 +744,8 @@ function courseFeedbackHtml(item, response, score) {
   return `<div class="ex-feedback ${right ? "ok" : "bad"}" role="status">
     <b>${right ? kt("correct") : kt("wrong")}${item.k === "insert" ? ` · ${Math.round(score * item.a.length)} / ${item.a.length}` : ""}</b>
     ${answer}
-    ${item.audio ? `<div class="small"><span class="muted">${kt("transcript")}:</span>${zhLines(item.audio)}</div>` : ""}
+    ${!item.audio ? "" : holdTranscript ? `<p class="small muted">${kt("transcriptLater")}</p>`
+      : `<div class="small"><span class="muted">${kt("transcript")}:</span>${zhLines(item.audio)}</div>`}
     <p class="small"><span class="muted">${kt("why")}:</span> ${cz(item.why)}</p>
   </div>`;
 }
@@ -630,6 +770,9 @@ function renderCourseRun() {
   }
   const last = run.pos === run.order.length - 1;
   const reading = item.k === "summary" && run.phase === "read";
+  const audioOf = (position) => (position >= 0 && position < run.order.length ? drill.items[run.order[position]].audio : null);
+  run.sameAudio = Boolean(item.audio) && audioOf(run.pos - 1) === item.audio;
+  const holdTranscript = Boolean(item.audio) && audioOf(run.pos + 1) === item.audio;
   view.innerHTML = `
     <div class="cr-bar"><a class="back-link" href="#course/${lesson.id}">${icon("back", 16)} ${cz(lesson.title)}</a>
       <span class="pill">${run.pos + 1} / ${run.order.length}</span></div>
@@ -686,7 +829,7 @@ function renderCourseRun() {
       saveState();
       document.getElementById("cr-item").innerHTML = "";
     }
-    document.getElementById("cr-feedback").innerHTML = courseFeedbackHtml(item, run.response, score);
+    document.getElementById("cr-feedback").innerHTML = courseFeedbackHtml(item, run.response, score, holdTranscript);
     checkButton.hidden = true;
     nextButton.hidden = false;
     announce(item.k === "summary" ? `${kt("estimate")}: ${Math.round(score * 100)}%` : score >= 1 ? kt("correct") : kt("wrong"));
@@ -834,7 +977,7 @@ function renderCourseResult(lesson, drill) {
   const total = items.reduce((sum, item) => sum + courseItemWeight(item), 0);
   const got = items.reduce((sum, item, position) => sum + courseItemWeight(item) * (run.scores[run.order[position]] || 0), 0);
   const missed = (store.missed[drill.id] || []).length;
-  const nextDrill = lesson.drills[lesson.drills.indexOf(drill) + 1];
+  const nextDrill = lesson.drills.slice(lesson.drills.indexOf(drill) + 1).find((later) => !later.optional);
   const following = COURSE.lessons[courseLessonNumber(lesson) + 1];
   const verdict = lesson.id === "l0" ? "" : run.pct >= 80 ? kt("resultGood") : run.pct >= 60 ? kt("resultMid") : kt("resultLow");
 

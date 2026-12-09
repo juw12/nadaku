@@ -4,6 +4,13 @@ Generated from `versions.json` by `scripts/make_changelog.py`. Do not edit by ha
 
 Built from the commit subjects and pull request titles of juw12/nadaku. It starts at v4, the first commit in the repository.
 
+## v27 - 2026-12-09: Sign in on your phone with a code, no password
+
+- A device that is signed in now has "Sign in on another device" in Profile, Account. It shows a 6-digit code. On the other device: Profile, "Sign in with a code", the username and the code. It is then signed in with the same progress, and no password is asked.
+- Why: no device keeps the password and the server keeps only a scrambled copy, so a forgotten password could not be read back from the PC that was still signed in. Until now the only way onto a second device was the password or the recovery code.
+- The code works for 10 minutes and once. A new code replaces the one before it, a password change cancels it, and after 5 wrong tries the name waits 15 minutes.
+- 212 checks, 26 server checks, 16 two-device checks in real browser windows. Cache v31. PR #18.
+
 ## v26 - 2026-12-09: A slow start says which part was slow
 
 - Seen in the installed Windows app 1.0.4, started a minute after it had been stopped: the window itself needed 150 seconds to appear, then "Loading Nadaku..." stayed until the page was there at 316 seconds. No empty window any more, but a very slow start.

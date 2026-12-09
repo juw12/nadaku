@@ -2377,7 +2377,7 @@
     const lessonStep = stepOf(lessonPlan, "lesson");
     const lessonNamed = Boolean(lessonStep) && lessonStep.href === "#course/l1" && !lessonStep.done
       && lessonStep.title === fill(gt("stepLesson"), { n: 1, part: cl(courseLesson("l1").part) })
-      && lessonStep.why === fill(gt("whyLesson"), { done: 0, total: partLessons.length });
+      && lessonStep.why === fill(gt("whyLesson"), { done: courseDoneCount(), total: COURSE.lessons.length });
     await go("exam");
     const lessonPicks = [...view.querySelectorAll(".course-card a.course-pick")];
     const lessonPicked = lessonPicks.length === 1 && lessonPicks[0].getAttribute("href") === "#course/l1" && lessonPicks[0].dataset.coursePart === "R"
@@ -2396,7 +2396,7 @@
     state.activity = {};
     state.course = { best: { "l1.d1": 80, "l2.d1": 80, "l2.d2": 80, "l2.d3": 80, "l3.d1": 80, "l3.d2": 80, "l4.d1": 80, "l4.d2": 80 }, lastPct: {}, missed: {}, texts: {} };
     const lessonWriting = stepOf(guidePlan(planNow), "lesson");
-    const skipsTyping = Boolean(lessonWriting) && lessonWriting.href === "#course/l5" && lessonWriting.why === fill(gt("whyLesson"), { done: 4, total: partLessons.length });
+    const skipsTyping = Boolean(lessonWriting) && lessonWriting.href === "#course/l5" && lessonWriting.why === fill(gt("whyLesson"), { done: courseDoneCount(), total: COURSE.lessons.length });
     delete state.examDate;
     const lessonNoDate = idsOf(guidePlan(planNow));
     state.examDate = dayText(35);
@@ -2432,6 +2432,17 @@
       resumedPlan === "#course/l5" && resumedCard === "#course/l5" && afterDonePlan === "#course/l2" && afterDoneCard === "#course/l2"
         && typedTestPlan === "#course/l1",
       `opened l5: plan ${resumedPlan} card ${resumedCard} | l1 done: plan ${afterDonePlan} card ${afterDoneCard} | starting test open: plan ${typedTestPlan}`);
+
+    // v23: the plan step and the Continue card show the same "lessons done" numbers
+    state.course = { best: { "l0.d1": 61, "l1.d1": 63 }, lastPct: {}, missed: {}, texts: {}, last: "l5" };
+    const lastTwoNumbers = (text) => (String(text || "").match(/\d+/g) || []).slice(-2).join("/");
+    const countOnCard = lastTwoNumbers((continueItems().find((item) => item.id === "course") || {}).sub);
+    const countInPlan = lastTwoNumbers((stepOf(guidePlan(planNow), "lesson") || {}).why);
+    const countInCourse = `${courseDoneCount()}/${COURSE.lessons.length}`;
+    const partOnlyCount = `${partLessons.filter((lesson) => courseLessonStatus(lesson).done).length}/${partLessons.length}`;
+    check("plan: the lesson step counts the lessons done exactly like the Continue card and the course list (every course lesson, not only the exam-part ones)",
+      countOnCard === countInCourse && countInPlan === countInCourse && partOnlyCount !== countInCourse,
+      `card ${countOnCard} | plan ${countInPlan} | course ${countInCourse} | exam-part only would be ${partOnlyCount}`);
     state.course = courseAllDone();
 
     state.mistakes = { [idShown]: { n: 1, ok: 0, r: wrongOf(shownFirst), at: 10 } };

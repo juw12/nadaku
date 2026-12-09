@@ -240,7 +240,10 @@ function guideLessonStep(today, add) {
   const title = lesson && !doneToday
     ? fill(gt("stepLesson"), { n: COURSE.lessons.indexOf(lesson), part: name(lesson.part) })
     : gt("stepLessonToday");
-  add("lesson", title, fill(gt("whyLesson"), { done: lessons.length - open.length, total: lessons.length }),
+  // Counted like the course list and the Continue card (every course lesson), so one screen never shows two totals.
+  const doneCount = typeof courseDoneCount === "function" ? courseDoneCount() : lessons.length - open.length;
+  const totalCount = typeof courseDoneCount === "function" ? COURSE.lessons.length : lessons.length;
+  add("lesson", title, fill(gt("whyLesson"), { done: doneCount, total: totalCount }),
     lesson ? `#course/${lesson.id}` : "#course", { done: doneToday, lesson: lesson ? lesson.id : null });
 }
 

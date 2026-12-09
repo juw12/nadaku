@@ -2551,12 +2551,15 @@
     const startRows = startBox ? [...startBox.querySelectorAll("li")] : [];
     const slowestShown = startBox ? startBox.querySelector("summary").textContent : "";
     const notInAccount = !Object.prototype.hasOwnProperty.call(state, "starts") && STARTS_KEY !== STORE_KEY;
-    check("start: the last ten starts are kept on the device (time until the first page, time to read the saved data, version) and listed newest first under the version history, with the slowest in the heading; nothing is shown before the first one",
+    // v25: a start also says when the page's files had arrived, so a slow one shows where the time went
+    const filesKept = typeof lastStart.doc === "number" && typeof lastStart.files === "number" && lastStart.files >= lastStart.doc;
+    const filesShown = startRows.length > 0 && startRows[0].textContent.includes(ct("startsDoc")) && startRows[0].textContent.includes(ct("startsFiles"));
+    check("start: the last ten starts are kept on the device (time until the first page, when the first and the last file had arrived, time to read the saved data, version) and listed newest first under the version history, with the slowest in the heading; nothing is shown before the first one",
       noStartsYet && starts.length === 10 && starts[0].ready === 903 && lastStart.ready === 912 && lastStart.v === APP_VERSION
-        && typeof lastStart.read === "number" && startRows.length === 10 && !startBox.open && /201[.,]4 s/.test(slowestShown)
+        && typeof lastStart.read === "number" && filesKept && filesShown && startRows.length === 10 && !startBox.open && /201[.,]4 s/.test(slowestShown)
         && /0[.,]9 s/.test(startRows[0].textContent) && startRows[0].textContent.includes(`v${APP_VERSION}`) && notInAccount
         && view.querySelectorAll("details.version-item").length === releaseCount,
-      `none first ${noStartsYet} kept ${starts.length} first ${starts[0] && starts[0].ready} last ${lastStart && lastStart.ready} rows ${startRows.length} heading "${slowestShown.trim().replace(/\s+/g, " ")}"`);
+      `none first ${noStartsYet} kept ${starts.length} first ${starts[0] && starts[0].ready} last ${lastStart && lastStart.ready} files kept ${filesKept} shown ${filesShown} rows ${startRows.length} heading "${slowestShown.trim().replace(/\s+/g, " ")}"`);
     if (keptStarts === null) {
       localStorage.removeItem(STARTS_KEY);
     } else {

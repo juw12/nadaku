@@ -4,6 +4,13 @@ Generated from `versions.json` by `scripts/make_changelog.py`. Do not edit by ha
 
 Built from the commit subjects and pull request titles of juw12/nadaku. It starts at v4, the first commit in the repository.
 
+## v25 - 2026-12-09: The loading line stays until the page is there
+
+- Windows app 1.0.4: "Loading Nadaku..." now stays until the page has drawn its own first words. Measured in the installed app 1.0.3: the line showed after 5 seconds, was taken away at 10 seconds when the page's files started to arrive, and the window was then empty until 40 seconds.
+- Each kept start now also says when the page's first file and its last file had arrived. The slow start above took 34.2 seconds with 0 seconds spent reading the saved data, so the wait was for the files; the next slow start will say which part.
+- Checked with a copy of the site whose style sheet arrives 12 seconds late, and one whose main script arrives 10 seconds late: the line stayed until the page's own words both times.
+- 210 checks, cache v29. PR #16.
+
 ## v24 - 2026-12-09: Words in the Windows window from the first second
 
 - Windows app 1.0.3: the window says "Loading Nadaku..." from the moment it opens. Measured before: the window was on screen after 2 seconds but stayed empty until 10 seconds, the time the browser part needs to start on a busy PC.

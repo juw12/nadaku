@@ -1260,7 +1260,7 @@ function mascotSay(mood, text, size = 64) {
 
 // ---------- Continue: what is unfinished, one press away (Home and Practice) ----------
 // The version shown in Profile. The newest entry of versions.json must carry the same number (a self-test checks it).
-const APP_VERSION = "24";
+const APP_VERSION = "25";
 const CONTINUE_TEXT = {
   id: {
     title: "Lanjutkan dari terakhir", go: "Lanjutkan", course: "Kursus HSK 6",
@@ -1271,8 +1271,8 @@ const CONTINUE_TEXT = {
     running: "versi ini", changes: "perubahan", loading: "Memuat…",
     versionsFail: "Riwayat versi belum bisa dimuat. Coba lagi saat online.",
     starts: "Waktu mulai di perangkat ini", startsSlowest: "paling lama",
-    startsLead: "Sepuluh kali mulai terakhir: berapa lama sampai halaman pertama tampil, dan berapa lama membaca data tersimpan. Hanya disimpan di perangkat ini.",
-    startsReady: "halaman tampil", startsRead: "data tersimpan",
+    startsLead: "Sepuluh kali mulai terakhir: berapa lama sampai halaman pertama tampil, kapan berkas pertama dan berkas terakhir halaman tiba, dan berapa lama membaca data tersimpan. Hanya disimpan di perangkat ini.",
+    startsReady: "halaman tampil", startsRead: "data tersimpan", startsDoc: "berkas pertama tiba", startsFiles: "berkas terakhir tiba",
   },
   en: {
     title: "Continue where you stopped", go: "Continue", course: "HSK 6 course",
@@ -1283,8 +1283,8 @@ const CONTINUE_TEXT = {
     running: "this version", changes: "changes", loading: "Loading…",
     versionsFail: "The version history could not be loaded. Try again when you are online.",
     starts: "Start-up times on this device", startsSlowest: "slowest",
-    startsLead: "The last ten starts: how long until the first page showed, and how long reading the saved data took. Kept on this device only.",
-    startsReady: "page shown", startsRead: "saved data",
+    startsLead: "The last ten starts: how long until the first page showed, when the page's first file and its last file had arrived, and how long reading the saved data took. Kept on this device only.",
+    startsReady: "page shown", startsRead: "saved data", startsDoc: "first file in", startsFiles: "last file in",
   },
 };
 
@@ -1357,8 +1357,11 @@ function syncNoteRefresh() {
 
 // ---------- Start-up times ----------
 // The last ten starts on this device: when, how long until the first page was drawn (counted from the moment the
-// page began to load) and how long the first read of the saved data took. A slow start can then be looked up
-// afterwards on the Version history page. Kept on the device only: its own key, never sent to the account.
+// page began to load), when the page's first file (index.html) and its last script or style sheet had arrived, and
+// how long the first read of the saved data took. A slow start can then be looked up afterwards on the Version
+// history page, and it says where the time went. Measured in the Windows app on 2026-12-09: a start of 34.2 s had
+// a saved-data read of 0 ms, so the wait was for the files. Kept on the device only: its own key, never sent to
+// the account.
 const STARTS_KEY = "nadaku.starts";
 const STARTS_KEPT = 10;
 
@@ -1371,9 +1374,23 @@ function startTimes() {
   }
 }
 
+// When index.html and the last script or style sheet had arrived, in ms from the moment the page began to load.
+function arrivalTimes() {
+  try {
+    const page = performance.getEntriesByType("navigation")[0];
+    const files = performance.getEntriesByType("resource").filter((file) => file.initiatorType === "script" || file.initiatorType === "link");
+    return {
+      doc: page ? Math.round(page.responseEnd) : null,
+      files: files.length ? Math.round(Math.max(...files.map((file) => file.responseEnd))) : null,
+    };
+  } catch (err) {
+    return { doc: null, files: null };
+  }
+}
+
 function recordStart(at = Date.now(), ready = performance.now()) {
   const measured = performance.getEntriesByName("nadaku-saved-data")[0];
-  const entry = { at, ready: Math.round(ready), read: measured ? Math.round(measured.duration) : null, v: APP_VERSION };
+  const entry = { at, ready: Math.round(ready), read: measured ? Math.round(measured.duration) : null, ...arrivalTimes(), v: APP_VERSION };
   try {
     localStorage.setItem(STARTS_KEY, JSON.stringify(startTimes().concat(entry).slice(-STARTS_KEPT)));
   } catch (err) {
@@ -1396,7 +1413,10 @@ function startTimesHtml() {
   return `<details class="card version-fold start-times">
       <summary><b>${ct("starts")}</b> <span class="muted small">${ct("startsSlowest")} ${secondsText(slowest)}</span></summary>
       <p class="sub">${ct("startsLead")}</p>
-      <ul>${list.map((entry) => `<li>${esc(when(entry.at))} · ${ct("startsReady")} ${secondsText(entry.ready)}${typeof entry.read === "number" ? ` · ${ct("startsRead")} ${secondsText(entry.read)}` : ""} · v${esc(String(entry.v || "?"))}</li>`).join("")}</ul>
+      <ul>${list.map((entry) => {
+    const part = (key, ms) => (typeof ms === "number" ? ` · ${ct(key)} ${secondsText(ms)}` : "");
+    return `<li>${esc(when(entry.at))} · ${ct("startsReady")} ${secondsText(entry.ready)}${part("startsDoc", entry.doc)}${part("startsFiles", entry.files)}${part("startsRead", entry.read)} · v${esc(String(entry.v || "?"))}</li>`;
+  }).join("")}</ul>
     </details>`;
 }
 

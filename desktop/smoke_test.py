@@ -89,6 +89,10 @@ def main():
         if result.get("line_left_behind") or result.get("loading_line") not in ("shown, then removed", "not needed"):
             problems.append("the shell's loading line: %r, still in the window: %r"
                             % (result.get("loading_line"), result.get("line_left_behind")))
+        if result.get("loading_line") == "shown, then removed" and result.get("line_removed_by") not in (
+                "the page drew its first words", "the page was read", "the page finished loading"):
+            problems.append("the shell's loading line was not taken away by the page (line_removed_by is %r)"
+                            % result.get("line_removed_by"))
         colour = str(result.get("page_colour") or "")
         if len(colour) != 7 or not colour.startswith("#"):
             problems.append("the page's colour was not kept for the next start (page_colour is %r)" % result.get("page_colour"))

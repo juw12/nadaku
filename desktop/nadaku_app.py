@@ -18,9 +18,11 @@ minutes left the window blank for 3 to 6 minutes, because the page's first read 
 while the PC was still busy with the browser data of the run that had just ended. After KEEP_SECONDS without
 being opened again, Nadaku exits for real. NADAKU_KEEP_SECONDS overrides the time; 0 turns it off.
 
-On Windows the window shows its own line "Loading Nadaku..." from the moment it opens until the page starts to
-arrive. Measured on the same PC: the window was on screen after 2 s but stayed empty until 10 s, the time the
-browser part (WebView2) needs to start. The line and the window take the colour the page had last time
+On Windows the window shows its own line "Loading Nadaku..." from the moment it opens until the page has drawn
+its first words (the shell asks the page a few times a second; the page being read or fully loaded also ends
+it). Measured on the same PC: the window was on screen after 2 to 5 s, the browser part (WebView2) needed until
+10 s to start, and on one start the page's files then took until 40 s to arrive, with nothing drawn before
+that. The line and the window take the colour the page had last time
 (page-colour.json), so a dark page no longer starts as a white window. Showing a hidden window again also asks
 the page to look for a new version (at most every ten minutes, the page's own rule).
 
@@ -52,7 +54,13 @@ SIZE_FILE = "window-size.json"
 OPENED_FILE = "opened.json"
 COLOUR_FILE = "page-colour.json"
 LOADING_TEXT = {"en": "Loading Nadaku\u2026", "id": "Memuat Nadaku\u2026"}
-LOADING_LINE_SECONDS = 30  # the shell's own loading line never stays longer than this
+LOADING_LINE_SECONDS = 600  # the shell's own loading line never stays longer than this
+LOADING_LINE_LOOK_MS = 300  # how often the shell asks the page whether it has drawn something
+# 1 once the page (not the empty start page) has drawn its first words or picture.
+PAINTED_SCRIPT = (
+    "(location.protocol !== 'about:'"
+    " && performance.getEntriesByName('first-contentful-paint').length > 0) ? 1 : 0"
+)
 PAGE_COLOUR_SCRIPT = (
     "(function () { var parts = [document.body, document.documentElement];"
     " for (var i = 0; i < parts.length; i++) { var colour = getComputedStyle(parts[i]).backgroundColor;"
@@ -480,14 +488,19 @@ def run_window(url, folder, report_path):
         else:
             action()
 
-    def remove_loading_line(*_):
+    def remove_loading_line(why):
         """Take the shell's loading line away; the page draws its own words from here on."""
         def remove():
             label, state["line"] = state["line"], None
+            timer, state["line_timer"] = state.get("line_timer"), None
+            if timer is not None:
+                timer.Stop()
+                timer.Dispose()
             if label is not None:
                 window.native.Controls.Remove(label)
                 label.Dispose()
                 state["line_state"] = "shown, then removed"
+                state["line_removed_by"] = why
 
         if state["line"] is None:
             return
@@ -499,7 +512,7 @@ def run_window(url, folder, report_path):
     def show_loading_line():
         """Windows: words in the window while the browser part starts (measured: about 8 s of empty window)."""
         from System.Drawing import ColorTranslator, ContentAlignment, Font
-        from System.Windows.Forms import DockStyle, Label
+        from System.Windows.Forms import DockStyle, Label, Timer
 
         def add():
             form = window.native
@@ -520,23 +533,50 @@ def run_window(url, folder, report_path):
             state["line"] = label
             state["line_state"] = "shown"
 
-            # The line goes the moment the page's own content starts to arrive.
-            def core_ready(*_):
-                try:
-                    browser.CoreWebView2.ContentLoading += remove_loading_line
-                except Exception as error:
-                    log("no content signal from the browser part: %s" % error)
-                    remove_loading_line()
+            # The line stays until the page has drawn something of its own; the shell asks the page a few times a
+            # second. Measured 2026-12-09 in the installed app: the page's files started to arrive after 10 s, but
+            # nothing was drawn until 40 s. A line taken away at "starts to arrive" left 30 s of empty window.
+            asked = {"task": None, "parsed_hook": False}
 
-            state["line_handlers"] = (core_ready, remove_loading_line)  # kept alive for the browser part
-            if browser.CoreWebView2 is not None:
-                core_ready()
-            else:
-                browser.CoreWebView2InitializationCompleted += core_ready
+            def page_parsed(*_):
+                try:
+                    if str(browser.Source).startswith("about:"):
+                        return
+                except Exception:
+                    pass
+                remove_loading_line("the page was read")
+
+            def look(*_):
+                if state["line"] is None:
+                    return
+                try:
+                    core = browser.CoreWebView2
+                    if core is None:
+                        return
+                    if not asked["parsed_hook"]:
+                        asked["parsed_hook"] = True
+                        core.DOMContentLoaded += page_parsed
+                    task = asked["task"]
+                    if task is None:
+                        asked["task"] = core.ExecuteScriptAsync(PAINTED_SCRIPT)
+                    elif task.IsCompleted:
+                        asked["task"] = None
+                        if not task.IsFaulted and not task.IsCanceled and str(task.Result).strip() == "1":
+                            remove_loading_line("the page drew its first words")
+                except Exception as error:  # the page being read or fully loaded still takes the line away
+                    log("the page could not be asked whether it has drawn: %s" % error)
+                    timer.Stop()
+
+            timer = Timer()
+            timer.Interval = LOADING_LINE_LOOK_MS
+            timer.Tick += look
+            state["line_timer"] = timer
+            state["line_handlers"] = (look, page_parsed)  # kept alive for the browser part
+            timer.Start()
 
         def give_up_later():
             time.sleep(LOADING_LINE_SECONDS)
-            remove_loading_line()
+            remove_loading_line("the time limit")
 
         try:
             on_window_thread(add)
@@ -648,13 +688,14 @@ def run_window(url, folder, report_path):
         if sys.platform == "win32":
             page["loading_line"] = state["line_state"]
             page["line_left_behind"] = state["line"] is not None
+            page["line_removed_by"] = state.get("line_removed_by")
             remember_page_colour()
             page["page_colour"] = saved_page_colour(base)
         write_report(report_path, method="window", toolkit=renderer, runtime=runtime, **page)
         quit_now()
 
     def on_loaded():
-        remove_loading_line()
+        remove_loading_line("the page finished loading")
         if not state["coloured"]:
             state["coloured"] = True
             threading.Thread(target=remember_page_colour, name="nadaku-colour", daemon=True).start()

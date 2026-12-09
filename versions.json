@@ -2,6 +2,18 @@
   "note": "Built from the commit subjects and pull request titles of juw12/nadaku. It starts at v4, the first commit in the repository.",
   "releases": [
     {
+      "version": "24",
+      "date": "2026-12-09",
+      "title": "Words in the Windows window from the first second",
+      "changes": [
+        "Windows app 1.0.3: the window says \"Loading Nadaku...\" from the moment it opens. Measured before: the window was on screen after 2 seconds but stayed empty until 10 seconds, the time the browser part needs to start on a busy PC.",
+        "The window opens in the colour the page had last time, so a dark page no longer starts as a white window.",
+        "A page that stays open now asks for a new version each time it is shown again, at most every ten minutes. Before, the Windows app (which keeps its page for 15 minutes after closing) and an installed app left in the background on a phone only looked on a full restart.",
+        "Every start is kept on the device, the last ten: how long until the first page showed and how long reading the saved data took. The list is under the version history. A slow start can now be looked up afterwards instead of guessed.",
+        "210 checks, cache v28. PR #15."
+      ]
+    },
+    {
       "version": "23",
       "date": "2026-12-09",
       "title": "One count of lessons done on Home",

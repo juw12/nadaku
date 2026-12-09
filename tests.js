@@ -2534,6 +2534,52 @@
     check("start: the loading words do not wait for the saved data: the boot script reads none of it, the second line fades in by itself after 8 seconds and says what the wait is, and the first read of the saved data is timed",
       bootScript.length > 200 && !bootScript.includes("localStorage") && fadesInAlone && shell.includes('id="boot-slow-why"') && readTimed,
       `no saved data in boot ${!bootScript.includes("localStorage")} fades in ${fadesInAlone} why ${shell.includes('id="boot-slow-why"')} timed ${readTimed}`);
+
+    // v24: every start is kept (the last ten), so a slow one can be looked up afterwards on the Version history page
+    const keptStarts = localStorage.getItem(STARTS_KEY);
+    localStorage.removeItem(STARTS_KEY);
+    const noStartsYet = startTimesHtml() === "";
+    for (let n = 1; n <= 12; n += 1) {
+      recordStart(Date.UTC(2026, 11, 9, 7, n), n === 11 ? 201400 : 900 + n);
+    }
+    const starts = startTimes();
+    const lastStart = starts[starts.length - 1];
+    const releaseCount = (await (await fetch("versions.json")).json()).releases.length;
+    location.hash = "versions";
+    await renderVersions();
+    const startBox = view.querySelector("details.start-times");
+    const startRows = startBox ? [...startBox.querySelectorAll("li")] : [];
+    const slowestShown = startBox ? startBox.querySelector("summary").textContent : "";
+    const notInAccount = !Object.prototype.hasOwnProperty.call(state, "starts") && STARTS_KEY !== STORE_KEY;
+    check("start: the last ten starts are kept on the device (time until the first page, time to read the saved data, version) and listed newest first under the version history, with the slowest in the heading; nothing is shown before the first one",
+      noStartsYet && starts.length === 10 && starts[0].ready === 903 && lastStart.ready === 912 && lastStart.v === APP_VERSION
+        && typeof lastStart.read === "number" && startRows.length === 10 && !startBox.open && /201[.,]4 s/.test(slowestShown)
+        && /0[.,]9 s/.test(startRows[0].textContent) && startRows[0].textContent.includes(`v${APP_VERSION}`) && notInAccount
+        && view.querySelectorAll("details.version-item").length === releaseCount,
+      `none first ${noStartsYet} kept ${starts.length} first ${starts[0] && starts[0].ready} last ${lastStart && lastStart.ready} rows ${startRows.length} heading "${slowestShown.trim().replace(/\s+/g, " ")}"`);
+    if (keptStarts === null) {
+      localStorage.removeItem(STARTS_KEY);
+    } else {
+      localStorage.setItem(STARTS_KEY, keptStarts);
+    }
+    location.hash = keepHash;
+
+    // v24: a page that stays open (the hidden Windows app, an installed app on a phone) asks for a new version when shown again
+    const asked = { update: 0 };
+    const fakeRegistration = () => ({ update: () => { asked.update += 1; } });
+    const checkStart = Date.now() + 60 * 60 * 1000;
+    const firstAsk = checkForUpdate(checkStart, fakeRegistration);
+    const tooSoon = checkForUpdate(checkStart + 9 * 60 * 1000, fakeRegistration);
+    const later = checkForUpdate(checkStart + 10 * 60 * 1000, fakeRegistration);
+    const noWorker = checkForUpdate(checkStart + 30 * 60 * 1000, () => undefined);
+    const throwing = checkForUpdate(checkStart + 50 * 60 * 1000, () => { throw new Error("no service worker"); });
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    lastUpdateCheck = Date.now();
+    const appSource = await (await fetch("app.js")).text();
+    check("update: shown again, the open page asks for a new version, at most every ten minutes, and a browser without a worker is no error",
+      firstAsk && !tooSoon && later && asked.update === 2 && noWorker && throwing
+        && /addEventListener\("visibilitychange"[\s\S]{0,160}checkForUpdate\(\)/.test(appSource),
+      `first ${firstAsk} too soon ${tooSoon} later ${later} asked ${asked.update} no worker ${noWorker} throwing ${throwing}`);
   }
 
   {

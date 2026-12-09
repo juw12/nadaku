@@ -2603,14 +2603,20 @@
     // v26: and when app.js began to run, so the time after the files is split in two
     const filesKept = typeof lastStart.doc === "number" && typeof lastStart.files === "number" && lastStart.files >= lastStart.doc
       && typeof lastStart.run === "number" && lastStart.run >= lastStart.doc && lastStart.run === Math.round(APP_JS_BEGAN) && "paint" in lastStart;
+    // v28: the read that is kept includes the page's first read (account.js), and says when it was asked for
+    const firstReadKept = typeof FIRST_READ_MS === "number" && FIRST_READ_MS >= 0 && lastStart.read >= Math.round(FIRST_READ_MS)
+      && lastStart.readAt === Math.round(FIRST_READ_BEGAN) && lastStart.readAt <= lastStart.run
+      && startRows.length > 0 && startRows[0].textContent.includes(ct("startsReadAt"));
+    const accountSource = await (await fetch("account.js")).text();
+    const firstReadTimed = /const FIRST_READ_BEGAN = performance\.now\(\);\s*let account = accountLoad\(\);\s*const FIRST_READ_MS = performance\.now\(\) - FIRST_READ_BEGAN;/.test(accountSource);
     const filesShown = startRows.length > 0 && startRows[0].textContent.includes(ct("startsDoc")) && startRows[0].textContent.includes(ct("startsFiles"))
       && startRows[0].textContent.includes(ct("startsRun"));
-    check("start: the last ten starts are kept on the device (time until the first page, when the first and the last file had arrived, when the app began to run, time to read the saved data, version) and listed newest first under the version history, with the slowest in the heading; nothing is shown before the first one",
+    check("start: the last ten starts are kept on the device (time until the first page, when the first and the last file had arrived, when the word lists were done, both reads of the saved data with the first one timed where it happens, when the app began to run, version) and listed newest first under the version history, with the slowest in the heading; nothing is shown before the first one",
       noStartsYet && starts.length === 10 && starts[0].ready === 903 && lastStart.ready === 912 && lastStart.v === APP_VERSION
-        && typeof lastStart.read === "number" && filesKept && filesShown && startRows.length === 10 && !startBox.open && /201[.,]4 s/.test(slowestShown)
+        && typeof lastStart.read === "number" && filesKept && filesShown && firstReadKept && firstReadTimed && startRows.length === 10 && !startBox.open && /201[.,]4 s/.test(slowestShown)
         && /0[.,]9 s/.test(startRows[0].textContent) && startRows[0].textContent.includes(`v${APP_VERSION}`) && notInAccount
         && view.querySelectorAll("details.version-item").length === releaseCount,
-      `none first ${noStartsYet} kept ${starts.length} first ${starts[0] && starts[0].ready} last ${lastStart && lastStart.ready} files kept ${filesKept} shown ${filesShown} rows ${startRows.length} heading "${slowestShown.trim().replace(/\s+/g, " ")}"`);
+      `none first ${noStartsYet} kept ${starts.length} first ${starts[0] && starts[0].ready} last ${lastStart && lastStart.ready} files kept ${filesKept} shown ${filesShown} first read kept ${firstReadKept} timed ${firstReadTimed} rows ${startRows.length} heading "${slowestShown.trim().replace(/\s+/g, " ")}"`);
     if (keptStarts === null) {
       localStorage.removeItem(STARTS_KEY);
     } else {
@@ -2634,6 +2640,26 @@
       firstAsk && !tooSoon && later && asked.update === 2 && noWorker && throwing
         && /addEventListener\("visibilitychange"[\s\S]{0,160}checkForUpdate\(\)/.test(appSource),
       `first ${firstAsk} too soon ${tooSoon} later ${later} asked ${asked.update} no worker ${noWorker} throwing ${throwing}`);
+
+    // v28: new offline files do not reload a page that already runs the newest version
+    let applied = 0;
+    const countApply = () => {
+      applied += 1;
+    };
+    updateWaiting = false;
+    const sameVersion = await updateArrived(async () => APP_VERSION, countApply);
+    const waitingAfterSame = updateWaiting;
+    const newerVersion = await updateArrived(async () => String(Number(APP_VERSION) + 1), countApply);
+    const waitingAfterNewer = updateWaiting;
+    updateWaiting = false;
+    const unknownVersion = await updateArrived(async () => null, countApply);
+    updateWaiting = false;
+    const listed = await newestVersion();
+    const unreadable = await newestVersion(async () => { throw new Error("offline"); });
+    check("update: new offline files reload the page only when the page is not the newest version already; when the newest version cannot be read, it reloads as before",
+      sameVersion === false && waitingAfterSame === false && newerVersion === true && waitingAfterNewer === true && unknownVersion === true
+        && applied === 2 && listed === APP_VERSION && unreadable === null && /if \(hadWorker\) \{\s*updateArrived\(\);/.test(appSource),
+      `same ${sameVersion}/${waitingAfterSame} newer ${newerVersion}/${waitingAfterNewer} unknown ${unknownVersion} applied ${applied} listed ${listed} unreadable ${unreadable}`);
   }
 
   {

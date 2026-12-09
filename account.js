@@ -100,7 +100,12 @@ function at(key) {
 }
 
 // ---------- the signed-in record (kept apart from the progress, so exports never carry a session) ----------
+// This is the page's first read of saved data (app.js reads second). It is timed: a kept start says when it was
+// asked for and how long the answer took. Measured in the Windows app on 2026-12-09: two slow starts recorded a
+// read of 0 seconds, because only the second read was timed.
+const FIRST_READ_BEGAN = performance.now();
 let account = accountLoad();
+const FIRST_READ_MS = performance.now() - FIRST_READ_BEGAN;
 let accountView = { mode: "signin", busy: false, error: "", recoveryCode: "", panel: "" };
 let accountSyncing = false;
 let accountSyncAgain = false;

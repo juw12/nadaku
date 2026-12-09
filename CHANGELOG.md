@@ -4,6 +4,15 @@ Generated from `versions.json` by `scripts/make_changelog.py`. Do not edit by ha
 
 Built from the commit subjects and pull request titles of juw12/nadaku. It starts at v4, the first commit in the repository.
 
+## v28 - 2026-12-09: The first read of the saved data is timed where it happens
+
+- A correction to v25 and v26. They said a slow start had read the saved data in 0 seconds, so the saved data was not the wait. That figure was the second read. The first read is one script earlier, in the account file, and it was not timed. The saved data is therefore not ruled out.
+- Seen in the installed Windows app with v26: a start of 687.9 seconds. The app's own script began 187 seconds after the last file had arrived and was done 15 milliseconds later. So the app's own script is not the wait; it is in what runs before it: the word lists, or that first read.
+- Each kept start now says when the word lists were done and how long both reads of the saved data took, the first one included.
+- Also seen: the page had loaded v26 from the network, and five minutes later, when the offline files became v26 too, it loaded a second time for nothing. A page that already runs the newest version now stays as it is.
+- Also seen: while the window was minimized, the page's files did not finish arriving; they were in 3 seconds after the window was shown again.
+- 213 checks, cache v32. PR #19.
+
 ## v27 - 2026-12-09: Sign in on your phone with a code, no password
 
 - A device that is signed in now has "Sign in on another device" in Profile, Account. It shows a 6-digit code. On the other device: Profile, "Sign in with a code", the username and the code. It is then signed in with the same progress, and no password is asked.

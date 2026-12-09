@@ -2,6 +2,16 @@
   "note": "Built from the commit subjects and pull request titles of juw12/nadaku. It starts at v4, the first commit in the repository.",
   "releases": [
     {
+      "version": "23",
+      "date": "2026-12-09",
+      "title": "One count of lessons done on Home",
+      "changes": [
+        "Seen in the installed Windows app: Home showed two different totals at once. The Continue card said \"3 of 10 lessons done\" while the first plan step said \"Lessons done: 2 of 8\", because the plan counted only the eight exam-part lessons.",
+        "The plan step now counts like the Continue card and the course list: every course lesson. Both places show the same numbers.",
+        "208 checks, cache v27. PR #14."
+      ]
+    },
+    {
       "version": "22",
       "date": "2026-12-09",
       "title": "Open Nadaku again at once on Windows",

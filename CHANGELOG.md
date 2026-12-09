@@ -4,6 +4,12 @@ Generated from `versions.json` by `scripts/make_changelog.py`. Do not edit by ha
 
 Built from the commit subjects and pull request titles of juw12/nadaku. It starts at v4, the first commit in the repository.
 
+## v23 - 2026-12-09: One count of lessons done on Home
+
+- Seen in the installed Windows app: Home showed two different totals at once. The Continue card said "3 of 10 lessons done" while the first plan step said "Lessons done: 2 of 8", because the plan counted only the eight exam-part lessons.
+- The plan step now counts like the Continue card and the course list: every course lesson. Both places show the same numbers.
+- 208 checks, cache v27. PR #14.
+
 ## v22 - 2026-12-09: Open Nadaku again at once on Windows
 
 - Found by measuring the Windows app: opened again within a few minutes of being closed, the window stayed blank for 3 to 6 minutes. Every file had arrived in 3 to 8 seconds; the page was waiting for the first read of its saved data, which got no answer while the PC was still busy with the data of the run that had just ended. Seen in 3 of 4 measured quick reopenings on one busy office PC.

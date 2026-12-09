@@ -7,7 +7,8 @@
 
 The app runs with NADAKU_WINDOW_TEST set, so it writes a report once the page has loaded and closes
 itself. Passes when the page is Nadaku, the app started (what the app draws into #view when it starts), the page can
-store data and, on Windows, closing the window and opening it again shows the same page (it was hidden, not ended).
+store data and, on Windows, closing the window and opening it again shows the same page (it was hidden, not ended),
+the shell's own loading line is gone once the page is there, and the page's colour was kept for the next start.
 """
 
 import argparse
@@ -84,6 +85,13 @@ def main():
         problems.append("the page cannot store data")
     if sys.platform == "win32" and not result.get("keeps_open"):
         problems.append("closing the window did not keep the page ready (keeps_open is %r)" % result.get("keeps_open"))
+    if sys.platform == "win32":
+        if result.get("line_left_behind") or result.get("loading_line") not in ("shown, then removed", "not needed"):
+            problems.append("the shell's loading line: %r, still in the window: %r"
+                            % (result.get("loading_line"), result.get("line_left_behind")))
+        colour = str(result.get("page_colour") or "")
+        if len(colour) != 7 or not colour.startswith("#"):
+            problems.append("the page's colour was not kept for the next start (page_colour is %r)" % result.get("page_colour"))
     if result.get("version") != version:
         problems.append("the app says version %r, desktop/shell.json says %r" % (result.get("version"), version))
     if problems:

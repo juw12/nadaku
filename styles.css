@@ -1256,8 +1256,12 @@ body.hskk-on .nada-fab { display: none; }
 .home-main .continue-card { margin-bottom: 12px; }
 .offline-note a { color: var(--red-dark); text-underline-offset: 3px; }
 .offline-note svg { flex: none; }
-.version-item { padding: 0; margin-bottom: 10px; }
-.version-item summary { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; min-height: 48px; padding: 12px 14px; cursor: pointer; }
+.version-item, .version-fold { padding: 0; margin-bottom: 10px; }
+.version-item summary, .version-fold summary { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; min-height: 48px; padding: 12px 14px; cursor: pointer; }
+.version-fold { margin-top: 18px; }
+.version-fold .sub { margin: 0; padding: 0 14px 8px; }
+.version-fold ul { margin: 0; padding: 0 14px 14px 34px; }
+.version-fold li { margin: 4px 0; font-variant-numeric: tabular-nums; }
 .version-item .vi-title { flex: 1 1 220px; }
 .version-item ul { margin: 0; padding: 0 14px 14px 34px; }
 .version-item li { margin: 4px 0; }

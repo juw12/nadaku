@@ -18,6 +18,12 @@ minutes left the window blank for 3 to 6 minutes, because the page's first read 
 while the PC was still busy with the browser data of the run that had just ended. After KEEP_SECONDS without
 being opened again, Nadaku exits for real. NADAKU_KEEP_SECONDS overrides the time; 0 turns it off.
 
+On Windows the window shows its own line "Loading Nadaku..." from the moment it opens until the page starts to
+arrive. Measured on the same PC: the window was on screen after 2 s but stayed empty until 10 s, the time the
+browser part (WebView2) needs to start. The line and the window take the colour the page had last time
+(page-colour.json), so a dark page no longer starts as a white window. Showing a hidden window again also asks
+the page to look for a new version (at most every ten minutes, the page's own rule).
+
 Automated checks: NADAKU_WINDOW_TEST=<report.json> makes the window write a report once the page has
 loaded and then close itself; NADAKU_DESKTOP_URL overrides the address.
 """
@@ -44,6 +50,14 @@ DARK_BACKGROUND = "#fff8f3"
 CONTROL_FILE = "window.json"
 SIZE_FILE = "window-size.json"
 OPENED_FILE = "opened.json"
+COLOUR_FILE = "page-colour.json"
+LOADING_TEXT = {"en": "Loading Nadaku\u2026", "id": "Memuat Nadaku\u2026"}
+LOADING_LINE_SECONDS = 30  # the shell's own loading line never stays longer than this
+PAGE_COLOUR_SCRIPT = (
+    "(function () { var parts = [document.body, document.documentElement];"
+    " for (var i = 0; i < parts.length; i++) { var colour = getComputedStyle(parts[i]).backgroundColor;"
+    " if (/^rgb\\(/.test(colour)) { return colour; } } return ''; })()"
+)
 TEST_TIMEOUT = 60
 KEEP_SECONDS = 15 * 60  # how long a closed window stays ready before Nadaku really exits (Windows)
 PAGE_SCRIPT = (
@@ -194,6 +208,57 @@ def keep_seconds():
         return max(0, int(os.environ["NADAKU_KEEP_SECONDS"]))
     except (KeyError, ValueError):
         return KEEP_SECONDS
+
+
+def loading_text():
+    """The shell's loading line in the words the page itself would use: English on an English Windows, else Indonesian."""
+    try:
+        import ctypes
+
+        primary_language = ctypes.windll.kernel32.GetUserDefaultUILanguage() & 0x3FF
+        return LOADING_TEXT["en" if primary_language == 0x09 else "id"]
+    except Exception:
+        return LOADING_TEXT["en"]
+
+
+def parse_page_colour(value):
+    """'rgb(27, 26, 23)' -> '#1b1a17'. None for anything else (also for a see-through colour)."""
+    text = str(value or "").strip().lower()
+    if not text.startswith("rgb(") or not text.endswith(")"):
+        return None
+    try:
+        red, green, blue = (int(part) for part in text[4:-1].split(","))
+    except ValueError:
+        return None
+    if not all(0 <= part <= 255 for part in (red, green, blue)):
+        return None
+    return "#%02x%02x%02x" % (red, green, blue)
+
+
+def saved_page_colour(folder):
+    """The background colour the page had last time, as '#rrggbb', or None."""
+    try:
+        with open(os.path.join(folder, COLOUR_FILE), encoding="utf-8") as handle:
+            colour = str(json.load(handle)["background"])
+    except (OSError, ValueError, KeyError, TypeError):
+        return None
+    if len(colour) == 7 and colour.startswith("#") and all(c in "0123456789abcdef" for c in colour[1:]):
+        return colour
+    return None
+
+
+def save_page_colour(folder, colour):
+    try:
+        os.makedirs(folder, exist_ok=True)
+        with open(os.path.join(folder, COLOUR_FILE), "w", encoding="utf-8") as handle:
+            json.dump({"background": colour}, handle)
+    except OSError:
+        pass
+
+
+def is_dark(colour):
+    red, green, blue = (int(colour[index:index + 2], 16) for index in (1, 3, 5))
+    return (red * 299 + green * 587 + blue * 114) / 1000 < 128
 
 
 def offline_page():
@@ -387,21 +452,113 @@ def run_window(url, folder, report_path):
 
     start_url = url if (report_path or opened_before(folder) or online(url)) else (offline_page() or url)
     width, height = fit_size(saved_size(folder), screen_work_area())
+    # Automated checks use a throwaway folder so they never touch a person's own data or their open window.
+    base = os.path.dirname(os.path.abspath(report_path)) if report_path else folder
+    background = saved_page_colour(base) or (DARK_BACKGROUND if system_prefers_dark() else LIGHT_BACKGROUND)
     window = webview.create_window(
         TITLE,
         start_url,
         width=width,
         height=height,
         min_size=MIN_SIZE,
-        background_color=DARK_BACKGROUND if system_prefers_dark() else LIGHT_BACKGROUND,
+        background_color=background,
         text_select=True,
         zoomable=True,
         focus=not report_path,
     )
-    # Automated checks use a throwaway folder so they never touch a person's own data or their open window.
-    base = os.path.dirname(os.path.abspath(report_path)) if report_path else folder
-    state = {"tested": False, "opened": False, "quitting": False, "hidden": 0, "keeping": False}
+    state = {"tested": False, "opened": False, "quitting": False, "hidden": 0, "keeping": False,
+             "line": None, "line_state": "not shown", "coloured": False}
     keep = keep_seconds()
+
+    def on_window_thread(action):
+        """Run something that touches the window on the window's own thread (Windows)."""
+        from System import Func, Type  # pythonnet, comes with pywebview on Windows
+
+        form = window.native
+        if form.InvokeRequired:
+            form.Invoke(Func[Type](action))
+        else:
+            action()
+
+    def remove_loading_line(*_):
+        """Take the shell's loading line away; the page draws its own words from here on."""
+        def remove():
+            label, state["line"] = state["line"], None
+            if label is not None:
+                window.native.Controls.Remove(label)
+                label.Dispose()
+                state["line_state"] = "shown, then removed"
+
+        if state["line"] is None:
+            return
+        try:
+            on_window_thread(remove)
+        except Exception as error:  # the line is cosmetic; the window must go on
+            log("the loading line could not be removed: %s" % error)
+
+    def show_loading_line():
+        """Windows: words in the window while the browser part starts (measured: about 8 s of empty window)."""
+        from System.Drawing import ColorTranslator, ContentAlignment, Font
+        from System.Windows.Forms import DockStyle, Label
+
+        def add():
+            form = window.native
+            browser = getattr(getattr(form, "browser", None), "webview", None)
+            if browser is None or window.events.loaded.is_set():
+                state["line_state"] = "not needed"
+                return
+            label = Label()
+            label.AutoSize = False
+            label.Dock = DockStyle.Fill
+            label.TextAlign = ContentAlignment.MiddleCenter
+            label.Text = loading_text()
+            label.Font = Font("Segoe UI", 13.0)
+            label.BackColor = ColorTranslator.FromHtml(background)
+            label.ForeColor = ColorTranslator.FromHtml("#b9aea4" if is_dark(background) else "#7a6a5e")
+            form.Controls.Add(label)
+            label.BringToFront()
+            state["line"] = label
+            state["line_state"] = "shown"
+
+            # The line goes the moment the page's own content starts to arrive.
+            def core_ready(*_):
+                try:
+                    browser.CoreWebView2.ContentLoading += remove_loading_line
+                except Exception as error:
+                    log("no content signal from the browser part: %s" % error)
+                    remove_loading_line()
+
+            state["line_handlers"] = (core_ready, remove_loading_line)  # kept alive for the browser part
+            if browser.CoreWebView2 is not None:
+                core_ready()
+            else:
+                browser.CoreWebView2InitializationCompleted += core_ready
+
+        def give_up_later():
+            time.sleep(LOADING_LINE_SECONDS)
+            remove_loading_line()
+
+        try:
+            on_window_thread(add)
+        except Exception as error:
+            log("the loading line could not be shown: %s" % error)
+            return
+        threading.Thread(target=give_up_later, name="nadaku-line", daemon=True).start()
+
+    def remember_page_colour():
+        """Keep the page's background colour, so the next start opens in it."""
+        try:
+            colour = parse_page_colour(window.evaluate_js(PAGE_COLOUR_SCRIPT))
+        except Exception:
+            colour = None
+        if colour:
+            save_page_colour(base, colour)
+
+    def ask_for_update():
+        try:
+            window.evaluate_js("typeof checkForUpdate === 'function' && checkForUpdate()")
+        except Exception:
+            pass
 
     def quit_now():
         state["quitting"] = True
@@ -411,6 +568,7 @@ def run_window(url, folder, report_path):
         if state["hidden"]:
             state["hidden"] = 0
             window.show()
+            threading.Thread(target=ask_for_update, name="nadaku-update", daemon=True).start()
         bring_to_front(window)
 
     def quit_if_still_hidden(hidden_at):
@@ -418,6 +576,7 @@ def run_window(url, folder, report_path):
             window.evaluate_js("typeof stopAudio === 'function' && stopAudio()")  # a hidden window makes no sound
         except Exception:
             pass
+        remember_page_colour()
         time.sleep(keep)
         if state["hidden"] == hidden_at:
             quit_now()
@@ -432,6 +591,8 @@ def run_window(url, folder, report_path):
         threading.Thread(target=quit_if_still_hidden, args=(state["hidden"],), name="nadaku-keep", daemon=True).start()
 
     def on_shown():
+        if sys.platform == "win32" and state["line_state"] == "not shown":
+            show_loading_line()
         if keep and not state["keeping"]:
             from System.Windows.Forms import CloseReason  # pythonnet, loaded by pywebview on Windows
 
@@ -484,10 +645,19 @@ def run_window(url, folder, report_path):
             renderer = getattr(sys.modules.get("webview.platforms.winforms"), "renderer", gui)
         if keep:
             page["keeps_open"] = closing_keeps_the_page()
+        if sys.platform == "win32":
+            page["loading_line"] = state["line_state"]
+            page["line_left_behind"] = state["line"] is not None
+            remember_page_colour()
+            page["page_colour"] = saved_page_colour(base)
         write_report(report_path, method="window", toolkit=renderer, runtime=runtime, **page)
         quit_now()
 
     def on_loaded():
+        remove_loading_line()
+        if not state["coloured"]:
+            state["coloured"] = True
+            threading.Thread(target=remember_page_colour, name="nadaku-colour", daemon=True).start()
         if not report_path and not state["opened"]:
             try:
                 if str(window.get_current_url() or "").startswith(url):

@@ -1260,7 +1260,7 @@ function mascotSay(mood, text, size = 64) {
 
 // ---------- Continue: what is unfinished, one press away (Home and Practice) ----------
 // The version shown in Profile. The newest entry of versions.json must carry the same number (a self-test checks it).
-const APP_VERSION = "23";
+const APP_VERSION = "24";
 const CONTINUE_TEXT = {
   id: {
     title: "Lanjutkan dari terakhir", go: "Lanjutkan", course: "Kursus HSK 6",
@@ -1270,6 +1270,9 @@ const CONTINUE_TEXT = {
     versions: "Riwayat versi", versionsLead: "Apa yang berubah di tiap versi Nadaku (dalam bahasa Inggris).",
     running: "versi ini", changes: "perubahan", loading: "Memuat…",
     versionsFail: "Riwayat versi belum bisa dimuat. Coba lagi saat online.",
+    starts: "Waktu mulai di perangkat ini", startsSlowest: "paling lama",
+    startsLead: "Sepuluh kali mulai terakhir: berapa lama sampai halaman pertama tampil, dan berapa lama membaca data tersimpan. Hanya disimpan di perangkat ini.",
+    startsReady: "halaman tampil", startsRead: "data tersimpan",
   },
   en: {
     title: "Continue where you stopped", go: "Continue", course: "HSK 6 course",
@@ -1279,6 +1282,9 @@ const CONTINUE_TEXT = {
     versions: "Version history", versionsLead: "What changed in each version of Nadaku.",
     running: "this version", changes: "changes", loading: "Loading…",
     versionsFail: "The version history could not be loaded. Try again when you are online.",
+    starts: "Start-up times on this device", startsSlowest: "slowest",
+    startsLead: "The last ten starts: how long until the first page showed, and how long reading the saved data took. Kept on this device only.",
+    startsReady: "page shown", startsRead: "saved data",
   },
 };
 
@@ -1349,13 +1355,85 @@ function syncNoteRefresh() {
   }
 }
 
+// ---------- Start-up times ----------
+// The last ten starts on this device: when, how long until the first page was drawn (counted from the moment the
+// page began to load) and how long the first read of the saved data took. A slow start can then be looked up
+// afterwards on the Version history page. Kept on the device only: its own key, never sent to the account.
+const STARTS_KEY = "nadaku.starts";
+const STARTS_KEPT = 10;
+
+function startTimes() {
+  try {
+    const list = JSON.parse(localStorage.getItem(STARTS_KEY) || "[]");
+    return Array.isArray(list) ? list.filter((entry) => entry && typeof entry.at === "number" && typeof entry.ready === "number") : [];
+  } catch (err) {
+    return [];
+  }
+}
+
+function recordStart(at = Date.now(), ready = performance.now()) {
+  const measured = performance.getEntriesByName("nadaku-saved-data")[0];
+  const entry = { at, ready: Math.round(ready), read: measured ? Math.round(measured.duration) : null, v: APP_VERSION };
+  try {
+    localStorage.setItem(STARTS_KEY, JSON.stringify(startTimes().concat(entry).slice(-STARTS_KEPT)));
+  } catch (err) {
+    /* no room or no storage: the start is simply not kept */
+  }
+  return entry;
+}
+
+function secondsText(ms) {
+  return `${(ms / 1000).toLocaleString(state.lang === "en" ? "en-GB" : "id-ID", { minimumFractionDigits: 1, maximumFractionDigits: 1 })} s`;
+}
+
+function startTimesHtml() {
+  const list = startTimes().slice().reverse();
+  if (!list.length) {
+    return "";
+  }
+  const slowest = Math.max(...list.map((entry) => entry.ready));
+  const when = (at) => new Date(at).toLocaleString(state.lang === "en" ? "en-GB" : "id-ID", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+  return `<details class="card version-fold start-times">
+      <summary><b>${ct("starts")}</b> <span class="muted small">${ct("startsSlowest")} ${secondsText(slowest)}</span></summary>
+      <p class="sub">${ct("startsLead")}</p>
+      <ul>${list.map((entry) => `<li>${esc(when(entry.at))} · ${ct("startsReady")} ${secondsText(entry.ready)}${typeof entry.read === "number" ? ` · ${ct("startsRead")} ${secondsText(entry.read)}` : ""} · v${esc(String(entry.v || "?"))}</li>`).join("")}</ul>
+    </details>`;
+}
+
+// ---------- Looking for a new version ----------
+// A page load looks for a new version by itself. A page that stays open does not: the Windows app keeps its page
+// for 15 minutes after the window is closed, and a phone keeps an installed app in the background for days. So
+// each time the page is shown again it asks, at most every ten minutes. A new version then takes over the usual way.
+const UPDATE_CHECK_EVERY = 10 * 60 * 1000;
+let lastUpdateCheck = Date.now();
+
+function checkForUpdate(now = Date.now(), registrationOf = () => navigator.serviceWorker.getRegistration()) {
+  if (now - lastUpdateCheck < UPDATE_CHECK_EVERY) {
+    return false;
+  }
+  lastUpdateCheck = now;
+  try {
+    Promise.resolve(registrationOf()).then((registration) => registration && registration.update()).catch(() => {});
+  } catch (err) {
+    /* no service worker in this browser */
+  }
+  return true;
+}
+
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "visible" && "serviceWorker" in navigator) {
+    checkForUpdate();
+  }
+});
+
 // ---------- Version history: one list (versions.json), newest open, older ones folded ----------
 async function renderVersions() {
   view.innerHTML = `
     <a class="back-link" href="#me">${icon("back", 16)} ${t("me")}</a>
     <h1>${ct("versions")}</h1>
     <p class="sub">${ct("versionsLead")}</p>
-    <div id="versions-list"><p class="sub">${ct("loading")}</p></div>`;
+    <div id="versions-list"><p class="sub">${ct("loading")}</p></div>
+    <div id="starts-box"></div>`;
   let releases = [];
   try {
     const answer = await fetch("versions.json");
@@ -1370,6 +1448,10 @@ async function renderVersions() {
   if (!releases.length) {
     list.innerHTML = `<p class="sub" role="status">${ct("versionsFail")}</p>`;
     return;
+  }
+  const startsBox = document.getElementById("starts-box");
+  if (startsBox) {
+    startsBox.innerHTML = startTimesHtml();
   }
   list.innerHTML = releases.map((release, index) => `<details class="card version-item"${index === 0 ? " open" : ""}>
       <summary><b>v${esc(String(release.version))}</b> <span class="muted">${esc(release.date)}</span>
@@ -2850,6 +2932,7 @@ if (params.has("test")) {
   applyTheme();
   window.addEventListener("hashchange", route);
   route();
+  recordStart();
   accountInit();
   if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
     const hadWorker = Boolean(navigator.serviceWorker.controller);

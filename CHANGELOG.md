@@ -4,6 +4,14 @@ Generated from `versions.json` by `scripts/make_changelog.py`. Do not edit by ha
 
 Built from the commit subjects and pull request titles of juw12/nadaku. It starts at v4, the first commit in the repository.
 
+## v24 - 2026-12-09: Words in the Windows window from the first second
+
+- Windows app 1.0.3: the window says "Loading Nadaku..." from the moment it opens. Measured before: the window was on screen after 2 seconds but stayed empty until 10 seconds, the time the browser part needs to start on a busy PC.
+- The window opens in the colour the page had last time, so a dark page no longer starts as a white window.
+- A page that stays open now asks for a new version each time it is shown again, at most every ten minutes. Before, the Windows app (which keeps its page for 15 minutes after closing) and an installed app left in the background on a phone only looked on a full restart.
+- Every start is kept on the device, the last ten: how long until the first page showed and how long reading the saved data took. The list is under the version history. A slow start can now be looked up afterwards instead of guessed.
+- 210 checks, cache v28. PR #15.
+
 ## v23 - 2026-12-09: One count of lessons done on Home
 
 - Seen in the installed Windows app: Home showed two different totals at once. The Continue card said "3 of 10 lessons done" while the first plan step said "Lessons done: 2 of 8", because the plan counted only the eight exam-part lessons.

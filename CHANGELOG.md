@@ -4,6 +4,13 @@ Generated from `versions.json` by `scripts/make_changelog.py`. Do not edit by ha
 
 Built from the commit subjects and pull request titles of juw12/nadaku. It starts at v4, the first commit in the repository.
 
+## v26 - 2026-12-09: A slow start says which part was slow
+
+- Seen in the installed Windows app 1.0.4, started a minute after it had been stopped: the window itself needed 150 seconds to appear, then "Loading Nadaku..." stayed until the page was there at 316 seconds. No empty window any more, but a very slow start.
+- What that start recorded: first file in after 3.3 seconds, last file in after 5.6 seconds, saved data read in 0 seconds, page shown after 164.7 seconds. So the time did not go to the network, the offline copy or the saved data. It went after the files and before the first page.
+- Each kept start now also says when the page drew its first words and when the app's own script began to run, so the next slow start shows whether the wait is in the word lists or in the app itself.
+- 210 checks, cache v30. PR #17.
+
 ## v25 - 2026-12-09: The loading line stays until the page is there
 
 - Windows app 1.0.4: "Loading Nadaku..." now stays until the page has drawn its own first words. Measured in the installed app 1.0.3: the line showed after 5 seconds, was taken away at 10 seconds when the page's files started to arrive, and the window was then empty until 40 seconds.

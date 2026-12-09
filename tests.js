@@ -1580,7 +1580,7 @@
 
     // --- a stand-in for server/worker.js ---
     const makeServer = () => {
-      const server = { users: {}, sessions: {}, calls: [], bodies: [], offline: false, beforePut: null, issued: 0 };
+      const server = { users: {}, sessions: {}, linkCodes: {}, calls: [], bodies: [], offline: false, beforePut: null, issued: 0 };
       const reply = (status, data) => ({ status, json: async () => data });
       server.open = (username) => {
         server.issued += 1;
@@ -1625,10 +1625,21 @@
           }
           return reply(200, { username: body.username, token: server.open(body.username) });
         }
+        if (path === "/v1/link/redeem") {
+          if (!server.users[body.username] || server.linkCodes[body.username] !== body.code) {
+            return reply(401, { error: "invalid_code" });
+          }
+          delete server.linkCodes[body.username];
+          return reply(200, { username: body.username, token: server.open(body.username) });
+        }
         const token = ((options.headers || {}).Authorization || "").slice(7);
         const user = server.users[server.sessions[token]];
         if (!user) {
           return reply(401, { error: "unauthorized" });
+        }
+        if (path === "/v1/link") {
+          server.linkCodes[server.sessions[token]] = "048213";
+          return reply(200, { code: "048213", expiresIn: 600 });
         }
         if (path === "/v1/logout") {
           delete server.sessions[token];
@@ -1858,6 +1869,43 @@
     const backIn = await until(() => account && document.getElementById("ac-sync"));
     check("account: a wrong password is refused with a clear message, the right one signs in without showing a recovery code",
       wrongShown && stillOut && backIn && !document.getElementById("ac-code"), `wrong ${wrongShown} in ${backIn}`);
+
+    // v27: one more device signs in with a code from a signed-in one, so the password is not needed there
+    document.getElementById("ac-link-device").click();
+    const sawLinkCode = await until(() => document.getElementById("ac-link-code"));
+    const linkCodeText = sawLinkCode ? document.getElementById("ac-link-code").textContent : "";
+    const linkNamesAccount = card().textContent.includes("tester2");
+    card().querySelector('[data-ac-panel=""]').click();
+    await settle();
+    check("account: a signed-in device shows a six-digit code for one more device and the name to type with it",
+      linkCodeText === "048 213" && linkNamesAccount && server.calls.includes("POST /v1/link") && Boolean(document.getElementById("ac-sync")),
+      linkCodeText);
+
+    document.getElementById("ac-signout").click();
+    await until(() => account === null && document.getElementById("ac-name"));
+    card().querySelector('[data-ac-mode="link"]').click();
+    await settle();
+    const codeInput = document.getElementById("ac-link-input");
+    const codeForm = document.getElementById("ac-form").dataset.action === "link" && !document.getElementById("ac-password")
+      && Boolean(codeInput) && codeInput.autocomplete === "one-time-code" && codeInput.getAttribute("inputmode") === "numeric";
+    fill("ac-name", "tester2");
+    fill("ac-link-input", "12345");
+    const callsBeforeCode = server.calls.length;
+    submit();
+    await settle();
+    const shortCode = errorText() === ACCOUNT_STRINGS.en.errCodeFormat && server.calls.length === callsBeforeCode;
+    fill("ac-link-input", "999999");
+    submit();
+    const wrongCode = await until(() => errorText() === ACCOUNT_STRINGS.en.errCode);
+    const bodiesBeforeCode = server.bodies.length;
+    fill("ac-link-input", "048 213");
+    submit();
+    const inByCode = await until(() => account && document.getElementById("ac-sync"));
+    const codeBodies = server.bodies.slice(bodiesBeforeCode);
+    check("account: the other device signs in with the name and that code, no password asked or sent, and a short or wrong code is explained",
+      codeForm && shortCode && wrongCode && inByCode && account.username === "tester2" && !document.getElementById("ac-code")
+        && JSON.parse(codeBodies[0] || "{}").code === "048213" && codeBodies.every((sent) => !sent.includes("authKey")),
+      `form ${codeForm} short ${shortCode} wrong ${wrongCode} in ${inByCode}`);
 
     document.getElementById("ac-signout").click();
     await until(() => account === null && document.getElementById("ac-name"));

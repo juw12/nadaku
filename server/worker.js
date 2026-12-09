@@ -8,6 +8,8 @@
 // - Progress is one opaque text blob per account with a version number (optimistic concurrency):
 //   a write must name the version it was based on, otherwise it gets 409 with the newer copy to merge.
 // - Every sign-in path is rate limited per name and per network address (address stored hashed).
+// - A signed-in device can ask for a six-digit code that signs one more device in without the password.
+//   The code lives ten minutes, works once, and only its hash is stored. Guesses are limited per name.
 
 const ALLOWED_ORIGINS = new Set([
   "https://juw12.github.io",
@@ -19,6 +21,7 @@ const MINUTE = 60 * 1000;
 const HOUR = 60 * MINUTE;
 const DAY = 24 * HOUR;
 const SESSION_LIFETIME = 180 * DAY;
+const LINK_CODE_LIFETIME = 10 * MINUTE;
 const MAX_BLOB_CHARS = 1500000;
 const MAX_BODY_CHARS = MAX_BLOB_CHARS + 2000;
 const MAX_WRITES_PER_DAY = 1500;
@@ -31,6 +34,9 @@ const LIMITS = {
   signupEveryone: { limit: 300, window: DAY },
   recoverPerName: { limit: 5, window: HOUR },
   recoverPerAddress: { limit: 10, window: HOUR },
+  linkCodesPerName: { limit: 10, window: HOUR },
+  linkTriesPerName: { limit: 5, window: 15 * MINUTE },
+  linkTriesPerAddress: { limit: 20, window: 15 * MINUTE },
 };
 
 const USERNAME_PATTERN = /^[a-z0-9][a-z0-9._@+-]{2,63}$/;
@@ -70,6 +76,11 @@ const SCHEMA = `
     at INTEGER NOT NULL
   );
   CREATE INDEX IF NOT EXISTS attempts_key ON attempts (key, at);
+  CREATE TABLE IF NOT EXISTS link_codes (
+    user_id INTEGER PRIMARY KEY,
+    code_hash TEXT NOT NULL,
+    expires_at INTEGER NOT NULL
+  );
 `;
 
 // Thin wrapper over the Durable Object's SQLite: first row, all changed rows, or nothing.
@@ -194,6 +205,7 @@ function countAttempt(db, key, now) {
 function tidy(db, now) {
   db.run("DELETE FROM attempts WHERE at < ?", now - DAY);
   db.run("DELETE FROM sessions WHERE expires_at < ?", now);
+  db.run("DELETE FROM link_codes WHERE expires_at < ?", now);
 }
 
 // ---------- sessions ----------
@@ -308,8 +320,51 @@ async function recover(db, request, now) {
   const recoveryHash = await sha256Hex(normalizeRecoveryCode(recoveryCode));
   db.run("UPDATE users SET salt = ?, hash = ?, recovery_hash = ? WHERE id = ?", salt, hash, recoveryHash, user.id);
   db.run("DELETE FROM sessions WHERE user_id = ?", user.id);
+  db.run("DELETE FROM link_codes WHERE user_id = ?", user.id);
   const token = await openSession(db, user.id, body.device, now);
   return { status: 200, body: { username, token, recoveryCode } };
+}
+
+// ---------- sign in on one more device with a code from a signed-in one ----------
+async function hashLinkCode(userId, code) {
+  return sha256Hex("nadaku-link:" + userId + ":" + code);
+}
+
+// One code per account: a new one replaces the one before it.
+async function startLink(db, session, now) {
+  const nameKey = "link-code:n:" + session.username;
+  assertUnderLimit(db, nameKey, LIMITS.linkCodesPerName, now);
+  countAttempt(db, nameKey, now);
+  const code = String(crypto.getRandomValues(new Uint32Array(1))[0] % 1000000).padStart(6, "0");
+  db.run(
+    "INSERT INTO link_codes (user_id, code_hash, expires_at) VALUES (?1, ?2, ?3) " +
+      "ON CONFLICT (user_id) DO UPDATE SET code_hash = ?2, expires_at = ?3",
+    session.userId, await hashLinkCode(session.userId, code), now + LINK_CODE_LIFETIME
+  );
+  return { status: 200, body: { code, expiresIn: LINK_CODE_LIFETIME / 1000 } };
+}
+
+async function redeemLink(db, request, now) {
+  const body = await readJson(request);
+  const username = cleanUsername(body.username);
+  const code = String(body.code || "").replace(/\D/g, "");
+  const nameKey = "link:n:" + username;
+  const address = "link:a:" + (await addressKey(request));
+  assertUnderLimit(db, nameKey, LIMITS.linkTriesPerName, now);
+  assertUnderLimit(db, address, LIMITS.linkTriesPerAddress, now);
+
+  const user = db.first("SELECT id FROM users WHERE username = ?", username);
+  const saved = user ? db.first("SELECT code_hash AS codeHash FROM link_codes WHERE user_id = ? AND expires_at > ?", user.id, now) : null;
+  // An unknown name, no code, an old code and a wrong code all do the same work and get the same answer.
+  const codeHash = await hashLinkCode(user ? user.id : 0, code);
+  if (!saved || code.length !== 6 || !sameText(codeHash, saved.codeHash)) {
+    countAttempt(db, nameKey, now);
+    countAttempt(db, address, now);
+    throw new HttpError(401, "invalid_code");
+  }
+  db.run("DELETE FROM link_codes WHERE user_id = ?", user.id);
+  const token = await openSession(db, user.id, body.device, now);
+  return { status: 200, body: { username, token } };
 }
 
 // Changing the password or deleting the account asks for the current password again.
@@ -331,6 +386,7 @@ async function changePassword(db, request, session, now) {
   db.run("UPDATE users SET salt = ?, hash = ? WHERE id = ?", salt, hash, session.userId);
   // Other devices are signed out; this one stays.
   db.run("DELETE FROM sessions WHERE user_id = ? AND token_hash != ?", session.userId, session.tokenHash);
+  db.run("DELETE FROM link_codes WHERE user_id = ?", session.userId);
   return { status: 200, body: { ok: true } };
 }
 
@@ -339,6 +395,7 @@ async function deleteAccount(db, request, session, now) {
   await confirmPassword(db, session, body.authKey, now);
   db.run("DELETE FROM states WHERE user_id = ?", session.userId);
   db.run("DELETE FROM sessions WHERE user_id = ?", session.userId);
+  db.run("DELETE FROM link_codes WHERE user_id = ?", session.userId);
   db.run("DELETE FROM users WHERE id = ?", session.userId);
   return { status: 200, body: { ok: true } };
 }
@@ -411,9 +468,12 @@ async function handle(request, db) {
   if (route === "POST /v1/recover") {
     return recover(db, request, now);
   }
+  if (route === "POST /v1/link/redeem") {
+    return redeemLink(db, request, now);
+  }
 
   const signedIn = new Set([
-    "GET /v1/me", "GET /v1/state", "PUT /v1/state", "POST /v1/logout", "POST /v1/logout-all", "POST /v1/password", "DELETE /v1/account",
+    "GET /v1/me", "GET /v1/state", "PUT /v1/state", "POST /v1/logout", "POST /v1/logout-all", "POST /v1/password", "DELETE /v1/account", "POST /v1/link",
   ]);
   if (!signedIn.has(route)) {
     throw new HttpError(404, "not_found");
@@ -434,6 +494,8 @@ async function handle(request, db) {
       return { status: 200, body: { ok: true } };
     case "POST /v1/password":
       return changePassword(db, request, session, now);
+    case "POST /v1/link":
+      return startLink(db, session, now);
     default:
       return deleteAccount(db, request, session, now);
   }

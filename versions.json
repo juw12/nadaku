@@ -2,6 +2,17 @@
   "note": "Built from the commit subjects and pull request titles of juw12/nadaku. It starts at v4, the first commit in the repository.",
   "releases": [
     {
+      "version": "27",
+      "date": "2026-12-09",
+      "title": "Sign in on your phone with a code, no password",
+      "changes": [
+        "A device that is signed in now has \"Sign in on another device\" in Profile, Account. It shows a 6-digit code. On the other device: Profile, \"Sign in with a code\", the username and the code. It is then signed in with the same progress, and no password is asked.",
+        "Why: no device keeps the password and the server keeps only a scrambled copy, so a forgotten password could not be read back from the PC that was still signed in. Until now the only way onto a second device was the password or the recovery code.",
+        "The code works for 10 minutes and once. A new code replaces the one before it, a password change cancels it, and after 5 wrong tries the name waits 15 minutes.",
+        "212 checks, 26 server checks, 16 two-device checks in real browser windows. Cache v31. PR #18."
+      ]
+    },
+    {
       "version": "26",
       "date": "2026-12-09",
       "title": "A slow start says which part was slow",

@@ -95,6 +95,28 @@ check("another account (e-mail style name, same password) sees only its own empt
 const me = await call("GET", "/v1/me", { token: laptopToken });
 check("account summary: name, two devices, version 2", me.data.username === alice && me.data.devices === 2 && me.data.version === 2);
 
+// 5b. sign in on one more device with a code from a signed-in one
+const codeNoSession = await call("POST", "/v1/link");
+const firstCode = await call("POST", "/v1/link", { token: laptopToken });
+check("only a signed-in device gets a code: six digits, good for ten minutes",
+  codeNoSession.status === 401 && firstCode.status === 200 && /^\d{6}$/.test(firstCode.data.code) && firstCode.data.expiresIn === 600);
+const otherDigits = String((Number(firstCode.data.code) + 1) % 1000000).padStart(6, "0");
+const codeWrong = await call("POST", "/v1/link/redeem", { body: { username: alice, code: otherDigits } });
+const codeUnknownName = await call("POST", "/v1/link/redeem", { body: { username: `nobody-${RUN}`, code: firstCode.data.code } });
+check("a wrong code and an unknown name get the same answer",
+  codeWrong.status === 401 && codeWrong.data.error === "invalid_code" && JSON.stringify(codeWrong.data) === JSON.stringify(codeUnknownName.data));
+const secondCode = await call("POST", "/v1/link", { token: laptopToken });
+const replaced = secondCode.data.code === firstCode.data.code
+  ? { status: 401 }
+  : await call("POST", "/v1/link/redeem", { body: { username: alice, code: firstCode.data.code } });
+const tablet = await call("POST", "/v1/link/redeem", { body: { username: alice.toUpperCase(), code: secondCode.data.code.slice(0, 3) + " " + secondCode.data.code.slice(3), device: "tablet" } });
+const tabletState = await call("GET", "/v1/state", { token: tablet.data && tablet.data.token });
+const usedTwice = await call("POST", "/v1/link/redeem", { body: { username: alice, code: secondCode.data.code } });
+check("a new code replaces the old one; the right code signs the device in without a password, reads the progress, and works once",
+  replaced.status === 401 && tablet.status === 200 && tablet.data.username === alice && tabletState.data.version === 2 && usedTwice.status === 401,
+  `${replaced.status},${tablet.status},${usedTwice.status}`);
+const codeBeforeChange = await call("POST", "/v1/link", { token: laptopToken });
+
 // 6. change password
 const changeWrong = await call("POST", "/v1/password", { token: laptopToken, body: { authKey: authKey("x"), newAuthKey: authKey("c") } });
 const change = await call("POST", "/v1/password", { token: laptopToken, body: { authKey: authKey("a"), newAuthKey: authKey("c") } });
@@ -104,6 +126,8 @@ const oldPassword = await call("POST", "/v1/login", { body: { username: alice, a
 const newPassword = await call("POST", "/v1/login", { body: { username: alice, authKey: authKey("c") } });
 check("password change needs the current password, signs other devices out, and only the new password works",
   changeWrong.status === 401 && change.status === 200 && phoneAfterChange.status === 401 && laptopAfterChange.status === 200 && oldPassword.status === 401 && newPassword.status === 200);
+const codeAfterChange = await call("POST", "/v1/link/redeem", { body: { username: alice, code: codeBeforeChange.data.code } });
+check("a code made before the password change no longer works", codeBeforeChange.status === 200 && codeAfterChange.status === 401);
 
 // 7. recovery code
 const recoverWrong = await call("POST", "/v1/recover", { body: { username: alice, recoveryCode: "AAAA-AAAA-AAAA-AAAA", newAuthKey: authKey("d") } });

@@ -25,6 +25,10 @@ const ACCOUNT_STRINGS = {
     recoveryTitle: "Simpan kode pemulihan ini",
     recoveryBody: "Hanya kode ini yang bisa mengatur ulang kata sandi kalau kamu lupa. Kode tidak akan ditampilkan lagi.",
     copy: "Salin", copied: "Tersalin", saved: "Sudah saya simpan",
+    linkDevice: "Masuk di perangkat lain", useCode: "Masuk dengan kode", linkCode: "Kode 6 angka",
+    linkTitle: "Kode untuk perangkat lain",
+    linkBody: "Di perangkat lain buka Profil, pilih Masuk dengan kode, lalu ketik nama pengguna {name} dan kode ini. Berlaku 10 menit dan hanya sekali pakai. Kata sandi tidak diperlukan.",
+    linkLead: "Di perangkat yang sudah masuk, buka Profil dan pilih Masuk di perangkat lain. Ketik kode yang muncul di sana. Kata sandi tidak diperlukan.",
     signedInAs: "Masuk sebagai", syncNow: "Sinkronkan sekarang", signOut: "Keluar",
     changePassword: "Ganti kata sandi", deleteAccount: "Hapus akun", save: "Simpan",
     deleteLead: "Akun dan salinan progres di server dihapus. Progres di perangkat ini tetap ada. Ketik kata sandi untuk melanjutkan.",
@@ -37,6 +41,8 @@ const ACCOUNT_STRINGS = {
     errTaken: "Nama itu sudah dipakai. Pilih nama lain atau masuk.",
     errLogin: "Nama pengguna atau kata sandi salah.",
     errRecovery: "Nama pengguna atau kode pemulihan salah.",
+    errCode: "Nama pengguna atau kode salah, atau kodenya sudah tidak berlaku.",
+    errCodeFormat: "Kodenya 6 angka.",
     errLimited: "Terlalu banyak percobaan. Coba lagi beberapa menit lagi.",
     errOffline: "Tidak ada koneksi ke server. Coba lagi saat online.",
     errServer: "Server sedang bermasalah. Coba lagi nanti.",
@@ -59,6 +65,10 @@ const ACCOUNT_STRINGS = {
     recoveryTitle: "Keep this recovery code",
     recoveryBody: "Only this code can reset your password if you forget it. It will not be shown again.",
     copy: "Copy", copied: "Copied", saved: "I have saved it",
+    linkDevice: "Sign in on another device", useCode: "Sign in with a code", linkCode: "6-digit code",
+    linkTitle: "Code for your other device",
+    linkBody: "On the other device open Profile, choose Sign in with a code, then type the username {name} and this code. It works for 10 minutes and only once. No password is needed.",
+    linkLead: "On a device that is already signed in, open Profile and choose Sign in on another device. Type the code shown there. No password is needed.",
     signedInAs: "Signed in as", syncNow: "Sync now", signOut: "Sign out",
     changePassword: "Change password", deleteAccount: "Delete account", save: "Save",
     deleteLead: "The account and the server copy of your progress are deleted. Progress on this device stays. Type your password to continue.",
@@ -71,6 +81,8 @@ const ACCOUNT_STRINGS = {
     errTaken: "That name is taken. Pick another one or sign in.",
     errLogin: "Wrong username or password.",
     errRecovery: "Wrong username or recovery code.",
+    errCode: "Wrong username or code, or the code is no longer valid.",
+    errCodeFormat: "The code has 6 digits.",
     errLimited: "Too many tries. Try again in a few minutes.",
     errOffline: "No connection to the server. Try again when you are online.",
     errServer: "The server has a problem. Try again later.",
@@ -170,7 +182,7 @@ async function accountRequest(method, path, body, token) {
 function accountErrorText(answer) {
   const byCode = {
     offline: "errOffline", name_taken: "errTaken", invalid_login: "errLogin", invalid_recovery: "errRecovery",
-    rate_limited: "errLimited", bad_username: "errName", too_large: "errTooLarge", unauthorized: "errExpired",
+    rate_limited: "errLimited", bad_username: "errName", too_large: "errTooLarge", unauthorized: "errExpired", invalid_code: "errCode",
   };
   return at(byCode[answer.data && answer.data.error] || "errServer");
 }
@@ -541,10 +553,10 @@ function accountRefreshStatus() {
   }
 }
 
-function accountField(id, label, type, autocomplete, hint = "") {
+function accountField(id, label, type, autocomplete, hint = "", inputmode = "") {
   return `
     <label class="ac-field" for="${id}"><span>${label}</span>
-      <input id="${id}" type="${type}" autocomplete="${autocomplete}" autocapitalize="none" autocorrect="off" spellcheck="false" ${hint ? `aria-describedby="${id}-hint"` : ""}>
+      <input id="${id}" type="${type}" autocomplete="${autocomplete}" autocapitalize="none" autocorrect="off" spellcheck="false" ${inputmode ? `inputmode="${inputmode}"` : ""} ${hint ? `aria-describedby="${id}-hint"` : ""}>
     </label>
     ${hint ? `<p class="sub small-text" id="${id}-hint">${hint}</p>` : ""}`;
 }
@@ -593,6 +605,11 @@ function accountCardHtml() {
           <div class="row"><button class="btn small" type="submit" ${accountView.busy ? "disabled" : ""}>${accountSubmitLabel(at("deleteAccount"))}</button>
           <button class="btn ghost small" type="button" data-ac-panel="">${at("back")}</button></div>
         </form>`,
+      link: `
+        <p class="ac-who"><b>${at("linkTitle")}</b></p>
+        <p class="sub">${esc(at("linkBody").replace("{name}", account.username))}</p>
+        <p class="ac-code" id="ac-link-code">${esc(accountView.linkCode || "")}</p>
+        <div class="row"><button class="btn ghost small" type="button" data-ac-panel="">${at("back")}</button></div>`,
     };
     return `
       <div class="card ac-card" id="account-card">
@@ -606,18 +623,20 @@ function accountCardHtml() {
           </div>
           <p class="sub small-text">${at("signOutNote")}</p>
           <div class="row">
+            <button class="ac-link" type="button" id="ac-link-device">${at("linkDevice")}</button>
             <button class="ac-link" type="button" data-ac-panel="password">${at("changePassword")}</button>
             <button class="ac-link" type="button" data-ac-panel="delete">${at("deleteAccount")}</button>
           </div>`}
       </div>`;
   }
   const mode = accountView.mode;
-  const submit = { signin: at("signIn"), signup: at("signUp"), recover: at("resetPassword") }[mode];
+  const submit = { signin: at("signIn"), signup: at("signUp"), recover: at("resetPassword"), link: at("useCode") }[mode];
+  const withPassword = mode !== "link";
   return `
     <div class="card ac-card" id="account-card">
       <h2>${at("title")}</h2>
-      <p class="sub">${at("guestLead")}</p>
-      ${mode === "recover" ? "" : `
+      <p class="sub">${at(withPassword ? "guestLead" : "linkLead")}</p>
+      ${mode === "recover" || mode === "link" ? "" : `
         <div class="ac-tabs" role="group" aria-label="${at("title")}">
           <button type="button" class="btn small ${mode === "signin" ? "" : "ghost"}" data-ac-mode="signin" aria-pressed="${mode === "signin"}">${at("signIn")}</button>
           <button type="button" class="btn small ${mode === "signup" ? "" : "ghost"}" data-ac-mode="signup" aria-pressed="${mode === "signup"}">${at("signUp")}</button>
@@ -625,14 +644,16 @@ function accountCardHtml() {
       <form id="ac-form" class="ac-form" data-action="${mode}">
         ${accountField("ac-name", at("name"), "text", "username", mode === "signup" ? at("nameHint") : "")}
         ${mode === "recover" ? accountField("ac-recovery", at("recoveryCode"), "text", "off") : ""}
-        ${accountField("ac-password", mode === "recover" ? at("newPassword") : at("password"), "password", mode === "signin" ? "current-password" : "new-password", mode === "signup" ? at("passwordHint") : "")}
-        ${accountShowToggle()}
+        ${withPassword ? "" : accountField("ac-link-input", at("linkCode"), "text", "one-time-code", "", "numeric")}
+        ${withPassword ? accountField("ac-password", mode === "recover" ? at("newPassword") : at("password"), "password", mode === "signin" ? "current-password" : "new-password", mode === "signup" ? at("passwordHint") : "") : ""}
+        ${withPassword ? accountShowToggle() : ""}
         ${accountErrorHtml()}
         <button class="btn block" type="submit" ${accountView.busy ? "disabled" : ""}>${accountSubmitLabel(submit)}</button>
       </form>
       <div class="row">
+        ${mode === "signin" ? `<button class="ac-link" type="button" data-ac-mode="link">${at("useCode")}</button>` : ""}
         ${mode === "signin" ? `<button class="ac-link" type="button" data-ac-mode="recover">${at("forgot")}</button>` : ""}
-        ${mode === "recover" ? `<button class="ac-link" type="button" data-ac-mode="signin">${at("back")}</button>` : ""}
+        ${mode === "recover" || mode === "link" ? `<button class="ac-link" type="button" data-ac-mode="signin">${at("back")}</button>` : ""}
       </div>
       <p class="sub small-text">${at("privacy")}</p>
     </div>`;
@@ -685,12 +706,16 @@ async function accountSubmit(action, fields) {
 async function accountSubmitUnguarded(action, fields) {
   const username = (fields.name || (account && account.username) || "").trim().toLowerCase();
   const strong = action !== "signin" && action !== "delete";
-  const problem = accountCheckInputs(username, action === "password" ? fields.next : fields.password, strong);
+  const linkCode = (fields.code || "").replace(/\D/g, "");
+  let problem = accountCheckInputs(username, action === "password" ? fields.next : fields.password, strong);
+  if (action === "link") {
+    problem = ACCOUNT_NAME_PATTERN.test(username) ? (linkCode.length === 6 ? "" : at("errCodeFormat")) : at("errName");
+  }
   if (problem) {
     accountFail(problem, username);
     return;
   }
-  const entering = action === "signin" || action === "signup" || action === "recover";
+  const entering = action === "signin" || action === "signup" || action === "recover" || action === "link";
   // Progress of another account on this device is replaced, never mixed in. Ask before anything is sent.
   const replace = Boolean(entering && state.owner && state.owner !== username);
   if (replace && !confirm(at("otherOwner").replace("{owner}", state.owner).replace("{name}", username))) {
@@ -701,15 +726,16 @@ async function accountSubmitUnguarded(action, fields) {
   accountRedraw(username);
 
   if (entering) {
-    const key = await accountDeriveKey(username, fields.password);
     const body = { username, device: accountDeviceName() };
-    if (action === "recover") {
+    if (action === "link") {
+      body.code = linkCode;
+    } else if (action === "recover") {
       body.recoveryCode = fields.recovery;
-      body.newAuthKey = key;
+      body.newAuthKey = await accountDeriveKey(username, fields.password);
     } else {
-      body.authKey = key;
+      body.authKey = await accountDeriveKey(username, fields.password);
     }
-    const answer = await accountRequest("POST", { signin: "/v1/login", signup: "/v1/signup", recover: "/v1/recover" }[action], body);
+    const answer = await accountRequest("POST", { signin: "/v1/login", signup: "/v1/signup", recover: "/v1/recover", link: "/v1/link/redeem" }[action], body);
     if (answer.status !== 200 && answer.status !== 201) {
       accountFail(accountErrorText(answer), username);
       return;
@@ -762,6 +788,17 @@ async function accountSignOut() {
   accountRedraw();
 }
 
+// Asks the server for a code that signs one more device in, and shows it.
+async function accountShowLinkCode() {
+  const answer = await accountRequest("POST", "/v1/link", {}, account.token);
+  if (answer.status !== 200 || !/^\d{6}$/.test(answer.data.code || "")) {
+    toast(accountErrorText(answer));
+    return;
+  }
+  accountView = { ...accountView, panel: "link", linkCode: answer.data.code.slice(0, 3) + " " + answer.data.code.slice(3), error: "" };
+  accountRedraw();
+}
+
 function accountBindCard() {
   const card = document.getElementById("account-card");
   if (!card) {
@@ -801,6 +838,7 @@ function accountBindCard() {
         password: value("ac-password") || value("ac-current"),
         next: value("ac-new"),
         recovery: value("ac-recovery"),
+        code: value("ac-link-input"),
       });
     };
   }
@@ -831,5 +869,9 @@ function accountBindCard() {
       route();
     };
     document.getElementById("ac-signout").onclick = accountSignOut;
+  }
+  const linkDevice = document.getElementById("ac-link-device");
+  if (linkDevice) {
+    linkDevice.onclick = accountShowLinkCode;
   }
 }

@@ -12,6 +12,12 @@ Nadaku opens in the default browser instead.
 
 Opening Nadaku while its window is open brings that window to the front; `Nadaku --stop` closes it.
 
+On Windows, closing the window only hides it for KEEP_SECONDS: Nadaku stays ready, so opening it again shows the
+same page at once. Measured on a busy office PC on 2026-12-09: a real exit followed by a new start within a few
+minutes left the window blank for 3 to 6 minutes, because the page's first read of its saved data got no answer
+while the PC was still busy with the browser data of the run that had just ended. After KEEP_SECONDS without
+being opened again, Nadaku exits for real. NADAKU_KEEP_SECONDS overrides the time; 0 turns it off.
+
 Automated checks: NADAKU_WINDOW_TEST=<report.json> makes the window write a report once the page has
 loaded and then close itself; NADAKU_DESKTOP_URL overrides the address.
 """
@@ -39,6 +45,7 @@ CONTROL_FILE = "window.json"
 SIZE_FILE = "window-size.json"
 OPENED_FILE = "opened.json"
 TEST_TIMEOUT = 60
+KEEP_SECONDS = 15 * 60  # how long a closed window stays ready before Nadaku really exits (Windows)
 PAGE_SCRIPT = (
     "JSON.stringify({title: document.title, url: location.href, userAgent: navigator.userAgent,"
     " app: !!(document.getElementById('view') && document.getElementById('view').children.length),"
@@ -177,6 +184,16 @@ def remember_opened(folder):
             json.dump({"opened": int(time.time())}, handle)
     except OSError:
         pass
+
+
+def keep_seconds():
+    """Seconds a closed window stays ready. 0 = closing the window exits at once (always so outside Windows)."""
+    if sys.platform != "win32":
+        return 0
+    try:
+        return max(0, int(os.environ["NADAKU_KEEP_SECONDS"]))
+    except (KeyError, ValueError):
+        return KEEP_SECONDS
 
 
 def offline_page():
@@ -381,14 +398,72 @@ def run_window(url, folder, report_path):
         zoomable=True,
         focus=not report_path,
     )
-    control = WindowControl(folder, on_show=lambda: bring_to_front(window), on_quit=window.destroy)
-    state = {"tested": False, "opened": False}
+    # Automated checks use a throwaway folder so they never touch a person's own data or their open window.
+    base = os.path.dirname(os.path.abspath(report_path)) if report_path else folder
+    state = {"tested": False, "opened": False, "quitting": False, "hidden": 0, "keeping": False}
+    keep = keep_seconds()
+
+    def quit_now():
+        state["quitting"] = True
+        window.destroy()
+
+    def show_again():
+        if state["hidden"]:
+            state["hidden"] = 0
+            window.show()
+        bring_to_front(window)
+
+    def quit_if_still_hidden(hidden_at):
+        try:
+            window.evaluate_js("typeof stopAudio === 'function' && stopAudio()")  # a hidden window makes no sound
+        except Exception:
+            pass
+        time.sleep(keep)
+        if state["hidden"] == hidden_at:
+            quit_now()
+
+    def on_form_closing(sender, args):
+        """Windows: the person closing the window hides it; Nadaku itself, sign-out and shutdown really close it."""
+        if state["quitting"] or not keep or args.CloseReason != state["by_person"]:
+            return
+        args.Cancel = True
+        sender.Hide()
+        state["hidden"] = time.time()
+        threading.Thread(target=quit_if_still_hidden, args=(state["hidden"],), name="nadaku-keep", daemon=True).start()
+
+    def on_shown():
+        if keep and not state["keeping"]:
+            from System.Windows.Forms import CloseReason  # pythonnet, loaded by pywebview on Windows
+
+            state["by_person"] = CloseReason.UserClosing
+            state["keeping"] = True
+            window.native.FormClosing += on_form_closing
+
+    control = WindowControl(base, on_show=show_again, on_quit=quit_now)
 
     def remember_size():
         try:
             save_size(folder, window.width, window.height)
         except Exception:
             pass
+
+    def closing_keeps_the_page():
+        """Close the window the way a person does, open it again, and say whether the same page is still there."""
+        from System import Func, Type  # pythonnet, comes with pywebview on Windows
+
+        try:
+            window.evaluate_js("window.nadakuKeepCheck = 'kept'")
+            form = window.native
+            form.Invoke(Func[Type](form.Close))
+            hidden = bool(state["hidden"]) and not form.Visible
+            show_again()
+            time.sleep(0.5)
+            shown = bool(form.Visible) and not state["hidden"]
+            same_page = window.evaluate_js("window.nadakuKeepCheck") == "kept"
+            return hidden and shown and same_page
+        except Exception as error:
+            log("the keep-open check failed: %s" % error)
+            return False
 
     def self_test():
         deadline = time.time() + TEST_TIMEOUT
@@ -407,8 +482,10 @@ def run_window(url, folder, report_path):
         renderer = gui
         if sys.platform == "win32":
             renderer = getattr(sys.modules.get("webview.platforms.winforms"), "renderer", gui)
+        if keep:
+            page["keeps_open"] = closing_keeps_the_page()
         write_report(report_path, method="window", toolkit=renderer, runtime=runtime, **page)
-        window.destroy()
+        quit_now()
 
     def on_loaded():
         if not report_path and not state["opened"]:
@@ -424,11 +501,8 @@ def run_window(url, folder, report_path):
 
     window.events.closing += remember_size
     window.events.loaded += on_loaded
-    storage = None
-    if sys.platform == "win32":
-        # Automated checks use a throwaway profile so they never touch a person's own data.
-        base = os.path.dirname(os.path.abspath(report_path)) if report_path else folder
-        storage = os.path.join(base, "WebView2")
+    window.events.shown += on_shown
+    storage = os.path.join(base, "WebView2") if sys.platform == "win32" else None
     try:
         webview.start(gui=gui, private_mode=False, storage_path=storage)
     except Exception as error:

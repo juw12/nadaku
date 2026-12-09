@@ -2513,6 +2513,16 @@
     check("start: the page shows a loading line, with a reload button after 8 seconds, until the app draws; a new offline cache is filled from the server, not from the browser's copy",
       bootInView && bootBeforeScripts && shell.includes("8000") && worker.includes('cache: "reload"') && !document.getElementById("boot"),
       `boot ${bootInView} before ${bootBeforeScripts} reload-cache ${worker.includes('cache: "reload"')} gone ${!document.getElementById("boot")}`);
+
+    // v22: the loading words must be on screen before the first read of the saved data, which a busy PC has left
+    // unanswered for minutes. So the boot script reads none of it, and the second line appears without any script.
+    const bootScript = shell.slice(shell.indexOf("<script>"), shell.indexOf("</script>"));
+    const styles = await (await fetch("styles.css")).text();
+    const fadesInAlone = /\.boot-slow \{[^}]*animation: boot-slow-in [^}]*8s/.test(styles) && styles.includes("@keyframes boot-slow-in");
+    const readTimed = performance.getEntriesByName("nadaku-saved-data").length >= 1;
+    check("start: the loading words do not wait for the saved data: the boot script reads none of it, the second line fades in by itself after 8 seconds and says what the wait is, and the first read of the saved data is timed",
+      bootScript.length > 200 && !bootScript.includes("localStorage") && fadesInAlone && shell.includes('id="boot-slow-why"') && readTimed,
+      `no saved data in boot ${!bootScript.includes("localStorage")} fades in ${fadesInAlone} why ${shell.includes('id="boot-slow-why"')} timed ${readTimed}`);
   }
 
   {

@@ -4,6 +4,14 @@ Generated from `versions.json` by `scripts/make_changelog.py`. Do not edit by ha
 
 Built from the commit subjects and pull request titles of juw12/nadaku. It starts at v4, the first commit in the repository.
 
+## v20 - 2026-12-09: Nada leads you to the next HSK 6 lesson
+
+- At HSK 6, Nada's daily plan now has a lesson step: the next unfinished exam-part lesson, named with its number and exam part (for example 'Lesson 1: Reading part 1'). It opens the lesson directly.
+- One finished drill of the lesson ticks the step for the day. The typed starting test is never put in the plan.
+- With an exam date set, the lesson comes before the practice of your weakest part. There is no lesson on a full-mock day or on the day before the exam.
+- On the Exam page the 'Lesson + examples' button of that lesson is the filled one while it is Nada's next step.
+- Asked for by all three council judges of v19. 204 checks, cache v24. PR #11.
+
 ## v19 - 2026-12-09: A lesson and solved examples for every HSK 6 part
 
 - Every part of the HSK 6 paper now has a lesson: listening parts 1 to 3, reading parts 1 to 4 and writing. A new lesson covers listening parts 2 and 3 (interviews and long passages).

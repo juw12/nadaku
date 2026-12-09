@@ -2,7 +2,7 @@
 
 **Live:** https://juw12.github.io/nadaku/ (HTTPS → mic, install and offline cache work out of the box).
 **Local:** double-click `start.bat`, or open `index.html` in Chrome/Edge.
-`?demo=1` shows sample progress · `?test=1` runs the 203 automated checks.
+`?demo=1` shows sample progress · `?test=1` runs the 204 automated checks.
 
 ## Get it on your device
 
@@ -34,6 +34,7 @@ The Windows, Mac and Android apps are the web app in its own window ([`desktop/`
 - **Start and updates (v17):** a loading line (with a Reload button after 8 seconds) replaces the empty page while the app starts; a new version reloads the page by itself, once, and only on Home or the Practice list.
 - **Exam plan (v18):** with an exam date set, Nada's daily plan is built for the exam: due cards, a redo of missed exam questions, practice of the weakest part of your last mocks, new words at the pace the date asks for (never more than 30 a day), and a full mock every 14, 7 or 3 days as the date comes closer. The rules are fixed and run on the device; no server model is involved.
 - **Lessons with solved examples (v19):** every part of the HSK 6 paper (listening 1-3, reading 1-4, writing) has a lesson with worked examples in exam format: the question first, then the key and the thinking steps behind a button. Two tap-only drills teach the 缩写 summary without typing; the typing drills are optional. The items are original, not official, and free writing is still marked by an automatic estimate only.
+- **A lesson a day in the plan (v20):** at HSK 6, Nada's daily plan now includes the next unfinished exam-part lesson (notes, a solved example, a tap drill; no typing). One finished drill ticks the step. The Exam page fills the button of that lesson. No lesson on a mock day or on the day before the exam.
 - **Official sample papers, linked:** the Ujian tab has a "Contoh soal resmi" list for the chosen level: the official HSK sample paper with answer key (Chinese Testing International), the CTI download centre (listening audio, HSK 1-6, HSK 7-9, HSKK), the LSE and Groningen Confucius Institute pages (HSK and HSKK papers with audio) and a community collection of HSK/HSKK samples. Nadaku links to these and does not copy them, because the papers are (c) Chinese Testing International. They need internet and open in a new tab.
 - **Writing:** stroke-order checking for all 1,799 characters (Watch / Trace / Recall).
 - **Speaking:** "Hold & repeat" shadowing in roleplays (offline); online speech recognition is opt-in. A full HSKK speaking mock sits in the Ujian tab.

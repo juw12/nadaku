@@ -44,6 +44,9 @@ const GUIDE_TEXT = {
     whyMistakes: "Soal yang pernah salah paling mungkin salah lagi. Dua kali benar, soal itu keluar dari buku.",
     stepWeak: "Latih bagian terlemahmu: {section}",
     whyWeak: "Rata-rata {section} kamu {score} dari 100 di simulasi terakhir, paling rendah dari semua bagian.",
+    stepLesson: "Pelajaran {n}: {part}",
+    stepLessonToday: "Pelajaran kursus HSK 6 hari ini",
+    whyLesson: "Catatan singkat, contoh soal dengan cara berpikirnya, lalu latihan pilih jawaban. Tanpa mengetik. Pelajaran selesai: {done} dari {total}.",
     stepLearnPace: "Pelajari {n} kata baru HSK {lv}",
     stepLearnMore: "Pelajari {n} kata baru HSK {lv} lagi",
     whyLearnPace: "Sisa hari ke ujian: {days}. Kata yang belum dipelajari: {left}. Itu berarti {pace} kata per hari.",
@@ -115,6 +118,9 @@ const GUIDE_TEXT = {
     whyMistakes: "A question you missed once is the one you are most likely to miss again. Two right answers clear it from the notebook.",
     stepWeak: "Practise your weakest part: {section}",
     whyWeak: "Your {section} average is {score} out of 100 in your latest mocks, the lowest of all parts.",
+    stepLesson: "Lesson {n}: {part}",
+    stepLessonToday: "Today's HSK 6 course lesson",
+    whyLesson: "Short notes, a solved example with the thinking, then a tap drill. No typing. Lessons done: {done} of {total}.",
     stepLearnPace: "Learn {n} new HSK {lv} words",
     stepLearnMore: "Learn {n} more new HSK {lv} words",
     whyLearnPace: "Days to the exam: {days}. Words still new: {left}. That needs {pace} words a day.",
@@ -151,7 +157,7 @@ const GUIDE_TEXT = {
 
 // Minimum activity (XP earned in that area today) that counts a step as done.
 const GUIDE_DONE_XP = { review: 1, learn: 5, tones: 5, write: 2, talk: 5, exam: 1 };
-const GUIDE_MINUTES = { review: 6, learn: 5, tones: 3, write: 3, talk: 3, exam: 10, mistakes: 8, weak: 10 };
+const GUIDE_MINUTES = { review: 6, learn: 5, tones: 3, write: 3, talk: 3, exam: 10, mistakes: 8, weak: 10, lesson: 10 };
 // The plan once an exam date is set in Profile.
 const GUIDE_REDO_DONE = 5; // notebook questions redone today that tick the step
 const GUIDE_DRILL_DONE = 5; // checked questions of the weakest part that tick the step
@@ -162,7 +168,7 @@ const GUIDE_EXAM_WINDOW = 60; // inside this window a mock every 7 days, before 
 const GUIDE_MOCK_MINUTES = { 1: 32, 2: 47, 3: 80, 4: 95, 5: 115, 6: 130 };
 const GUIDE_HUB_ROUTES = ["vocab", "practice", "talk", "exam", "stats", "indo"];
 
-const GUIDE_ICONS = { review: "review", learn: "plus", tones: "tone", write: "pen", talk: "chat", exam: "exam", mistakes: "review", weak: "exam" };
+const GUIDE_ICONS = { review: "review", learn: "plus", tones: "tone", write: "pen", talk: "chat", exam: "exam", mistakes: "review", weak: "exam", lesson: "book" };
 const GUIDE_AREAS = ["review", "learn", "tones", "write", "talk", "exam"];
 
 function gt(key) {
@@ -207,6 +213,34 @@ function guideNoteWords(count, now = Date.now()) {
   return today.words;
 }
 
+// Called when a course drill is finished (not a redo of missed items): one drill a day ticks the lesson step.
+function guideNoteLesson(now = Date.now()) {
+  const today = guideActivity(dateKey(now));
+  today.lesson = (today.lesson || 0) + 1;
+  return today.lesson;
+}
+
+// HSK 6 only: the next unfinished course lesson that teaches an exam part, in course order.
+// The starting test and the mock lesson are left out: the first has a typed item, the second is the mock step itself.
+function guideLessonStep(today, add) {
+  if (state.level !== 6 || typeof COURSE === "undefined" || typeof courseLessonStatus !== "function") {
+    return;
+  }
+  const doneToday = (today.lesson || 0) >= 1;
+  const lessons = COURSE.lessons.filter((lesson) => (lesson.covers || []).length);
+  const open = lessons.filter((lesson) => !courseLessonStatus(lesson).done);
+  if (!open.length && !doneToday) {
+    return;
+  }
+  const lesson = open[0] || null;
+  const name = (value) => (typeof value === "string" ? value : value[state.lang] ?? value.en);
+  const title = lesson && !doneToday
+    ? fill(gt("stepLesson"), { n: COURSE.lessons.indexOf(lesson), part: name(lesson.part) })
+    : gt("stepLessonToday");
+  add("lesson", title, fill(gt("whyLesson"), { done: lessons.length - open.length, total: lessons.length }),
+    lesson ? `#course/${lesson.id}` : "#course", { done: doneToday, lesson: lesson ? lesson.id : null });
+}
+
 function daysSinceExam(now) {
   const dates = (state.examAttempts || []).map((a) => a.date || a.at || 0).filter(Boolean);
   if (!dates.length) {
@@ -216,7 +250,7 @@ function daysSinceExam(now) {
 }
 
 // Builds today's ordered queue. Each step: {id, title, why, href, icon, minutes, done}.
-// Without an exam date: review, missed exam questions, new words, tones, writing, then talk or a weekly exam section.
+// Without an exam date: review, missed exam questions, one HSK 6 course lesson, new words, tones, writing, then talk or a weekly exam section.
 // With an exam date (Profile): the plan is built for the exam, see guideExamSteps.
 function guidePlan(now = Date.now()) {
   const today = guideActivity(dateKey(now));
@@ -258,6 +292,7 @@ function guidePlan(now = Date.now()) {
     guideExamSteps({ now, today, daysLeft, learned, levelLeft, add, addTones, steps });
     return steps;
   }
+  guideLessonStep(today, add);
   if (levelLeft > 0 || today.learn) {
     add("learn", fill(gt("stepLearn"), { lv: state.level }), gt("whyLearn"), "#learn");
   }
@@ -288,6 +323,11 @@ function guideExamSteps({ now, today, daysLeft, learned, levelLeft, add, addTone
   // No mock on the day before the exam, and none for a learner with almost no words yet.
   const mockDue = learned >= 20 && daysLeft > 1 && sinceMock >= every;
   const ready = typeof examReadiness === "function" ? examReadiness(level) : null;
+
+  // One course lesson a day (HSK 6), except on a mock day and on the day before the exam.
+  if ((!mockDue && !mockToday && daysLeft > 1) || today.lesson) {
+    guideLessonStep(today, add);
+  }
 
   if (ready && ready.weakest && !mockDue && !mockToday) {
     const part = ready.weakest;

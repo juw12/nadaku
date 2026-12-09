@@ -377,6 +377,9 @@ function courseFinishRun() {
     store.missed[drill.id] = missedNow;
     store.lastPct[drill.id] = run.pct;
     store.best[drill.id] = Math.max(store.best[drill.id] ?? 0, run.pct);
+    if (typeof guideNoteLesson === "function") {
+      guideNoteLesson();
+    }
   }
   store.last = lesson.id;
   run.done = true;
@@ -492,7 +495,8 @@ function coursePartLessons(letter) {
 }
 
 // Card on the exam home, shown for HSK 6 only: one row per skill, each leading to its first unfinished lesson.
-function courseHomeCardHtml(level) {
+// nextHref is the lesson of Nada's next step, if that step is a lesson: its row gets the filled button.
+function courseHomeCardHtml(level, nextHref = "") {
   if (level !== 6 || typeof COURSE === "undefined") {
     return "";
   }
@@ -504,7 +508,7 @@ function courseHomeCardHtml(level) {
     const target = lessons.find((lesson) => !courseLessonStatus(lesson).done) || lessons[0];
     const done = lessons.filter((lesson) => courseLessonStatus(lesson).done).length;
     return `<div class="ready-row"><span><b>${name}</b> <span class="muted small">${done} / ${lessons.length} ${kt("lessons")}</span></span>
-      <a class="btn ghost small" data-course-part="${letter}" href="#course/${target.id}">${kt("partLink")}</a></div>`;
+      <a class="btn small${nextHref === `#course/${target.id}` ? " course-pick" : " ghost"}" data-course-part="${letter}" href="#course/${target.id}">${kt("partLink")}</a></div>`;
   }).join("");
   return `<section class="card course-card" aria-label="${kt("card")}">
     <div class="paper-head"><h2 class="h3">${kt("card")}</h2>

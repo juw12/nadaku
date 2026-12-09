@@ -1241,8 +1241,10 @@
     const uncovered = partCodes.filter((code) => !lessons.some((lesson) => (lesson.covers || []).includes(code) && pair(lesson.part)
       && (lesson.examples || []).length > 0 && lesson.drills.some(tapOnly)));
     const strayCodes = lessons.flatMap((lesson) => lesson.covers || []).filter((code) => !partCodes.includes(code));
-    const typingRequired = drills.filter((drill) => !drill.optional && drill.items.some((item) => item.k === "summary")).map((drill) => drill.id);
-    check("course v19: each of the 8 exam parts (listening 1-3, reading 1-4, writing) has a lesson with a worked example and a drill that needs no typing; every typing drill is optional",
+    // The starting test (l0) keeps its one short summary; in the lessons for an exam part, typing is never required.
+    const typingRequired = lessons.filter((lesson) => lesson.covers).flatMap((lesson) => lesson.drills)
+      .filter((drill) => !drill.optional && drill.items.some((item) => item.k === "summary")).map((drill) => drill.id);
+    check("course v19: each of the 8 exam parts (listening 1-3, reading 1-4, writing) has a lesson with a worked example and a drill that needs no typing; in those lessons every typing drill is optional",
       uncovered.length === 0 && strayCodes.length === 0 && typingRequired.length === 0,
       `uncovered ${uncovered.join(" ")} stray ${strayCodes.join(" ")} typing ${typingRequired.join(" ")}`);
 

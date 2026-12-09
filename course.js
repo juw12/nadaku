@@ -416,7 +416,7 @@ const DRILL_SUMMARY_BUILD = {
       opts: ["他用了很差的木料，干活也很马虎，做工远不如从前。", "房子看上去还可以。", "他认真地盖好了最后一座房子，做工和以前一样好。", "木料的质量很差，这都是老板的错。"], a: 0,
       why: B("A menyimpan dua hal kunci: bahan jelek dan kerja asal-asalan. C bertentangan dengan cerita, D menambah hal yang tidak ada.", "A keeps the two key facts: poor material and careless work. C contradicts the story, D adds something that is not there.") },
     { k: "mc", ask: "把老板的话改成间接引语，哪一项最恰当？", stem: "老板说：“这座房子是我送给你的礼物。”",
-      opts: ["老板说这座房子是我送给你的礼物。", "老板问这座房子是不是送给他的礼物。", "老板说那座房子是你送给他的礼物。", "老板说这座房子是他送给老木匠的礼物。"], a: 3,
+      opts: ["老板说这座房子是我送给你的礼物。", "老板问这座房子是不是送给他的礼物。", "老板说这座房子是你送给他的礼物。", "老板说这座房子是他送给老木匠的礼物。"], a: 3,
       why: B("我 menjadi 他 (老板), 你 menjadi 老木匠, tanda kutip hilang. 说 tetap 说, bukan 问.", "我 becomes 他 (老板), 你 becomes 老木匠, the quotation marks go. 说 stays 说, not 问.") },
     { k: "mc", stem: "老板再三挽留，____老木匠已经下定了决心。老板____答应，____请他再盖最后一座房子。",
       opts: ["因为 / 于是 / 而且", "可是 / 只好 / 但", "所以 / 只好 / 因此", "可是 / 竟然 / 并"], a: 1,

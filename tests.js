@@ -1082,7 +1082,7 @@
     const items = drills.flatMap((drill) => drill.items.map((item, index) => ({ item, where: `${drill.id}#${index + 1}` })));
     const pair = (value) => Boolean(value && typeof value.id === "string" && value.id.trim() && typeof value.en === "string" && value.en.trim());
     const structure = [];
-    if (lessons.map((lesson) => lesson.id).join(",") !== "l0,l1,l2,l3,l4,l5,l6,l7,l8") {
+    if (lessons.map((lesson) => lesson.id).join(",") !== "l0,l1,l2,l3,l4,l5,l6,l7,l7b,l8") {
       structure.push("lesson ids");
     }
     if (new Set(drills.map((drill) => drill.id)).size !== drills.length) {
@@ -1122,8 +1122,8 @@
         structure.push(where);
       }
     }
-    check("course: 9 lessons (l0-l8) with unique drills, and every one of the items is well-formed for its kind",
-      structure.length === 0 && items.length >= 60, `${items.length} items; bad: ${structure.slice(0, 6).join(", ")}`);
+    check("course: 10 lessons (l0-l8, with l7b for listening parts 2 and 3) with unique drills, and every one of the items is well-formed for its kind",
+      structure.length === 0 && items.length >= 80, `${items.length} items; bad: ${structure.slice(0, 6).join(", ")}`);
 
     const mcItems = items.filter(({ item }) => item.k === "mc");
     const spread = [0, 1, 2, 3].map((slot) => mcItems.filter(({ item }) => item.a === slot).length);
@@ -1169,7 +1169,7 @@
     location.hash = "course";
     route();
     await settle();
-    if (view.querySelectorAll(".cr-lesson").length !== 9 || !view.querySelector("#cr-resume") || document.body.dataset.route !== "course"
+    if (view.querySelectorAll(".cr-lesson").length !== 10 || !view.querySelector("#cr-resume") || document.body.dataset.route !== "course"
       || !document.querySelector("#tabbar a.active[href='#exam']")) {
       uiErrors.push("course home");
     }
@@ -1229,9 +1229,172 @@
     const checklist = view.querySelectorAll(".cr-check li").length === l5.points.length + 2;
     const savedText = state.course.texts["l5.d1"] && state.course.texts["l5.d1"].body === l5.model.text;
     document.getElementById("cr-next").click();
-    check("course UI: the 缩写 drill hides the story while writing, counts characters live, then shows the key-point checklist, the model answer and an estimate",
-      readPhase && storyHidden && liveCount && checklist && savedText && state.course.best["l5.d1"] >= 90 && courseLessonStatus(courseLesson("l5")).done,
-      `read ${readPhase} hidden ${storyHidden} count ${liveCount} checklist ${checklist} best ${state.course.best["l5.d1"]}`);
+    // v19: the typing drill is optional, so on its own it no longer finishes the lesson; the tap-only drill does (checked below).
+    const typingAloneNotDone = !courseLessonStatus(courseLesson("l5")).done && courseLessonStatus(courseLesson("l5")).total === 1;
+    check("course UI: the 缩写 drill hides the story while writing, counts characters live, then shows the key-point checklist, the model answer and an estimate; it is optional and does not finish the lesson by itself",
+      readPhase && storyHidden && liveCount && checklist && savedText && state.course.best["l5.d1"] >= 90 && typingAloneNotDone,
+      `read ${readPhase} hidden ${storyHidden} count ${liveCount} checklist ${checklist} best ${state.course.best["l5.d1"]} notDone ${typingAloneNotDone}`);
+
+    // ---------- v19: a lesson, worked examples with answers and a tap-only drill for every exam part ----------
+    const partCodes = ["L1", "L2", "L3", "R1", "R2", "R3", "R4", "W"];
+    const tapOnly = (drill) => !drill.optional && drill.items.every((item) => item.k !== "summary");
+    const uncovered = partCodes.filter((code) => !lessons.some((lesson) => (lesson.covers || []).includes(code) && pair(lesson.part)
+      && (lesson.examples || []).length > 0 && lesson.drills.some(tapOnly)));
+    const strayCodes = lessons.flatMap((lesson) => lesson.covers || []).filter((code) => !partCodes.includes(code));
+    // The starting test (l0) keeps its one short summary; in the lessons for an exam part, typing is never required.
+    const typingRequired = lessons.filter((lesson) => lesson.covers).flatMap((lesson) => lesson.drills)
+      .filter((drill) => !drill.optional && drill.items.some((item) => item.k === "summary")).map((drill) => drill.id);
+    check("course v19: each of the 8 exam parts (listening 1-3, reading 1-4, writing) has a lesson with a worked example and a drill that needs no typing; in those lessons every typing drill is optional",
+      uncovered.length === 0 && strayCodes.length === 0 && typingRequired.length === 0,
+      `uncovered ${uncovered.join(" ")} stray ${strayCodes.join(" ")} typing ${typingRequired.join(" ")}`);
+
+    const examples = lessons.flatMap((lesson) => (lesson.examples || []).map((example, index) => ({ example, where: `${lesson.id}#${index + 1}` })));
+    const badExamples = examples.filter(({ example }) => {
+      const questions = example.qs || [];
+      const questionsOk = questions.every((q) => q.opts.length === 4 && new Set(q.opts).size === 4 && Number.isInteger(q.a) && q.a >= 0 && q.a < 4
+        && Boolean(q.ask || q.stem || example.audio));
+      const insertOk = !example.insert || ((example.passage.match(/\(\d\)/g) || []).length === 5 && example.insert.opts.length === 5
+        && [...example.insert.a].sort().join("") === "01234");
+      const hasTask = questions.length > 0 || Boolean(example.insert) || (pair(example.task) && Boolean(example.story || example.passage));
+      const stepsOk = Array.isArray(example.steps) && example.steps.some((block) => block.ol || block.ul || block.table)
+        && (questions.length > 0 || Boolean(example.insert) || example.steps.some((block) => block.zh));
+      return !(pair(example.label) && questionsOk && insertOk && hasTask && stepsOk);
+    }).map(({ where }) => where);
+    check("course v19: every worked example has a label, a well-formed question or task, thinking steps, and (for writing) a model text",
+      examples.length >= 11 && badExamples.length === 0, `${examples.length} examples; bad: ${badExamples.join(", ")}`);
+
+    const storyChars = charCount(STORY_BOOKSHOP.join(""));
+    const modelText = MODEL_BOOKSHOP.text.join("");
+    const modelChars = charCount(modelText);
+    check("course v19: the full-size writing example has a story of 850-1100 characters and a titled model answer of 360-440 characters with no direct speech of the form 说：“ and no opinion words",
+      storyChars >= 850 && storyChars <= 1100 && modelChars >= 360 && modelChars <= 440 && charCount(MODEL_BOOKSHOP.title) >= 2
+      && !/[：:]“|我觉得|我认为|我们应该/.test(modelText) && courseLesson("l5").examples[0].story === STORY_BOOKSHOP,
+      `story ${storyChars} model ${modelChars}`);
+
+    // UI: the lesson page shows notes, then examples with the answer closed, then drills with one filled button
+    const v19Errors = [];
+    const outsideReveal = (article) => {
+      const copy = article.cloneNode(true);
+      copy.querySelectorAll("details").forEach((details) => details.remove());
+      return copy;
+    };
+    const follows = (first, second) => Boolean(first && second && (first.compareDocumentPosition(second) & Node.DOCUMENT_POSITION_FOLLOWING));
+    for (const lesson of lessons.filter((entry) => (entry.examples || []).length)) {
+      location.hash = `course/${lesson.id}`;
+      route();
+      await settle();
+      const articles = [...view.querySelectorAll(".cr-examples .cr-ex")];
+      if (articles.length !== lesson.examples.length) {
+        v19Errors.push(`${lesson.id}: ${articles.length} example cards`);
+        continue;
+      }
+      if (!follows(view.querySelector(".cr-notes"), view.querySelector(".cr-examples")) || !follows(view.querySelector(".cr-examples"), view.querySelector(".cr-drills"))) {
+        v19Errors.push(`${lesson.id}: order`);
+      }
+      articles.forEach((article, index) => {
+        const example = lesson.examples[index];
+        const reveal = article.querySelector("details.cr-reveal");
+        const open = outsideReveal(article);
+        if (!reveal || reveal.open || !reveal.querySelector("summary").textContent.trim()) {
+          v19Errors.push(`${lesson.id}#${index + 1}: answer not closed`);
+          return;
+        }
+        if (open.querySelector(".cr-answer, .cr-model, .cr-transcript")) {
+          v19Errors.push(`${lesson.id}#${index + 1}: answer outside the closed part`);
+        }
+        const answers = [...reveal.querySelectorAll(".cr-answer")].map((row) => row.textContent.replace(/\s+/g, " "));
+        (example.qs || []).forEach((q, number) => {
+          if (!answers[number] || !answers[number].includes(`${EXAM_LETTERS[q.a]} ${q.opts[q.a]}`)) {
+            v19Errors.push(`${lesson.id}#${index + 1}: key of question ${number + 1}`);
+          }
+          if (open.querySelectorAll(".ex-bank")[number + (example.insert ? 1 : 0)].querySelectorAll("li").length !== 4) {
+            v19Errors.push(`${lesson.id}#${index + 1}: options of question ${number + 1}`);
+          }
+        });
+        if (example.insert && !answers.some((row) => row.includes(example.insert.a.map((option, blank) => `(${blank + 1}) ${EXAM_LETTERS[option]}`).join(" · ")))) {
+          v19Errors.push(`${lesson.id}#${index + 1}: insert key`);
+        }
+        if (example.audio && (!article.querySelector("[data-ex-audio]") || open.textContent.includes(example.audio[0].slice(3, 15)) || !reveal.textContent.includes(example.audio[0].slice(3, 15)))) {
+          v19Errors.push(`${lesson.id}#${index + 1}: audio text must stay inside the closed part`);
+        }
+        if (example.story && (!open.textContent.includes(example.story[0].slice(0, 12)) || !reveal.textContent.includes(MODEL_BOOKSHOP.title)
+          || !reveal.textContent.includes(MODEL_BOOKSHOP.text[1]) || open.textContent.includes(MODEL_BOOKSHOP.text[1]))) {
+          v19Errors.push(`${lesson.id}#${index + 1}: story or model answer`);
+        }
+      });
+      const filledDrills = [...view.querySelectorAll(".cr-drills a.btn:not(.ghost)")];
+      if (filledDrills.length > 1 || view.querySelectorAll(".cr-examples .btn:not(.ghost)").length) {
+        v19Errors.push(`${lesson.id}: more than one filled button`);
+      }
+    }
+    check("course v19 UI: every lesson shows notes, then its worked examples with the key, the audio text and the model answer inside a closed part, then the drills with at most one filled button",
+      v19Errors.length === 0, v19Errors.slice(0, 6).join("; "));
+
+    // UI: an example's audio button starts playing and shows it; one press on another page stops it
+    location.hash = "course/l7b";
+    route();
+    await settle();
+    const exampleAudio = [...view.querySelectorAll("[data-ex-audio]")];
+    let audioStarts = false;
+    if (exampleAudio.length === 2) {
+      exampleAudio[0].click();
+      audioStarts = exampleAudio[0].disabled && exampleAudio[0].parentElement.querySelector("[data-ex-state]").textContent === kt("playing");
+      exampleAudio[1].click();
+      audioStarts = audioStarts && !exampleAudio[0].disabled && exampleAudio[1].disabled;
+      examPlayToken += 1;
+      stopAudio();
+    }
+    check("course v19 UI: the listening lesson for parts 2 and 3 has a play button per example, and only one example plays at a time",
+      exampleAudio.length === 2 && audioStarts, `buttons ${exampleAudio.length} starts ${audioStarts}`);
+
+    // UI: tap-only drills. Answers every item with its key and records what the screens showed on the way.
+    const tapThrough = async (drillId) => {
+      const drill = courseDrill(drillId).drill;
+      const seen = { typed: 0, sameAudio: 0, held: 0, transcripts: 0, steps: 0 };
+      courseRun = null;
+      location.hash = `course/${drillId}`;
+      route();
+      await settle();
+      for (let step = 0; step < 30 && courseRun && !courseRun.done; step += 1) {
+        const item = drill.items[courseRun.order[courseRun.pos]];
+        seen.typed += view.querySelectorAll("#cr-item input, #cr-item textarea").length;
+        const instruction = view.querySelector("#cr-item .ex-ins");
+        seen.sameAudio += instruction && instruction.textContent === kt("sameAudio") ? 1 : 0;
+        view.querySelectorAll("#cr-item .ex-choice")[item.a].click();
+        document.getElementById("cr-check").click();
+        const feedback = view.querySelector("#cr-feedback").textContent;
+        seen.held += feedback.includes(kt("transcriptLater")) ? 1 : 0;
+        seen.transcripts += item.audio && feedback.includes(item.audio[0].slice(3, 15)) ? 1 : 0;
+        seen.steps += 1;
+        document.getElementById("cr-next").click();
+      }
+      seen.best = state.course.best[drillId];
+      return seen;
+    };
+    const pick = await tapThrough("l5.d2");
+    const forwardSkipsTyping = !view.querySelector('.cr-actions a[href="#course/l5.d1"]') && Boolean(view.querySelector('.cr-actions a[href="#course/l6"]'));
+    const l5Done = courseLessonStatus(courseLesson("l5")).done;
+    delete state.course.best["l5.d1"];
+    const l5DoneWithoutTyping = courseLessonStatus(courseLesson("l5")).done;
+    state.course.best["l6.d1"] = 80;
+    const l6Half = courseLessonStatus(courseLesson("l6"));
+    state.course.best["l6.d3"] = 80;
+    const l6Done = courseLessonStatus(courseLesson("l6")).done && state.course.best["l6.d2"] === undefined;
+    delete state.course.best["l6.d1"];
+    delete state.course.best["l6.d3"];
+    location.hash = "course/l5";
+    route();
+    await settle();
+    const optionalShown = view.querySelectorAll(".cr-drills .cr-optional").length === 1 && Boolean(view.querySelector(".cr-optional-note"))
+      && view.querySelectorAll(".cr-drills a.btn:not(.ghost)").length === 0;
+    check("course v19: both writing lessons finish by tapping only; the typing drill is marked optional, never takes the filled button, and the result page moves on past it",
+      pick.typed === 0 && pick.steps === 6 && pick.best === 100 && forwardSkipsTyping && l5Done && l5DoneWithoutTyping && !l6Half.done && l6Half.total === 2 && l6Done && optionalShown,
+      `typed ${pick.typed} steps ${pick.steps} best ${pick.best} skip ${forwardSkipsTyping} l5 ${l5Done}/${l5DoneWithoutTyping} l6 ${l6Half.attempted}/${l6Half.total} ${l6Done} optional ${optionalShown}`);
+
+    const interview = await tapThrough("l7b.d1");
+    check("course v19 UI: five questions on one interview: the later ones say it is the same audio, and the audio text is held back until the last question",
+      interview.steps === 5 && interview.best === 100 && interview.sameAudio === 4 && interview.held === 4 && interview.transcripts === 1 && interview.typed === 0,
+      JSON.stringify(interview));
 
     // Exam home card and the hand-off to the timed mock
     state.examLevel = 6;
@@ -1240,6 +1403,16 @@
     await settle();
     await settle();
     const cardAtSix = Boolean(view.querySelector(".course-card a[href='#course']"));
+    const partLinks = [...view.querySelectorAll(".course-card a[data-course-part]")];
+    const partTargets = partLinks.map((link) => `${link.dataset.coursePart}:${(courseLesson(link.getAttribute("href").replace("#course/", "")) || { covers: [] }).covers.join("")}`);
+    const partsLead = partLinks.length === 3 && partLinks.map((link) => link.dataset.coursePart).join("") === "LRW"
+      && partLinks.every((link) => link.classList.contains("ghost") && (courseLesson(link.getAttribute("href").replace("#course/", "")) || { covers: [] }).covers
+        .some((code) => code.startsWith(link.dataset.coursePart)));
+    const writingGoesOn = partLinks.length === 3 && partLinks[2].getAttribute("href") === "#course/l6" && partLinks[0].getAttribute("href") === "#course/l7";
+    const cardAbovePaper = Boolean(view.querySelector(".course-card").compareDocumentPosition(view.querySelector(".paper-card")) & Node.DOCUMENT_POSITION_FOLLOWING)
+      && view.querySelectorAll(".course-card .btn:not(.ghost)").length === 0;
+    check("course v19: on the Exam page the HSK 6 course card sits above the mock paper, with a lesson link for listening, reading and writing that leads to the first unfinished lesson of that part",
+      partsLead && writingGoesOn && cardAbovePaper, `links ${partTargets.join(" ")} above ${cardAbovePaper}`);
     state.examLevel = 3;
     route();
     await settle();

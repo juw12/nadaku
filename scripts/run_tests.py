@@ -35,7 +35,7 @@ SEED = """
   state.examDate = `${day.getFullYear()}-${String(day.getMonth() + 1).padStart(2, "0")}-${String(day.getDate()).padStart(2, "0")}`;
 }
 """
-PAGES = ["home", "exam", "exam/mistakes", "practice", "me"]
+PAGES = ["home", "exam", "exam/mistakes", "practice", "me", "course", "course/l1", "course/l4", "course/l5", "course/l7b"]
 
 
 def serve():
@@ -92,6 +92,16 @@ def main():
                     problems.append(f"{name} scrolls sideways by {overflow} px at 390")
                 if shots:
                     page.screenshot(path=str(shots / f"{name.replace('/', '_')}_{width}.png"), full_page=True)
+                # Lesson pages: open every worked example and check again, since the answers hold tables and long text.
+                opened = page.evaluate("() => { const all = [...document.querySelectorAll('details.cr-reveal')]; all.forEach((d) => { d.open = true; }); return all.length; }")
+                if opened:
+                    page.wait_for_timeout(200)
+                    overflow = page.evaluate("() => document.documentElement.scrollWidth - window.innerWidth")
+                    print(f"{name} at {width} with {opened} answers open: sideways scroll {overflow} px")
+                    if overflow > 0 and width == 390:
+                        problems.append(f"{name} with the answers open scrolls sideways by {overflow} px at 390")
+                    if shots:
+                        page.screenshot(path=str(shots / f"{name.replace('/', '_')}_open_{width}.png"), full_page=True)
             context.close()
         if shots:
             # The start page as it looks when the scripts have not arrived: the loading line, then the reload button.

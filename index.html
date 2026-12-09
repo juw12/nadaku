@@ -38,6 +38,12 @@
     // on screen before that read starts (app.js), so the words are English for an English browser and Indonesian (the
     // app's own default) otherwise, whatever the saved setting says.
     // styles.css fades the second line in by itself, which also works while the page is stuck in that read.
+    // v29: each script below notes when it had run. Measured in the Windows app on 2026-12-09 with v28: every file
+    // was in after 12.8 s, and the scripts before account.js were not done until 341.9 s. Which one waited was not known.
+    window.NADAKU_STEPS = [];
+    function nadakuStep(script) {
+      window.NADAKU_STEPS.push([script.getAttribute("src"), Math.round(performance.now())]);
+    }
     (function () {
       var english = /^en\b/i.test(navigator.language || "");
       if (english) {
@@ -58,17 +64,17 @@
       }, 8000);
     })();
   </script>
-  <script src="words.js"></script>
-  <script src="data.js"></script>
-  <script src="sentences.js"></script>
-  <script src="syllables.js"></script>
-  <script src="indo.js"></script>
-  <script src="tatoeba.js"></script>
-  <script src="exam_ui.js"></script>
-  <script src="hskk_ui.js"></script>
-  <script src="guide.js"></script>
-  <script src="course.js"></script>
-  <script src="course_ui.js"></script>
+  <script src="words.js" onload="nadakuStep(this)"></script>
+  <script src="data.js" onload="nadakuStep(this)"></script>
+  <script src="sentences.js" onload="nadakuStep(this)"></script>
+  <script src="syllables.js" onload="nadakuStep(this)"></script>
+  <script src="indo.js" onload="nadakuStep(this)"></script>
+  <script src="tatoeba.js" onload="nadakuStep(this)"></script>
+  <script src="exam_ui.js" onload="nadakuStep(this)"></script>
+  <script src="hskk_ui.js" onload="nadakuStep(this)"></script>
+  <script src="guide.js" onload="nadakuStep(this)"></script>
+  <script src="course.js" onload="nadakuStep(this)"></script>
+  <script src="course_ui.js" onload="nadakuStep(this)"></script>
   <script src="account.js"></script>
   <script src="app.js"></script>
 </body>

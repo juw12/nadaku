@@ -2,7 +2,7 @@
 
 **Live:** https://juw12.github.io/nadaku/ (HTTPS → mic, install and offline cache work out of the box).
 **Local:** double-click `start.bat`, or open `index.html` in Chrome/Edge.
-`?demo=1` shows sample progress · `?test=1` runs the 213 automated checks.
+`?demo=1` shows sample progress · `?test=1` runs the 214 automated checks.
 
 ## Get it on your device
 

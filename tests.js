@@ -2617,6 +2617,19 @@
         && /0[.,]9 s/.test(startRows[0].textContent) && startRows[0].textContent.includes(`v${APP_VERSION}`) && notInAccount
         && view.querySelectorAll("details.version-item").length === releaseCount,
       `none first ${noStartsYet} kept ${starts.length} first ${starts[0] && starts[0].ready} last ${lastStart && lastStart.ready} files kept ${filesKept} shown ${filesShown} first read kept ${firstReadKept} timed ${firstReadTimed} rows ${startRows.length} heading "${slowestShown.trim().replace(/\s+/g, " ")}"`);
+    // v29: each script before account.js notes when it had run, and a start keeps the one that took longest
+    const stepNames = (window.NADAKU_STEPS || []).map((step) => step[0]);
+    const stepTimes = (window.NADAKU_STEPS || []).map((step) => step[1]);
+    const stepsInOrder = stepNames.join(" ") === "words.js data.js sentences.js syllables.js indo.js tatoeba.js exam_ui.js hskk_ui.js guide.js course.js course_ui.js"
+      && stepTimes.every((done, at) => typeof done === "number" && (at === 0 || done >= stepTimes[at - 1])) && stepTimes[stepTimes.length - 1] <= FIRST_READ_BEGAN + 1;
+    const madeUp = [["a.js", 100], ["b.js", 5100], ["c.js", 5200]];
+    const longestRun = slowestStep(madeUp, () => 0);
+    const lateFile = slowestStep(madeUp, (name) => (name === "b.js" ? 5050 : 0));
+    const slowKept = stepNames.includes(lastStart.slow) && typeof lastStart.slowMs === "number" && lastStart.slowMs >= 0
+      && Object.keys(lastStart.steps || {}).length === 11 && startRows.length > 0 && startRows[0].textContent.includes(`${ct("startsSlow")} ${lastStart.slow}`);
+    check("start: each script before the account file notes when it had run; a start keeps all eleven times and the file that took longest to run, counted from the moment that file had arrived and the one above it was done, and the list names it",
+      stepsInOrder && longestRun.name === "b.js" && longestRun.ms === 5000 && lateFile.name === "a.js" && lateFile.ms === 100 && slowestStep([]) === null && slowKept,
+      `steps "${stepNames.join(" ")}" in order ${stepsInOrder} longest ${JSON.stringify(longestRun)} late file ${JSON.stringify(lateFile)} kept ${lastStart.slow} ${lastStart.slowMs} row "${startRows[0] ? startRows[0].textContent.slice(0, 260) : ""}"`);
     if (keptStarts === null) {
       localStorage.removeItem(STARTS_KEY);
     } else {

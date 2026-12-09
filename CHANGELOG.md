@@ -4,6 +4,14 @@ Generated from `versions.json` by `scripts/make_changelog.py`. Do not edit by ha
 
 Built from the commit subjects and pull request titles of juw12/nadaku. It starts at v4, the first commit in the repository.
 
+## v29 - 2026-12-09: A slow start says which file it waited in
+
+- Seen in the installed Windows app with v28, window in front the whole time: a page load of 341.9 seconds. Every file was in after 12.8 seconds. The first read of the saved data, now timed where it happens, took 0 seconds, and the app's own script 20 milliseconds. So the saved data and the app's own script are ruled out for that load.
+- The 329 seconds in between passed in the eleven files that run before them: the word lists, the sentences, the exam and course pages. Which one was not known.
+- Each of those files now notes when it had run. A kept start names the one that took longest, counted from the moment that file had arrived and the file above it was done. It is listed under Profile, Version history, Start-up times on this device.
+- This version only measures. It does not make a start faster.
+- 214 checks, cache v33. PR #20.
+
 ## v28 - 2026-12-09: The first read of the saved data is timed where it happens
 
 - A correction to v25 and v26. They said a slow start had read the saved data in 0 seconds, so the saved data was not the wait. That figure was the second read. The first read is one script earlier, in the account file, and it was not timed. The saved data is therefore not ruled out.

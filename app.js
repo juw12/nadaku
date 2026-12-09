@@ -1284,7 +1284,7 @@ function mascotSay(mood, text, size = 64) {
 
 // ---------- Continue: what is unfinished, one press away (Home and Practice) ----------
 // The version shown in Profile. The newest entry of versions.json must carry the same number (a self-test checks it).
-const APP_VERSION = "28";
+const APP_VERSION = "29";
 const CONTINUE_TEXT = {
   id: {
     title: "Lanjutkan dari terakhir", go: "Lanjutkan", course: "Kursus HSK 6",
@@ -1295,9 +1295,9 @@ const CONTINUE_TEXT = {
     running: "versi ini", changes: "perubahan", loading: "Memuat…",
     versionsFail: "Riwayat versi belum bisa dimuat. Coba lagi saat online.",
     starts: "Waktu mulai di perangkat ini", startsSlowest: "paling lama",
-    startsLead: "Sepuluh kali mulai terakhir: berapa lama sampai halaman pertama tampil, kapan berkas pertama dan berkas terakhir halaman tiba, kapan kata pertama tampil, kapan daftar kata selesai, berapa lama membaca data tersimpan, dan kapan aplikasi mulai jalan. Hanya disimpan di perangkat ini.",
+    startsLead: "Sepuluh kali mulai terakhir: berapa lama sampai halaman pertama tampil, kapan berkas pertama dan berkas terakhir halaman tiba, kapan kata pertama tampil, kapan daftar kata selesai, berkas mana yang paling lama dijalankan, berapa lama membaca data tersimpan, dan kapan aplikasi mulai jalan. Hanya disimpan di perangkat ini.",
     startsReady: "halaman tampil", startsRead: "data tersimpan", startsDoc: "berkas pertama tiba", startsFiles: "berkas terakhir tiba",
-    startsPaint: "kata pertama tampil", startsRun: "aplikasi mulai jalan", startsReadAt: "daftar kata selesai",
+    startsPaint: "kata pertama tampil", startsRun: "aplikasi mulai jalan", startsReadAt: "daftar kata selesai", startsSlow: "berkas paling lama dijalankan",
   },
   en: {
     title: "Continue where you stopped", go: "Continue", course: "HSK 6 course",
@@ -1308,9 +1308,9 @@ const CONTINUE_TEXT = {
     running: "this version", changes: "changes", loading: "Loading…",
     versionsFail: "The version history could not be loaded. Try again when you are online.",
     starts: "Start-up times on this device", startsSlowest: "slowest",
-    startsLead: "The last ten starts: how long until the first page showed, when the page's first file and its last file had arrived, when the first words were drawn, when the word lists were done, how long reading the saved data took, and when the app began to run. Kept on this device only.",
+    startsLead: "The last ten starts: how long until the first page showed, when the page's first file and its last file had arrived, when the first words were drawn, when the word lists were done, which file took longest to run, how long reading the saved data took, and when the app began to run. Kept on this device only.",
     startsReady: "page shown", startsRead: "saved data", startsDoc: "first file in", startsFiles: "last file in",
-    startsPaint: "first words drawn", startsRun: "app began to run", startsReadAt: "word lists done",
+    startsPaint: "first words drawn", startsRun: "app began to run", startsReadAt: "word lists done", startsSlow: "file that took longest to run",
   },
 };
 
@@ -1422,13 +1422,42 @@ function arrivalTimes() {
   }
 }
 
+// Each script before account.js notes when it had run (index.html). A script cannot begin before it has arrived or
+// before the one above it is done, so its own time counts from the later of the two. The longest one is kept.
+function fileArrivedAt(name) {
+  try {
+    const file = performance.getEntriesByName(new URL(name, location.href).href)[0];
+    return file ? file.responseEnd : 0;
+  } catch (err) {
+    return 0;
+  }
+}
+
+function slowestStep(steps = window.NADAKU_STEPS || [], arrivedAt = fileArrivedAt) {
+  let previousDone = 0;
+  let slowest = null;
+  for (const [name, done] of steps) {
+    const took = Math.round(Math.max(0, done - Math.max(previousDone, arrivedAt(name))));
+    if (!slowest || took > slowest.ms) {
+      slowest = { name, ms: took };
+    }
+    previousDone = done;
+  }
+  return slowest;
+}
+
 // "read" is both reads of saved data at the start: the first one (account.js, the one that can be left waiting)
 // and the second (the progress, in loadState). "readAt" is when the first one was asked for: every script before
 // account.js, the word lists among them, had run by then.
 function recordStart(at = Date.now(), ready = performance.now()) {
   const measured = performance.getEntriesByName("nadaku-saved-data")[0];
   const read = Math.round(FIRST_READ_MS + (measured ? measured.duration : 0));
-  const entry = { at, ready: Math.round(ready), read, readAt: Math.round(FIRST_READ_BEGAN), ...arrivalTimes(), v: APP_VERSION };
+  const steps = Array.isArray(window.NADAKU_STEPS) ? window.NADAKU_STEPS : [];
+  const slowest = slowestStep(steps);
+  const entry = {
+    at, ready: Math.round(ready), read, readAt: Math.round(FIRST_READ_BEGAN), ...arrivalTimes(),
+    slow: slowest ? slowest.name : null, slowMs: slowest ? slowest.ms : null, steps: Object.fromEntries(steps), v: APP_VERSION,
+  };
   try {
     localStorage.setItem(STARTS_KEY, JSON.stringify(startTimes().concat(entry).slice(-STARTS_KEPT)));
   } catch (err) {
@@ -1453,7 +1482,8 @@ function startTimesHtml() {
       <p class="sub">${ct("startsLead")}</p>
       <ul>${list.map((entry) => {
     const part = (key, ms) => (typeof ms === "number" ? ` · ${ct(key)} ${secondsText(ms)}` : "");
-    return `<li>${esc(when(entry.at))} · ${ct("startsReady")} ${secondsText(entry.ready)}${part("startsDoc", entry.doc)}${part("startsFiles", entry.files)}${part("startsPaint", entry.paint)}${part("startsReadAt", entry.readAt)}${part("startsRead", entry.read)}${part("startsRun", entry.run)} · v${esc(String(entry.v || "?"))}</li>`;
+    const slowPart = (start) => (typeof start.slow === "string" && typeof start.slowMs === "number" ? ` · ${ct("startsSlow")} ${esc(start.slow)} ${secondsText(start.slowMs)}` : "");
+    return `<li>${esc(when(entry.at))} · ${ct("startsReady")} ${secondsText(entry.ready)}${part("startsDoc", entry.doc)}${part("startsFiles", entry.files)}${part("startsPaint", entry.paint)}${part("startsReadAt", entry.readAt)}${slowPart(entry)}${part("startsRead", entry.read)}${part("startsRun", entry.run)} · v${esc(String(entry.v || "?"))}</li>`;
   }).join("")}</ul>
     </details>`;
 }

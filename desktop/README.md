@@ -7,7 +7,7 @@ site, every push to `main` reaches the installed app on its next start; only a c
 
 | File | What it is |
 | --- | --- |
-| `nadaku_app.py` | the program: one window, remembers its size, a second start brings the open window forward; on Windows a closed window stays ready for 15 minutes (`NADAKU_KEEP_SECONDS`, 0 = off), `Nadaku --stop` exits at once; while the page engine starts it shows a native loading line in the page's last colour (1.0.3), and a hidden window checks for a new version when shown again |
+| `nadaku_app.py` | the program: one window, remembers its size, a second start brings the open window forward; on Windows a closed window stays ready for 15 minutes (`NADAKU_KEEP_SECONDS`, 0 = off), `Nadaku --stop` exits at once; until the page has drawn its first words it shows a native loading line in the page's last colour (1.0.4), and a hidden window checks for a new version when shown again |
 | `shell.json` | the shell's version (bump it when this folder changes) |
 | `build.py` | builds the app for the system it runs on |
 | `nadaku.spec`, `nadaku.iss` | PyInstaller recipe, Windows installer (Inno Setup 6, per user, no admin rights) |

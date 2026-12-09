@@ -1093,6 +1093,28 @@ function applyUpdateWhenSafe(reload = () => location.reload()) {
   return true;
 }
 
+// The newest version there is, read from the list of versions (the new offline files answer it).
+async function newestVersion(get = fetch) {
+  try {
+    const list = await (await get("versions.json", { cache: "no-store" })).json();
+    return String(list.releases[0].version);
+  } catch (err) {
+    return null;
+  }
+}
+
+// New offline files took over. A page that already runs the newest version stays as it is. Measured in the Windows
+// app on 2026-12-09: the page had loaded v26 from the network, five minutes later the offline files became v26 too
+// and the page was loaded a second time for nothing, on a PC where one load took minutes.
+async function updateArrived(newestOf = newestVersion, apply = applyUpdateWhenSafe) {
+  if ((await newestOf()) === APP_VERSION) {
+    return false;
+  }
+  updateWaiting = true;
+  apply();
+  return true;
+}
+
 function route() {
   if (applyUpdateWhenSafe()) {
     return;
@@ -1262,7 +1284,7 @@ function mascotSay(mood, text, size = 64) {
 
 // ---------- Continue: what is unfinished, one press away (Home and Practice) ----------
 // The version shown in Profile. The newest entry of versions.json must carry the same number (a self-test checks it).
-const APP_VERSION = "27";
+const APP_VERSION = "28";
 const CONTINUE_TEXT = {
   id: {
     title: "Lanjutkan dari terakhir", go: "Lanjutkan", course: "Kursus HSK 6",
@@ -1273,9 +1295,9 @@ const CONTINUE_TEXT = {
     running: "versi ini", changes: "perubahan", loading: "Memuat…",
     versionsFail: "Riwayat versi belum bisa dimuat. Coba lagi saat online.",
     starts: "Waktu mulai di perangkat ini", startsSlowest: "paling lama",
-    startsLead: "Sepuluh kali mulai terakhir: berapa lama sampai halaman pertama tampil, kapan berkas pertama dan berkas terakhir halaman tiba, kapan kata pertama tampil, kapan aplikasi mulai jalan, dan berapa lama membaca data tersimpan. Hanya disimpan di perangkat ini.",
+    startsLead: "Sepuluh kali mulai terakhir: berapa lama sampai halaman pertama tampil, kapan berkas pertama dan berkas terakhir halaman tiba, kapan kata pertama tampil, kapan daftar kata selesai, berapa lama membaca data tersimpan, dan kapan aplikasi mulai jalan. Hanya disimpan di perangkat ini.",
     startsReady: "halaman tampil", startsRead: "data tersimpan", startsDoc: "berkas pertama tiba", startsFiles: "berkas terakhir tiba",
-    startsPaint: "kata pertama tampil", startsRun: "aplikasi mulai jalan",
+    startsPaint: "kata pertama tampil", startsRun: "aplikasi mulai jalan", startsReadAt: "daftar kata selesai",
   },
   en: {
     title: "Continue where you stopped", go: "Continue", course: "HSK 6 course",
@@ -1286,9 +1308,9 @@ const CONTINUE_TEXT = {
     running: "this version", changes: "changes", loading: "Loading…",
     versionsFail: "The version history could not be loaded. Try again when you are online.",
     starts: "Start-up times on this device", startsSlowest: "slowest",
-    startsLead: "The last ten starts: how long until the first page showed, when the page's first file and its last file had arrived, when the first words were drawn, when the app began to run, and how long reading the saved data took. Kept on this device only.",
+    startsLead: "The last ten starts: how long until the first page showed, when the page's first file and its last file had arrived, when the first words were drawn, when the word lists were done, how long reading the saved data took, and when the app began to run. Kept on this device only.",
     startsReady: "page shown", startsRead: "saved data", startsDoc: "first file in", startsFiles: "last file in",
-    startsPaint: "first words drawn", startsRun: "app began to run",
+    startsPaint: "first words drawn", startsRun: "app began to run", startsReadAt: "word lists done",
   },
 };
 
@@ -1367,7 +1389,10 @@ function syncNoteRefresh() {
 // a saved-data read of 0 ms, so the wait was for the files. A second one, 164.7 s, had every file in after 5.6 s
 // and again a read of 0 ms: the time went after the files and before the first page. So a start also keeps when
 // the page drew its first words and when app.js began to run (the scripts before it had run by then); what is
-// left up to "page shown" is app.js itself. Kept on the device only: its own key, never sent to the account.
+// left up to "page shown" is app.js itself. A third one, 687.9 s (a reload while the window was minimized: the files
+// came 3 s after the window was shown again), had app.js begin 187 s after the last file and finish 15 ms later.
+// So app.js is not the wait. The read of 0 ms was the second read: the first is in account.js, and v28 times that.
+// Kept on the device only: its own key, never sent to the account.
 const STARTS_KEY = "nadaku.starts";
 const STARTS_KEPT = 10;
 
@@ -1397,9 +1422,13 @@ function arrivalTimes() {
   }
 }
 
+// "read" is both reads of saved data at the start: the first one (account.js, the one that can be left waiting)
+// and the second (the progress, in loadState). "readAt" is when the first one was asked for: every script before
+// account.js, the word lists among them, had run by then.
 function recordStart(at = Date.now(), ready = performance.now()) {
   const measured = performance.getEntriesByName("nadaku-saved-data")[0];
-  const entry = { at, ready: Math.round(ready), read: measured ? Math.round(measured.duration) : null, ...arrivalTimes(), v: APP_VERSION };
+  const read = Math.round(FIRST_READ_MS + (measured ? measured.duration : 0));
+  const entry = { at, ready: Math.round(ready), read, readAt: Math.round(FIRST_READ_BEGAN), ...arrivalTimes(), v: APP_VERSION };
   try {
     localStorage.setItem(STARTS_KEY, JSON.stringify(startTimes().concat(entry).slice(-STARTS_KEPT)));
   } catch (err) {
@@ -1424,7 +1453,7 @@ function startTimesHtml() {
       <p class="sub">${ct("startsLead")}</p>
       <ul>${list.map((entry) => {
     const part = (key, ms) => (typeof ms === "number" ? ` · ${ct(key)} ${secondsText(ms)}` : "");
-    return `<li>${esc(when(entry.at))} · ${ct("startsReady")} ${secondsText(entry.ready)}${part("startsDoc", entry.doc)}${part("startsFiles", entry.files)}${part("startsPaint", entry.paint)}${part("startsRun", entry.run)}${part("startsRead", entry.read)} · v${esc(String(entry.v || "?"))}</li>`;
+    return `<li>${esc(when(entry.at))} · ${ct("startsReady")} ${secondsText(entry.ready)}${part("startsDoc", entry.doc)}${part("startsFiles", entry.files)}${part("startsPaint", entry.paint)}${part("startsReadAt", entry.readAt)}${part("startsRead", entry.read)}${part("startsRun", entry.run)} · v${esc(String(entry.v || "?"))}</li>`;
   }).join("")}</ul>
     </details>`;
 }
@@ -2967,8 +2996,7 @@ if (params.has("test")) {
     const hadWorker = Boolean(navigator.serviceWorker.controller);
     navigator.serviceWorker.addEventListener("controllerchange", () => {
       if (hadWorker) {
-        updateWaiting = true;
-        applyUpdateWhenSafe();
+        updateArrived();
       }
     });
     navigator.serviceWorker.register("sw.js");

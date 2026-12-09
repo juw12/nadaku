@@ -900,6 +900,8 @@ function renderExamHome() {
       : nadaNext.id === "exam" && !nadaNext.full ? examPickFor(paper, Math.floor(Date.now() / DAY)) : null;
   // When the next step is the mistake notebook, its button on the readiness card is the filled one.
   const nadaBook = Boolean(nadaHere) && nadaNext.id === "mistakes";
+  // When the next step is a course lesson, the row of that lesson on the course card is the filled one.
+  const nadaLesson = Boolean(nadaHere) && nadaNext.id === "lesson";
   const nextTag = nadaSection && typeof gt === "function" ? `<small class="tile-next inline">${gt("next")}</small>` : "";
   view.innerHTML = `
     <h1>${et("title")}</h1>
@@ -921,7 +923,7 @@ function renderExamHome() {
         <div class="row"><button class="btn ghost small" id="discard">${et("discard")}</button><a class="btn small" href="#exam/go">${et("resume")}</a></div>
       </div>` : ""}
     ${readinessCardHtml(level, paper, nadaBook)}
-    ${typeof courseHomeCardHtml === "function" ? courseHomeCardHtml(level) : ""}
+    ${typeof courseHomeCardHtml === "function" ? courseHomeCardHtml(level, nadaLesson ? nadaNext.href : "") : ""}
     <section class="card paper-card" aria-label="HSK ${level} ${et("paper")}">
       <div class="paper-head"><h2>HSK ${level} <span class="muted">· ${et("paperSet")} ${paper.set}</span></h2>
         <span class="pill">${totalItems} ${et("items")} · ${totalMinutes} ${et("min")}</span></div>
@@ -936,7 +938,7 @@ function renderExamHome() {
       </table>
       <p class="small muted">${et("passLine")}: <b>${paper.pass}</b> / ${paper.total}</p>
       ${level <= 2 && typeof ht === "function" ? `<p class="small muted tight">${ht("hsk12Write")}</p>` : ""}
-      <button class="btn block${nadaSection || nadaBook ? " ghost" : ""}" id="start-full">${icon("exam", 18)} ${et("startFull")}</button>
+      <button class="btn block${nadaSection || nadaBook || nadaLesson ? " ghost" : ""}" id="start-full">${icon("exam", 18)} ${et("startFull")}</button>
       <p class="small muted center tight">${et("startFullSub")}</p>
     </section>
     <section class="card practice-card" aria-label="${et("choose")}">

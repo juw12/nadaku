@@ -2124,6 +2124,13 @@
     const keepAttempts = state.examAttempts;
     const keepDate = state.examDate;
     const keepPlanActivity = JSON.stringify(state.activity || {});
+    const keepPlanCourse = state.course;
+    // Every course lesson finished: the checks below are about the plan without a lesson step (the lesson step has its own check).
+    const courseAllDone = () => ({
+      best: Object.fromEntries(COURSE.lessons.flatMap((lesson) => lesson.drills.map((drill) => [drill.id, 100]))),
+      lastPct: {}, missed: {}, texts: {},
+    });
+    state.course = courseAllDone();
     const keepCards = state.cards;
     const keepXp = state.xp;
     const keepDays = JSON.stringify(state.days);
@@ -2359,6 +2366,58 @@
         && examDay.steps.length === 0 && examDay.line === gt("lineExamToday"),
       `${idsOf(weekly)} | near ${idsOf(near)} | after ${idsOf(afterMock)} ${stepOf(afterMock, "exam") ? stepOf(afterMock, "exam").done : ""} | before ${idsOf(dayBefore)} | day ${idsOf(examDay.steps)}`);
 
+    // v20: one course lesson a day in Nada's plan (HSK 6)
+    state.examDate = dayText(35);
+    state.activity = {};
+    state.mistakes = {};
+    state.examAttempts = [mock(150, 60, 40, 50, planNow - 2 * DAY)];
+    state.course = { best: { "l0.d1": 61 }, lastPct: {}, missed: {}, texts: {} };
+    const partLessons = COURSE.lessons.filter((lesson) => (lesson.covers || []).length);
+    const lessonPlan = guidePlan(planNow);
+    const lessonStep = stepOf(lessonPlan, "lesson");
+    const lessonNamed = Boolean(lessonStep) && lessonStep.href === "#course/l1" && !lessonStep.done
+      && lessonStep.title === fill(gt("stepLesson"), { n: 1, part: cl(courseLesson("l1").part) })
+      && lessonStep.why === fill(gt("whyLesson"), { done: 0, total: partLessons.length });
+    await go("exam");
+    const lessonPicks = [...view.querySelectorAll(".course-card a.course-pick")];
+    const lessonPicked = lessonPicks.length === 1 && lessonPicks[0].getAttribute("href") === "#course/l1" && lessonPicks[0].dataset.coursePart === "R"
+      && document.getElementById("start-full").classList.contains("ghost") && !view.querySelector(".nada-pick")
+      && getComputedStyle(lessonPicks[0]).color === "rgb(255, 255, 255)";
+    await go("home");
+    const lessonOnHome = view.querySelector("a.guide-next").getAttribute("href") === "#course/l1";
+    const firstLesson = courseLesson("l1");
+    courseStartRun(firstLesson, firstLesson.drills[0], false);
+    courseFinishRun();
+    courseRun = null;
+    const lessonCredited = (state.activity[dateKey(Date.now())] || {}).lesson === 1;
+    state.activity = { [planDay]: { lesson: 1 } };
+    const lessonAfter = stepOf(guidePlan(planNow), "lesson");
+    const lessonTicked = Boolean(lessonAfter) && lessonAfter.done && lessonAfter.title === gt("stepLessonToday") && lessonAfter.href === "#course/l2";
+    state.activity = {};
+    state.course = { best: { "l1.d1": 80, "l2.d1": 80, "l2.d2": 80, "l2.d3": 80, "l3.d1": 80, "l3.d2": 80, "l4.d1": 80, "l4.d2": 80 }, lastPct: {}, missed: {}, texts: {} };
+    const lessonWriting = stepOf(guidePlan(planNow), "lesson");
+    const skipsTyping = Boolean(lessonWriting) && lessonWriting.href === "#course/l5" && lessonWriting.why === fill(gt("whyLesson"), { done: 4, total: partLessons.length });
+    delete state.examDate;
+    const lessonNoDate = idsOf(guidePlan(planNow));
+    state.examDate = dayText(35);
+    state.examAttempts = [mock(150, 60, 40, 50, planNow - 8 * DAY)];
+    const lessonMockDay = idsOf(guidePlan(planNow));
+    state.examAttempts = [mock(150, 60, 40, 50, planNow - 2 * DAY)];
+    state.examDate = dayText(1);
+    const lessonDayBefore = idsOf(guidePlan(planNow));
+    state.examDate = dayText(35);
+    state.level = 5;
+    const lessonLevel5 = stepOf(guidePlan(planNow), "lesson");
+    state.level = 6;
+    state.course = courseAllDone();
+    const lessonAllDone = stepOf(guidePlan(planNow), "lesson");
+    check("plan: at HSK 6 Nada adds one course lesson a day (the next unfinished exam-part lesson, never the typed starting test), ticked by one finished drill; the Exam page fills that lesson's button; no lesson on a mock day, the day before the exam, at other levels or once all are done",
+      idsOf(lessonPlan) === "lesson>weak>learn>tones" && lessonNamed && lessonPicked && lessonOnHome && lessonCredited && lessonTicked && skipsTyping
+        && lessonNoDate === "lesson>learn>tones>write>talk" && lessonMockDay === "learn>tones>exam" && lessonDayBefore === "weak>learn"
+        && !lessonLevel5 && !lessonAllDone,
+      `${idsOf(lessonPlan)} | named ${lessonNamed} picked ${lessonPicked} home ${lessonOnHome} credited ${lessonCredited} ticked ${lessonTicked} writing ${skipsTyping} | no date ${lessonNoDate} | mock ${lessonMockDay} | before ${lessonDayBefore} | lv5 ${Boolean(lessonLevel5)} | all done ${Boolean(lessonAllDone)}`);
+
+    state.mistakes = { [idShown]: { n: 1, ok: 0, r: wrongOf(shownFirst), at: 10 } };
     state.examDate = dayText(35);
     state.activity = {};
     state.examAttempts = [mock(150, 60, 40, 50, planNow - 2 * DAY)];
@@ -2385,6 +2444,7 @@
       `book ${bookPicked} weak ${weakPicked} line ${lineShown} rows ${rowsShown} mock ${mockPicked} words ${wordsNoted}`);
     state.cards = keepCards;
     state.activity = JSON.parse(keepPlanActivity);
+    restore("course", keepPlanCourse);
 
     if (keepExam === null) {
       localStorage.removeItem(EXAM_PROGRESS_KEY);

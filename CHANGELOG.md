@@ -4,6 +4,14 @@ Generated from `versions.json` by `scripts/make_changelog.py`. Do not edit by ha
 
 Built from the commit subjects and pull request titles of juw12/nadaku. It starts at v4, the first commit in the repository.
 
+## v22 - 2026-12-09: Open Nadaku again at once on Windows
+
+- Found by measuring the Windows app: opened again within a few minutes of being closed, the window stayed blank for 3 to 6 minutes. Every file had arrived in 3 to 8 seconds; the page was waiting for the first read of its saved data, which got no answer while the PC was still busy with the data of the run that had just ended. Seen in 3 of 4 measured quick reopenings on one busy office PC.
+- Windows app 1.0.2: closing the window now only hides it for 15 minutes, so opening Nadaku again shows the same page at once and that wait cannot happen. After 15 minutes unopened it exits for real. Sound stops when the window is closed. Sign-out, shutdown and the installer still close it at once.
+- If the wait does happen (a real exit, then a new start soon after), the window is no longer blank: the loading words are drawn before the saved data is read, and after 8 seconds a second line says what the wait is. That line appears even while the page is stuck.
+- The first read of the saved data is now timed, so the next slow start can be measured instead of guessed.
+- Not known: what on that PC keeps the saved data busy after closing. 207 checks, cache v26. PR #13.
+
 ## v21 - 2026-12-09: The app no longer waits for a stuck offline store
 
 - Start-up fix. Measured in the Windows app: the browser's offline store stopped answering, the app waited for it, and the window stayed blank for 5.5 minutes while the internet had every file in 3 seconds. Now a look-up that has no answer after 2 seconds goes to the internet instead.

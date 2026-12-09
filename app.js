@@ -163,12 +163,21 @@ function defaultState() {
 
 let state = loadState();
 
+// The read is timed: on a busy PC it has gone unanswered for minutes (the page can do nothing but wait for it).
+// performance.getEntriesByName("nadaku-saved-data") shows how long it took.
 function loadState() {
+  const started = performance.now();
   try {
     const raw = localStorage.getItem(STORE_KEY);
     return raw ? Object.assign(defaultState(), JSON.parse(raw)) : defaultState();
   } catch (err) {
     return defaultState();
+  } finally {
+    try {
+      performance.measure("nadaku-saved-data", { start: started, end: performance.now() });
+    } catch (err) {
+      /* an older browser without this form of measure */
+    }
   }
 }
 
@@ -1251,7 +1260,7 @@ function mascotSay(mood, text, size = 64) {
 
 // ---------- Continue: what is unfinished, one press away (Home and Practice) ----------
 // The version shown in Profile. The newest entry of versions.json must carry the same number (a self-test checks it).
-const APP_VERSION = "21";
+const APP_VERSION = "22";
 const CONTINUE_TEXT = {
   id: {
     title: "Lanjutkan dari terakhir", go: "Lanjutkan", course: "Kursus HSK 6",

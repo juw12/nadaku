@@ -6,7 +6,8 @@
     add --local-site to serve this checkout instead of the live site
 
 The app runs with NADAKU_WINDOW_TEST set, so it writes a report once the page has loaded and closes
-itself. Passes when the page is Nadaku, the app started (what the app draws into #view when it starts) and the page can store data.
+itself. Passes when the page is Nadaku, the app started (what the app draws into #view when it starts), the page can
+store data and, on Windows, closing the window and opening it again shows the same page (it was hidden, not ended).
 """
 
 import argparse
@@ -81,6 +82,8 @@ def main():
         problems.append("Nadaku did not start in the page (missing: what the app draws into #view when it starts)")
     if not result.get("storage"):
         problems.append("the page cannot store data")
+    if sys.platform == "win32" and not result.get("keeps_open"):
+        problems.append("closing the window did not keep the page ready (keeps_open is %r)" % result.get("keeps_open"))
     if result.get("version") != version:
         problems.append("the app says version %r, desktop/shell.json says %r" % (result.get("version"), version))
     if problems:

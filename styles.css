@@ -1286,3 +1286,8 @@ body.hskk-on .nada-fab { display: none; }
 .boot { padding: 56px 16px; text-align: center; color: var(--muted); }
 .boot p { margin: 0 0 12px; }
 .boot .btn { margin-left: 8px; }
+/* The second boot line fades in by itself after 8 s, so it also appears while the page is stuck reading its saved data. */
+.boot-slow { opacity: 0; animation: boot-slow-in .3s linear 8s forwards; }
+.boot-slow.shown { opacity: 1; animation: none; }
+.boot-why { display: inline-block; margin-top: 10px; max-width: 46ch; font-size: 14px; }
+@keyframes boot-slow-in { to { opacity: 1; } }

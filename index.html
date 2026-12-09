@@ -24,7 +24,7 @@
     <main id="view" tabindex="-1">
       <div class="boot" id="boot" role="status">
         <p id="boot-line">Memuat Nadaku…</p>
-        <p id="boot-slow" hidden><span id="boot-slow-text">Lebih lama dari biasanya.</span> <button class="btn ghost small" type="button" id="boot-reload">Muat ulang</button></p>
+        <p class="boot-slow" id="boot-slow" aria-hidden="true"><span id="boot-slow-text">Lebih lama dari biasanya.</span> <button class="btn ghost small" type="button" id="boot-reload">Muat ulang</button><br><span class="boot-why" id="boot-slow-why">Kalau Nadaku baru saja ditutup, perangkat ini mungkin masih sibuk dengan data simpanannya. Nadaku akan terbuka sendiri.</span></p>
       </div>
     </main>
     <nav class="tabbar" id="tabbar" aria-label="Menu"></nav>
@@ -32,18 +32,19 @@
     <div id="live" class="sr-only" aria-live="polite"></div>
   </div>
   <script>
-    // Shown until the app draws its first page. After 8 seconds without one, a reload button appears.
+    // Shown until the app draws its first page. After 8 seconds without one, a second line with a reload button appears.
+    // This script reads no saved data. Measured in the Windows app on 2026-12-09: opened again soon after it was closed,
+    // the first read of the saved data got no answer for 3 to 6 minutes and the window stayed blank. The words must be
+    // on screen before that read starts (app.js), so the words are English for an English browser and Indonesian (the
+    // app's own default) otherwise, whatever the saved setting says.
+    // styles.css fades the second line in by itself, which also works while the page is stuck in that read.
     (function () {
-      var english = false;
-      try {
-        english = JSON.parse(localStorage.getItem("nadaku.v2") || "{}").lang === "en";
-      } catch (error) {
-        english = false;
-      }
+      var english = /^en\b/i.test(navigator.language || "");
       if (english) {
-        document.getElementById("boot-line").textContent = "Loading Nadaku…";
+        document.getElementById("boot-line").textContent = "Loading Nadaku\u2026";
         document.getElementById("boot-slow-text").textContent = "This is taking longer than usual.";
         document.getElementById("boot-reload").textContent = "Reload";
+        document.getElementById("boot-slow-why").textContent = "If Nadaku was closed a moment ago, this device may still be busy with its saved data. Nadaku opens by itself.";
       }
       document.getElementById("boot-reload").addEventListener("click", function () {
         location.reload();
@@ -51,7 +52,8 @@
       setTimeout(function () {
         var slow = document.getElementById("boot-slow");
         if (slow) {
-          slow.hidden = false;
+          slow.classList.add("shown");
+          slow.removeAttribute("aria-hidden");
         }
       }, 8000);
     })();

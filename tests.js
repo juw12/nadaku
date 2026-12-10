@@ -884,7 +884,7 @@
     renderExamHome();
     const papersLinks = [...view.querySelectorAll(".papers-card a")];
     check("Exam: official sample papers are linked (not copied) for the chosen level, plus audio/HSKK portals and the shared collection",
-      papersLinks.length === 5 && papersLinks[0].href.endsWith("/HSK4_yj.pdf")
+      papersLinks.length === 6 && papersLinks[0].href.endsWith("/HSK4_yj.pdf") && papersLinks[1].href === driveFolder(H3_DRIVE[4].folder)
       && papersLinks.every((a) => a.target === "_blank" && a.rel.includes("noopener"))
       && papersLinks.some((a) => a.href.includes("bit.ly/ContohSoalHSKdanHSKK")),
       papersLinks.map((a) => a.href).join(" "));
@@ -1095,6 +1095,19 @@
     location.hash = "exam";
     route();
     await new Promise((resolve) => setTimeout(resolve, 40));
+
+    // ---------- v35: the official HSK 3.0 sample set, file by file ----------
+    const driveHrefs = (level, set) => [...officialPapersHtml(level, set).matchAll(/href="([^"]+)"/g)].map((m) => m[1]);
+    const h3Hrefs = driveHrefs(6, EXAM_H3);
+    const h3Files = ["paper", "audio", "key", "oralPaper", "oralAudio"].map((file) => h3Hrefs.indexOf(driveFile(H3_DRIVE[6][file])));
+    const driveIds = Object.values(H3_DRIVE).flatMap((entry) => Object.values(entry));
+    const oldFolders = [1, 2, 3, 4, 5, 6].every((level) => driveHrefs(level, "A").includes(driveFolder(H3_DRIVE[level].folder))
+      && !driveHrefs(level, "A").some((href) => href.includes("/file/d/")) && driveHrefs(level, "A").some((href) => href.includes("bit.ly/ContohSoalHSKdanHSKK")));
+    check("HSK 3.0 samples: in the 3.0 format the papers card opens the HSK 6 sample paper, its listening audio, its key, the speaking sample and its audio as five files, in that order, after the computer-test trial; in the 2.0 format every level links the folder of its own 3.0 sample; levels 1 and 2 have no speaking files and no file id is used twice",
+      h3Files.every((position, i) => position > 0 && (i === 0 || position === h3Files[i - 1] + 1)) && h3Hrefs[0].includes("hsk3demo-intl") && oldFolders
+        && !H3_DRIVE[1].oralPaper && !H3_DRIVE[2].oralAudio && [3, 4, 5, 6].every((level) => H3_DRIVE[level].oralPaper && H3_DRIVE[level].oralAudio)
+        && driveIds.length === 32 && new Set(driveIds).size === 32 && driveIds.every((id) => /^[\w-]{33}$/.test(id)),
+      `positions ${h3Files.join(",")} of ${h3Hrefs.length} | 2.0 folders ${oldFolders} | ids ${driveIds.length}/${new Set(driveIds).size}`);
 
     const hskkBIssues = [];
     const hskkTextsA = new Set(cjkStrings(HSKK_PAPERS).concat(HSKK_LEVELS.flatMap((id) => HSKK_PAPERS[id].parts.flatMap((p) => p.items.map((it) => it.zh.replace(/[^\u4e00-\u9fff]/g, "")))).filter((t) => t.length >= 6)));

@@ -4,6 +4,17 @@ Generated from `versions.json` by `scripts/make_changelog.py`. Do not edit by ha
 
 Built from the commit subjects and pull request titles of juw12/nadaku. It starts at v4, the first commit in the repository.
 
+## v31 - 2026-12-10: Shuffled drills, more 语病 sentences, word choice every round
+
+- Asked for: shuffle the questions so they do not repeat, and more of them.
+- The fixed drills of the HSK 6 course with separate questions (lessons 1, 2, 3, the first drill of lesson 6, lesson 7 and the listening sets of lesson 7b) now start in a new order every run, never in the order of the run before. Questions on the same audio stay together. Drills that follow one text, a summary or the starting test keep their order. The answer choices A to D are not moved, because the explanations name the letters.
+- More 语病 sentences for 'New questions every round' in lessons 1 and 2: 49 fault patterns (was 36), 2,794 faulty and 4,310 correct, 7,104 different sentences in all (was 4,798). Counted: with lesson 1 alone the first sentence comes back in round 398 (was 163), with lesson 2 alone in round 130 (was 51), with both in turn in round 206.
+- 13 new fault patterns: 随着……使, 经过……使, 家乡是……人, 只有……就 and 只要……才, 无论……很, 比……很, a length of time after the object, an adverb after 被, 是否……吗, 目的是为了, 之所以……的缘故, 大约……整整, and 好坏 with a one-sided second half.
+- New: lesson 3 (Reading part 2, choosing words) has its own 'New questions every round' card. A round is 5 sentences with one blank and four look-alike words, such as 改善 / 改进 / 改正 / 改编. The answer explains when each of the four words is used. There are 228 questions in 19 word groups; a question comes back in round 46 at the earliest. The exam asks 3 to 5 blanks at once, this practice asks one.
+- Still fixed sets: listening, reading passages and writing. Large, not endless: every number above is a counted total.
+- The sentences, word notes and keys were written and checked by the assistant, not by a teacher. The local test run was skipped because the PC was over its load limit. The checks ran on GitHub.
+- 220 checks, cache v35. PR #22.
+
 ## v30 - 2026-12-10: New 语病 questions in every round
 
 - Asked for: the questions keep repeating, make it endless. The drills of the HSK 6 course are small fixed sets, so a second go showed the same sentences.

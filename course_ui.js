@@ -29,6 +29,7 @@ const COURSE_TEXT = {
     retryMissed: "Ulangi yang salah",
     endless: "Soal baru setiap ronde",
     endlessNote: "Setiap ronde disusun baru dari {p} pola kesalahan dan {n} kalimat berbeda, jadi kalimat yang sama lama tidak muncul lagi. Tidak dihitung untuk menyelesaikan pelajaran.",
+    endlessWordNote: "Setiap ronde mengambil soal baru dari {n} soal dalam {p} kelompok kata yang mirip; soal yang sama baru muncul lagi sesudah semuanya lewat. Satu rumpang per soal (di ujian 3-5 rumpang sekaligus). Tidak dihitung untuk menyelesaikan pelajaran.",
     endlessTag: "soal baru setiap ronde",
     newRound: "Ronde baru",
     lastScore: "terakhir",
@@ -124,6 +125,7 @@ const COURSE_TEXT = {
     retryMissed: "Retry the missed ones",
     endless: "New questions every round",
     endlessNote: "Every round is built fresh from {p} fault patterns and {n} different sentences, so the same sentence does not come back for a long time. It does not count towards finishing the lesson.",
+    endlessWordNote: "Every round takes new questions from {n} questions in {p} groups of look-alike words; a question only comes back after all the others. One blank per question (the exam asks 3-5 blanks at once). It does not count towards finishing the lesson.",
     endlessTag: "new questions every round",
     newRound: "New round",
     lastScore: "last",
@@ -374,6 +376,38 @@ function courseGenFill(drill, fresh) {
   drill.items = items;
 }
 
+// The order of a full run. A fixed drill of separate questions comes in a new order every time; questions on the
+// same audio stay together and in their own order. Drills that walk through a text, a summary or a starting test
+// keep the order they were written in, and so do the "new every round" drills (their round is already mixed).
+const courseLastOrder = {};
+
+function courseRunOrder(drill, rng = Math.random) {
+  const plain = drill.items.map((_, index) => index);
+  if (drill.gen || drill.items.some((item) => item.passage || item.k === "insert" || item.k === "summary")) {
+    return plain;
+  }
+  const groups = [];
+  drill.items.forEach((item, index) => {
+    const before = drill.items[index - 1];
+    if (before && item.audio && before.audio === item.audio) {
+      groups[groups.length - 1].push(index);
+    } else {
+      groups.push([index]);
+    }
+  });
+  if (groups.length < 2) {
+    return plain;
+  }
+  // Never the order of the run before (or, the first time, the order it was written in).
+  const mixed = shuffle(groups, rng);
+  let order = mixed.flat();
+  if (order.join() === (courseLastOrder[drill.id] || plain).join()) {
+    order = mixed.slice(1).concat(mixed.slice(0, 1)).flat();
+  }
+  courseLastOrder[drill.id] = order;
+  return order;
+}
+
 function courseStartRun(lesson, drill, retry) {
   if (drill.gen) {
     courseGenFill(drill, !retry);
@@ -385,7 +419,7 @@ function courseStartRun(lesson, drill, retry) {
     drillId: drill.id,
     wantRetry: Boolean(retry),
     retry: useRetry,
-    order: useRetry ? missed : drill.items.map((_, index) => index),
+    order: useRetry ? missed : courseRunOrder(drill),
     pos: 0,
     scores: {},
     response: null,
@@ -405,7 +439,7 @@ function courseFinishRun() {
   const store = courseState();
   const items = run.order.map((index) => drill.items[index]);
   run.pct = coursePercent(items, run.order.map((index) => run.scores[index]));
-  const missedNow = run.order.filter((index) => drill.items[index].k !== "summary" && (run.scores[index] || 0) < 1);
+  const missedNow = run.order.filter((index) => drill.items[index].k !== "summary" && (run.scores[index] || 0) < 1).sort((a, b) => a - b);
   if (run.retry) {
     store.missed[drill.id] = (store.missed[drill.id] || []).filter((index) => !run.order.includes(index) || missedNow.includes(index));
   } else {
@@ -613,7 +647,9 @@ function courseEndlessHtml(lesson, primary) {
   const last = store.lastPct[drill.id];
   const missed = (store.missed[drill.id] || []).length;
   const totals = genTotals();
-  const note = kt("endlessNote").replace("{p}", totals.patterns).replace("{n}", totals.all.toLocaleString(state.lang === "en" ? "en-GB" : "id-ID"));
+  const word = drill.gen.kind === "word";
+  const note = kt(word ? "endlessWordNote" : "endlessNote").replace("{p}", word ? totals.wordSets : totals.patterns)
+    .replace("{n}", (word ? totals.words : totals.all).toLocaleString(state.lang === "en" ? "en-GB" : "id-ID"));
   return `<section class="card cr-endless" aria-label="${kt("endless")}">
       <h2 class="h3">${kt("endless")}</h2>
       <p class="small muted tight">${note}</p>

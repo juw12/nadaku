@@ -1,6 +1,7 @@
-/* Nadaku HSK mock exam: full papers in the HSK 2.0 paper format, levels 1-6, and one paper in the
-   HSK 3.0 format for level 6 (the format used from 13 December 2026), chosen on the Exam page.
-   Data: exam.js (EXAM_PAPERS), exam_b.js, exam_h3.js (EXAM_PAPERS_H3) + pictures.js (PICTURES), loaded on first use.
+/* Nadaku HSK mock exam: full papers in the HSK 2.0 paper format, levels 1-6, and one paper per level in the
+   HSK 3.0 format (the format used from 13 December 2026), chosen on the Exam page.
+   Data: exam.js (EXAM_PAPERS), exam_b.js, exam_h3.js (EXAM_PAPERS_H3, level 6), exam_h3_low.js (EXAM_PAPERS_H3_LOW,
+   levels 1-5) + pictures.js (PICTURES), loaded on first use.
    Loaded before app.js; everything here runs only after app.js has defined its globals. */
 "use strict";
 
@@ -24,11 +25,11 @@ const EXAM_TEXT = {
     pace: "{n} kata baru per hari sampai ujian", paceDone: "Semua kata level ini sudah dipelajari",
     fmtLabel: "Format ujian", fmt2: "HSK 2.0 (lama)", fmt3: "HSK 3.0 (baru)", fmt3Short: "format 3.0",
     fmt3Sub: "HSK 3.0 dipakai di semua tempat ujian mulai 13 Desember 2026. Riwayat, kesiapan dan Buku salah dihitung terpisah untuk tiap format; format lama tetap ada di sini.",
-    pass3Note: "CTI belum mengumumkan batas lulus HSK 3.0. 180 (60%) dipakai di sini sebagai patokan latihan.",
-    note3: "Soal latihan orisinal yang mengikuti susunan kertas contoh resmi HSK 3.0 level 6 (82 soal), bukan soal ujian asli. Audio memakai suara Mandarin di perangkatmu, bukan rekaman ujian: untuk suara asli, kerjakan juga kertas contoh resmi di bawah.",
+    pass3Note: "CTI belum mengumumkan batas lulus HSK 3.0. {pass} (60%) dipakai di sini sebagai patokan latihan.",
+    note3: "Soal latihan orisinal yang mengikuti susunan kertas contoh resmi HSK 3.0 level {n} ({count} soal), bukan soal ujian asli. Audio memakai suara Mandarin di perangkatmu, bukan rekaman ujian: untuk suara asli, kerjakan juga kertas contoh resmi di bawah.",
     gist: "Inti teks", minChars: "minimal", task: "Tugas",
     estimated3: "Nilai menulis adalah perkiraan otomatis dari panjang teks dan kerangka (butir yang diminta, kata penghubung). Isi dan tata bahasa tidak dinilai: bandingkan sendiri dengan contoh jawaban.",
-    h3Title: "HSK 3.0 level 6: apa yang berubah",
+    h3Title: "HSK 3.0 level {n}: apa yang berubah",
     h3Points: [
       "Mendengar 40 soal, sekitar 30 menit, diputar sekali. Bagian 1 (8 soal) tanpa pertanyaan: pilih pernyataan yang sesuai dengan rekaman. Baca empat pilihan SEBELUM audio mulai.",
       "Bagian 2 dan 3: satu rekaman untuk 3-4 soal. Urutan soal mengikuti urutan rekaman; tandai jawaban sambil mendengar.",
@@ -89,11 +90,11 @@ const EXAM_TEXT = {
     pace: "{n} new words a day until the exam", paceDone: "Every word of this level is learned",
     fmtLabel: "Exam format", fmt2: "HSK 2.0 (old)", fmt3: "HSK 3.0 (new)", fmt3Short: "3.0 format",
     fmt3Sub: "HSK 3.0 is used at every test centre from 13 December 2026. History, readiness and the mistake notebook are kept apart for each format; the old format stays here.",
-    pass3Note: "CTI has not published a pass mark for HSK 3.0. 180 (60%) is used here as a working line.",
-    note3: "Original practice items that follow the layout of the official HSK 3.0 level 6 sample paper (82 questions), not real exam papers. Audio uses your device's Mandarin voice, not exam recordings: for real voices, also sit the official sample paper below.",
+    pass3Note: "CTI has not published a pass mark for HSK 3.0. {pass} (60%) is used here as a working line.",
+    note3: "Original practice items that follow the layout of the official HSK 3.0 level {n} sample paper ({count} questions), not real exam papers. Audio uses your device's Mandarin voice, not exam recordings: for real voices, also sit the official sample paper below.",
     gist: "Gist", minChars: "at least", task: "Task",
     estimated3: "The writing score is an automatic estimate from length and frame (the points asked for, linking words). Content and grammar are not marked: compare with the model answer yourself.",
-    h3Title: "HSK 3.0 level 6: what changed",
+    h3Title: "HSK 3.0 level {n}: what changed",
     h3Points: [
       "Listening: 40 questions, about 30 minutes, played once. Part 1 (8 questions) has no question: choose the statement that matches the recording. Read the four options BEFORE the audio starts.",
       "Parts 2 and 3: one recording for 3-4 questions. The questions follow the order of the recording; mark answers while you listen.",
@@ -183,7 +184,7 @@ function officialPapersHtml(level, set = "A") {
       <summary><h2 class="h3">${et("papersTitle")}</h2></summary>
       <p class="small muted tight">${et("papersSub")}</p>
       <ul class="papers-list">
-        ${set === EXAM_H3 ? link(OFFICIAL_PAPERS.h3trial, et("papersH3Trial")) + driveLinks + link(OFFICIAL_PAPERS.h3sample, et("papersH3Sample")) + link(OFFICIAL_PAPERS.h3mock, et("papersH3Mock"))
+        ${set === EXAM_H3 ? link(OFFICIAL_PAPERS.h3trial, et("papersH3Trial")) + driveLinks + link(OFFICIAL_PAPERS.h3sample, et("papersH3Sample")) + (level === 6 ? link(OFFICIAL_PAPERS.h3mock, et("papersH3Mock")) : "")
     : link(OFFICIAL_PAPERS.level(level), et("papersLevel").replace("{n}", level)) + (drive ? link(driveFolder(drive.folder), et("papersH3Folder").replace("{n}", level)) : "")}
         ${link(OFFICIAL_PAPERS.cti, et("papersAudio"))}
         ${link(OFFICIAL_PAPERS.lse, et("papersLse"))}
@@ -193,6 +194,74 @@ function officialPapersHtml(level, set = "A") {
       <p class="tiny muted">${et("papersNote")}</p>
     </details>
   </section>`;
+}
+
+// What the HSK 3.0 paper of each level asks, next to the 2.0 paper of the same level. Level 6 is in EXAM_TEXT (h3Points).
+const H3_POINTS = {
+  id: {
+    1: [
+      "40 soal seperti format lama: Mendengar 20 (sekitar 12 menit, tiap audio diputar dua kali) dan Membaca 20 (20 menit). Tidak ada bagian menulis; semua teks memakai pinyin.",
+      "Soal benar/salah dengan gambar tidak ada lagi. Mendengar: pilih gambar untuk kalimat, pilih jawaban untuk pertanyaan, pilih gambar untuk percakapan, lalu kalimat pendek dengan satu pertanyaan.",
+      "Membaca: kalimat ke gambar, pasangan tanya-jawab, isi kata dari kotak, lalu teks pendek dengan pertanyaan ★. Baca pertanyaan ★ dulu, baru teksnya.",
+    ],
+    2: [
+      "60 soal: Mendengar 25 (sekitar 17 menit, diputar dua kali), Membaca 25 (25 menit) dan, baru di level ini, Menulis 10 (10 menit).",
+      "Menulis: 5 soal memilih bagian karakter (misalnya 女 + 马 = 妈) dan 5 soal menulis satu karakter dari pinyin. Mulai biasakan mengetik karakter dengan keyboard pinyin.",
+      "Soal benar/salah tidak ada lagi. Membaca ditutup dengan teks pendek dan pertanyaan ★: cari kata kunci pertanyaan di dalam teks.",
+    ],
+    3: [
+      "70 soal (format lama 80): Mendengar 30 (sekitar 23 menit, diputar dua kali), Membaca 30 (30 menit), Menulis 10 (20 menit).",
+      "Menulis: 5 karakter dari pinyin, lalu 5 kalimat dari gambar dengan kata yang diberikan. Menyusun kata menjadi kalimat tidak ada lagi.",
+      "Kalimat dari gambar: tulis kalimat lengkap yang memakai kata itu, cocok dengan gambar, dan diakhiri 。 atau ？. Satu kalimat benar lebih aman daripada kalimat panjang.",
+      "Membaca bagian 3: sebagian teks punya dua pertanyaan. Jawaban mengikuti urutan teks.",
+    ],
+    4: [
+      "70 soal (format lama 100): Mendengar 32 (sekitar 20 menit, diputar sekali), Membaca 32 (30 menit), Menulis 6 (25 menit).",
+      "Mendengar: 14 percakapan pendek, lalu percakapan panjang dan monolog dengan beberapa soal untuk satu rekaman. Baca pilihan sebelum audio mulai.",
+      "Membaca: isi kata (10), teks pendek dengan pertanyaan ★ (15), lalu isi kalimat ke dalam teks (7). Soal menyusun kalimat A-B-C tidak ada lagi.",
+      "Menulis: 5 kalimat dari gambar, lalu satu teks pendek minimal 80 karakter (pesan, catatan, e-mail). Jawab setiap butir yang diminta tugasnya.",
+    ],
+    5: [
+      "72 soal (format lama 100): Mendengar 35 (sekitar 25 menit, diputar sekali), Membaca 35 (35 menit), Menulis 2 (40 menit).",
+      "Membaca: isi kata atau kalimat (10), menyusun lima paragraf menjadi satu teks (10), lalu teks panjang (15). Untuk urutan paragraf, cari paragraf pembuka dulu, lalu ikuti kata penghubung dan kata ganti.",
+      "Menulis: cerita dari empat gambar minimal 100 karakter dan karangan topik minimal 200 karakter; sisihkan sekitar 15 dan 25 menit. Menyusun kata menjadi kalimat tidak ada lagi.",
+      "Mendengar bagian 2: satu rekaman untuk 2-3 soal. Urutan soal mengikuti urutan rekaman.",
+    ],
+  },
+  en: {
+    1: [
+      "40 questions as before: Listening 20 (about 12 minutes, each recording played twice) and Reading 20 (20 minutes). No writing section; every text has pinyin.",
+      "The true/false picture questions are gone. Listening: choose the picture for a sentence, the reply to a question, the picture for a dialogue, then a short sentence with one question.",
+      "Reading: sentence to picture, question and reply pairs, a word bank, then short texts with a ★ question. Read the ★ question first, then the text.",
+    ],
+    2: [
+      "60 questions: Listening 25 (about 17 minutes, played twice), Reading 25 (25 minutes) and, new at this level, Writing 10 (10 minutes).",
+      "Writing: 5 questions on character components (for example 女 + 马 = 妈) and 5 on writing one character from its pinyin. Get used to typing characters with a pinyin keyboard.",
+      "True/false questions are gone. Reading ends with short texts and a ★ question: look for the key word of the question in the text.",
+    ],
+    3: [
+      "70 questions (80 in the old format): Listening 30 (about 23 minutes, played twice), Reading 30 (30 minutes), Writing 10 (20 minutes).",
+      "Writing: 5 characters from pinyin, then 5 sentences about a picture with a given word. Putting words in order is gone.",
+      "Picture sentences: write one full sentence that uses the word, fits the picture and ends with 。 or ？. One correct sentence is safer than a long one.",
+      "Reading part 3: some texts carry two questions. The answers follow the order of the text.",
+    ],
+    4: [
+      "70 questions (100 in the old format): Listening 32 (about 20 minutes, played once), Reading 32 (30 minutes), Writing 6 (25 minutes).",
+      "Listening: 14 short dialogues, then longer dialogues and talks with several questions for one recording. Read the options before the audio starts.",
+      "Reading: word blanks (10), short texts with a ★ question (15), then sentences to put back into a text (7). Ordering sentences A-B-C is gone.",
+      "Writing: 5 picture sentences, then one short text of at least 80 characters (a message, a note, an e-mail). Answer every point the task asks for.",
+    ],
+    5: [
+      "72 questions (100 in the old format): Listening 35 (about 25 minutes, played once), Reading 35 (35 minutes), Writing 2 (40 minutes).",
+      "Reading: word or sentence blanks (10), five paragraphs to put in order (10), then long texts (15). For paragraph order, find the opening paragraph first, then follow the linking words and pronouns.",
+      "Writing: a story from four pictures of at least 100 characters and a topic essay of at least 200 characters; plan about 15 and 25 minutes. Putting words in order is gone.",
+      "Listening part 2: one recording for 2-3 questions. The questions follow the order of the recording.",
+    ],
+  },
+};
+
+function h3Points(level) {
+  return (H3_POINTS[state.lang] || H3_POINTS.en)[level] || et("h3Points");
 }
 
 function et(key) {
@@ -205,6 +274,7 @@ let examLoading = null;
 function loadScriptOnce(src, globalName) {
   if (typeof window[globalName] !== "undefined" || (globalName === "EXAM_PAPERS" && typeof EXAM_PAPERS !== "undefined")
     || (globalName === "EXAM_PAPERS_B" && typeof EXAM_PAPERS_B !== "undefined") || (globalName === "EXAM_PAPERS_H3" && typeof EXAM_PAPERS_H3 !== "undefined")
+    || (globalName === "EXAM_PAPERS_H3_LOW" && typeof EXAM_PAPERS_H3_LOW !== "undefined")
     || (globalName === "PICTURES" && typeof PICTURES !== "undefined")) {
     return Promise.resolve();
   }
@@ -224,6 +294,7 @@ function loadExamData() {
       loadScriptOnce("exam.js", "EXAM_PAPERS"),
       loadScriptOnce("exam_b.js", "EXAM_PAPERS_B").catch(() => null),
       loadScriptOnce("exam_h3.js", "EXAM_PAPERS_H3").catch(() => null),
+      loadScriptOnce("exam_h3_low.js", "EXAM_PAPERS_H3_LOW").catch(() => null),
     ]);
   }
   return examLoading;
@@ -231,11 +302,17 @@ function loadExamData() {
 
 // ---------- paper model ----------
 // Two original papers per level in the HSK 2.0 format: Set A (exam.js) and Set B (exam_b.js, different texts,
-// same format). Level 6 also has a paper in the HSK 3.0 format (exam_h3.js), kept as a third set, "H3", so that
-// progress, attempts and the mistake notebook tell the two formats apart the same way they tell A from B.
+// same format). Every level also has a paper in the HSK 3.0 format (exam_h3.js for level 6, exam_h3_low.js for
+// levels 1-5), kept as a third set, "H3", so that progress, attempts and the mistake notebook tell the two formats
+// apart the same way they tell A from B.
+function h3PaperData(level) {
+  return (typeof EXAM_PAPERS_H3 !== "undefined" && EXAM_PAPERS_H3[level])
+    || (typeof EXAM_PAPERS_H3_LOW !== "undefined" && EXAM_PAPERS_H3_LOW[level]) || null;
+}
+
 function examSetAvailable(level, set) {
   if (set === EXAM_H3) {
-    return typeof EXAM_PAPERS_H3 !== "undefined" && !!EXAM_PAPERS_H3[level];
+    return !!h3PaperData(level);
   }
   return set === "B" ? typeof EXAM_PAPERS_B !== "undefined" && !!EXAM_PAPERS_B[level] : true;
 }
@@ -259,7 +336,7 @@ function examSetLabel(set) {
 
 function flattenPaper(level, set = examSetFor(level)) {
   const used = (set === "B" || set === EXAM_H3) && examSetAvailable(level, set) ? set : "A";
-  const paper = used === EXAM_H3 ? EXAM_PAPERS_H3[level] : used === "B" ? EXAM_PAPERS_B[level] : EXAM_PAPERS[level];
+  const paper = used === EXAM_H3 ? h3PaperData(level) : used === "B" ? EXAM_PAPERS_B[level] : EXAM_PAPERS[level];
   let n = 0;
   const sections = paper.sections.map((section) => {
     const questions = [];
@@ -371,8 +448,9 @@ function scoreExamQuestion(q, response) {
 }
 
 function questionWeight(q) {
-  // The 300-character essay of HSK 3.0 counts twice the 150-character practical text.
-  return q.kind === "essay" ? 3 : q.kind === "compose" ? q.item.min / 150 : 1;
+  // The 300-character essay of HSK 3.0 counts twice the 150-character practical text. A task can state its own
+  // weight (the 80-character text of HSK 4 next to five one-sentence questions).
+  return q.item.weight || (q.kind === "essay" ? 3 : q.kind === "compose" ? q.item.min / 150 : 1);
 }
 
 function sectionScore(section, responses) {
@@ -1029,9 +1107,9 @@ function renderExamHome() {
     ${readinessCardHtml(level, paper, nadaBook)}
     ${h3 ? `<section class="card h3-card">
       <details open>
-        <summary><h2 class="h3">${et("h3Title")}</h2></summary>
-        <ul class="papers-list">${et("h3Points").map((line) => `<li>${esc(line)}</li>`).join("")}</ul>
-        ${typeof COURSE !== "undefined" ? `<a class="small" href="#course">${et("h3Course")}</a>` : ""}
+        <summary><h2 class="h3">${et("h3Title").replace("{n}", level)}</h2></summary>
+        <ul class="papers-list">${h3Points(level).map((line) => `<li>${esc(line)}</li>`).join("")}</ul>
+        ${level === 6 && typeof COURSE !== "undefined" ? `<a class="small" href="#course">${et("h3Course")}</a>` : ""}
       </details>
     </section>` : typeof courseHomeCardHtml === "function" ? courseHomeCardHtml(level, nadaLesson ? nadaNext.href : "") : ""}
     <section class="card paper-card" aria-label="HSK ${level} ${et("paper")}">
@@ -1046,8 +1124,8 @@ function renderExamHome() {
         <tbody>${paper.sections.map((s) => `<tr><td>${sectionName(s.id)}</td><td class="num">${s.questions.length}</td><td class="num">${s.minutes}</td><td class="num">100</td></tr>`).join("")}</tbody>
         <tfoot><tr><td>${et("total")}</td><td class="num">${totalItems}</td><td class="num">${totalMinutes}</td><td class="num">${paper.total}</td></tr></tfoot>
       </table>
-      <p class="small muted">${et("passLine")}: <b>${paper.pass}</b> / ${paper.total}${h3 ? ` <span class="tiny">${et("pass3Note")}</span>` : ""}</p>
-      ${level <= 2 && typeof ht === "function" ? `<p class="small muted tight">${ht("hsk12Write")}</p>` : ""}
+      <p class="small muted">${et("passLine")}: <b>${paper.pass}</b> / ${paper.total}${h3 ? ` <span class="tiny">${et("pass3Note").replace("{pass}", paper.pass)}</span>` : ""}</p>
+      ${level <= 2 && !h3 && typeof ht === "function" ? `<p class="small muted tight">${ht("hsk12Write")}</p>` : ""}
       <button class="btn block${nadaSection || nadaBook || nadaLesson ? " ghost" : ""}" id="start-full">${icon("exam", 18)} ${et("startFull")}</button>
       <p class="small muted center tight">${et("startFullSub")}</p>
     </section>
@@ -1067,7 +1145,7 @@ function renderExamHome() {
           <span class="hist-bar"><span style="width:${Math.round((a.total / paper.total) * 100)}%" class="${a.passed ? "ok" : ""}"></span></span>
           <b>${a.total}</b><span class="pill tiny ${a.passed ? "green" : ""}">${a.passed ? et("pass") : et("fail")}</span></li>`).join("")}</ul>
     </section>` : ""}
-    <p class="small muted note">${et(h3 ? "note3" : "note")}</p>
+    <p class="small muted note">${h3 ? et("note3").replace("{n}", level).replace("{count}", totalItems) : et("note")}</p>
     <a class="btn ghost block" href="#exam/quick">${icon("review", 18)} ${et("quick")}</a>`;
   // The page is long; these buttons bring one of its parts to the top.
   bind("[data-jump]", (el) => {
@@ -1331,9 +1409,13 @@ function runExamSession() {
         return `${pics}${stem}${choiceButtons(q, block.pics.map((_, i) => EXAM_LETTERS[i]), { grid: true, compact: true, noLetter: true })}`;
       }
       case "mc": {
-        const stem = listen ? audioPanel(q) : `<div class="ex-passage">${zhLines(it.passage)}</div>`;
-        const ask = !listen || practice || level <= 3 || feedbackShown ? (it.q ? `<p class="ex-q" lang="zh-CN">${esc(it.q)}</p>` : "") : "";
-        return `${stem}${ask}${choiceButtons(q, it.opts.map((o) => `<span lang="zh-CN">${esc(o)}</span>`))}`;
+        // The HSK 3.0 papers of levels 1-2 print pinyin over the text, the question and the options.
+        const passage = () => (it.passage_py && level <= 2
+          ? (Array.isArray(it.passage) ? it.passage : [it.passage]).map((line, i) => `<p class="ex-line with-py">${withPinyin(line, it.passage_py[i], level)}</p>`).join("")
+          : zhLines(it.passage));
+        const stem = listen ? audioPanel(q) : `<div class="ex-passage">${passage()}</div>`;
+        const ask = !listen || practice || level <= 3 || feedbackShown ? (it.q ? `<p class="ex-q with-py">${withPinyin(it.q, it.q_py, level)}</p>` : "") : "";
+        return `${stem}${ask}${choiceButtons(q, it.opts.map((o, i) => `<span class="with-py">${withPinyin(o, it.opts_py && it.opts_py[i], level)}</span>`))}`;
       }
       case "mc_group": {
         const stem = listen ? audioPanel(q) : `<div class="ex-passage">${zhLines(block.passage)}</div>`;
@@ -1393,6 +1475,7 @@ function runExamSession() {
       case "compose":
         return `<p class="small muted">${et("task")} · ${et("minChars")} ${it.min} ${et("chars")}</p>
           <div class="ex-passage"><p class="ex-line" lang="zh-CN">${esc(it.prompt)}</p></div>
+          ${it.pics ? `<div class="ex-pic-row story">${it.pics.map((p, i) => `<figure><span class="ex-letter">${i + 1}</span>${pictureSvg(p, 64)}</figure>`).join("")}</div>` : ""}
           ${practice ? `<p class="small muted">${examTranslation(it)}</p>` : ""}
           ${textAreaHtml(q, it.min >= 300 ? 16 : 10, it.min, et("minChars"))}`;
       case "summary":

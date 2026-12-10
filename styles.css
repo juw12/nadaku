@@ -1099,6 +1099,13 @@ body.hskk-on .nada-fab { display: none; }
 .papers-list a { display: block; padding: 11px 0; color: var(--ink); text-underline-offset: 3px; }
 .papers-card .tiny { font-size: 0.8rem; }
 
+/* v34: HSK 3.0 format picker and guide on the Exam page */
+.format-seg { margin-bottom: 6px; }
+.h3-card summary { cursor: pointer; list-style-position: inside; }
+.h3-card summary .h3 { display: inline; margin: 0; }
+.h3-card .papers-list li { padding: 10px 0; }
+.paper-card .tiny { font-size: 0.8rem; }
+
 /* HSK 6 strategy course (course_ui.js) */
 .cr-kicker { margin: 0 0 2px; font-size: 13px; color: var(--muted); letter-spacing: .05em; text-transform: uppercase; }
 .cr-kicker span[lang] { letter-spacing: 0; text-transform: none; font-size: 14px; }

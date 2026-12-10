@@ -1,11 +1,14 @@
-/* Nadaku HSK mock exam: full papers in the current HSK (2.0) paper format, levels 1-6.
-   Data: exam.js (EXAM_PAPERS) + pictures.js (PICTURES), loaded on first use.
+/* Nadaku HSK mock exam: full papers in the HSK 2.0 paper format, levels 1-6, and one paper in the
+   HSK 3.0 format for level 6 (the format used from 13 December 2026), chosen on the Exam page.
+   Data: exam.js (EXAM_PAPERS), exam_b.js, exam_h3.js (EXAM_PAPERS_H3) + pictures.js (PICTURES), loaded on first use.
    Loaded before app.js; everything here runs only after app.js has defined its globals. */
 "use strict";
 
 const EXAM_PROGRESS_KEY = "nadaku.exam.progress";
 const EXAM_LETTERS = "ABCDEF";
-const EXAM_SUBJECTIVE = new Set(["sentence_write", "essay", "summary"]);
+const EXAM_SUBJECTIVE = new Set(["sentence_write", "essay", "summary", "compose"]);
+// The set id of the HSK 3.0 paper. Sets "A" and "B" are the HSK 2.0 papers.
+const EXAM_H3 = "H3";
 const EXAM_LISTEN_KINDS = new Set(["pic_tf", "pic_choose", "pic_match", "mc", "mc_group", "tf_statement"]);
 
 const EXAM_TEXT = {
@@ -19,6 +22,23 @@ const EXAM_TEXT = {
     readyAbove: "{n} di atas batas lulus", readyBelow: "kurang {n} dari batas lulus", readyWeak: "Paling lemah", readyPractise: "Latih",
     readyNotOfficial: "Perkiraan dari latihanmu sendiri, bukan nilai resmi.", daysLeft: "hari lagi ke ujian", examToday: "Ujianmu hari ini", setDate: "Atur tanggal ujian", examDay: "Tanggal ujian",
     pace: "{n} kata baru per hari sampai ujian", paceDone: "Semua kata level ini sudah dipelajari",
+    fmtLabel: "Format ujian", fmt2: "HSK 2.0 (lama)", fmt3: "HSK 3.0 (baru)", fmt3Short: "format 3.0",
+    fmt3Sub: "HSK 3.0 dipakai di semua tempat ujian mulai 13 Desember 2026. Riwayat, kesiapan dan Buku salah dihitung terpisah untuk tiap format; format lama tetap ada di sini.",
+    pass3Note: "CTI belum mengumumkan batas lulus HSK 3.0. 180 (60%) dipakai di sini sebagai patokan latihan.",
+    note3: "Soal latihan orisinal yang mengikuti susunan kertas contoh resmi HSK 3.0 level 6 (82 soal), bukan soal ujian asli. Audio memakai suara Mandarin di perangkatmu, bukan rekaman ujian: untuk suara asli, kerjakan juga kertas contoh resmi di bawah.",
+    gist: "Inti teks", minChars: "minimal", task: "Tugas",
+    estimated3: "Nilai menulis adalah perkiraan otomatis dari panjang teks dan kerangka (butir yang diminta, kata penghubung). Isi dan tata bahasa tidak dinilai: bandingkan sendiri dengan contoh jawaban.",
+    h3Title: "HSK 3.0 level 6: apa yang berubah",
+    h3Points: [
+      "Mendengar 40 soal, sekitar 30 menit, diputar sekali. Bagian 1 (8 soal) tanpa pertanyaan: pilih pernyataan yang sesuai dengan rekaman. Baca empat pilihan SEBELUM audio mulai.",
+      "Bagian 2 dan 3: satu rekaman untuk 3-4 soal. Urutan soal mengikuti urutan rekaman; tandai jawaban sambil mendengar.",
+      "Membaca 40 soal dalam 40 menit: rata-rata 1 menit per soal. Isi kata (10) paling cepat: kerjakan dalam 7 menit, sisanya untuk teks panjang.",
+      "Isi kalimat (10): 6 kalimat untuk 5 celah, satu pengecoh. Lihat kata penghubung dan kata ganti di sebelum dan sesudah celah (因为, 而, 也, 这).",
+      "Menulis 45 menit, dua tugas: teks praktis 150+ karakter (sekitar 12 menit) dan karangan topik 300+ karakter (sekitar 30 menit). Tidak ada lagi ringkasan 400 karakter.",
+      "Tidak diujikan lagi: kalimat salah (语病) dan ringkasan (缩写). Pelajaran pilihan kata dan isi kalimat di Kursus HSK 6 masih berguna.",
+    ],
+    h3Course: "Buka Kursus HSK 6 (format 2.0)",
+    papersH3Trial: "Coba tampilan ujian komputer HSK 3.0 yang asli (CTI, perlu nama dan e-mail)", papersH3Sample: "Kertas contoh resmi HSK 3.0 semua level + audio (ZIP 395 MB, CTI)", papersH3Mock: "Simulasi HSK 6 format 3.0 lain, gratis (chine.in)",
     title: "Ujian HSK", lead: "Simulasi ujian lengkap dengan format kertas HSK yang berlaku sekarang: bagian, jumlah soal, waktu dan nilai.",
     paper: "Paket A", sections: "Bagian", items: "soal", min: "menit", total: "Total", passLine: "Batas lulus",
     paperSet: "Paket", setNote: "Dua kertas latihan per level dengan format yang sama; Paket B memakai teks dan soal yang berbeda.",
@@ -64,6 +84,23 @@ const EXAM_TEXT = {
     readyAbove: "{n} above the pass line", readyBelow: "{n} below the pass line", readyWeak: "Weakest", readyPractise: "Practise",
     readyNotOfficial: "An estimate from your own practice, not an official score.", daysLeft: "days to your exam", examToday: "Your exam is today", setDate: "Set your exam date", examDay: "Exam date",
     pace: "{n} new words a day until the exam", paceDone: "Every word of this level is learned",
+    fmtLabel: "Exam format", fmt2: "HSK 2.0 (old)", fmt3: "HSK 3.0 (new)", fmt3Short: "3.0 format",
+    fmt3Sub: "HSK 3.0 is used at every test centre from 13 December 2026. History, readiness and the mistake notebook are kept apart for each format; the old format stays here.",
+    pass3Note: "CTI has not published a pass mark for HSK 3.0. 180 (60%) is used here as a working line.",
+    note3: "Original practice items that follow the layout of the official HSK 3.0 level 6 sample paper (82 questions), not real exam papers. Audio uses your device's Mandarin voice, not exam recordings: for real voices, also sit the official sample paper below.",
+    gist: "Gist", minChars: "at least", task: "Task",
+    estimated3: "The writing score is an automatic estimate from length and frame (the points asked for, linking words). Content and grammar are not marked: compare with the model answer yourself.",
+    h3Title: "HSK 3.0 level 6: what changed",
+    h3Points: [
+      "Listening: 40 questions, about 30 minutes, played once. Part 1 (8 questions) has no question: choose the statement that matches the recording. Read the four options BEFORE the audio starts.",
+      "Parts 2 and 3: one recording for 3-4 questions. The questions follow the order of the recording; mark answers while you listen.",
+      "Reading: 40 questions in 40 minutes, so 1 minute each on average. Word blanks (10) are the fastest: do them in 7 minutes and keep the rest for the long texts.",
+      "Sentence gaps (10): 6 sentences for 5 gaps, one is a distractor. Look at the linking words and pronouns before and after the gap (因为, 而, 也, 这).",
+      "Writing: 45 minutes, two tasks: a practical text of 150+ characters (about 12 minutes) and a topic essay of 300+ characters (about 30 minutes). The 400-character summary is gone.",
+      "No longer tested: faulty sentences (语病) and the summary (缩写). The word choice and sentence gap lessons of the HSK 6 course still help.",
+    ],
+    h3Course: "Open the HSK 6 course (2.0 format)",
+    papersH3Trial: "Try the real HSK 3.0 computer test screen (CTI, asks for name and e-mail)", papersH3Sample: "Official HSK 3.0 sample papers, all levels + audio (ZIP 395 MB, CTI)", papersH3Mock: "Another free HSK 6 mock in the 3.0 format (chine.in)",
     title: "HSK Exam", lead: "A full mock exam in the current HSK paper format: same sections, item counts, timing and scoring.",
     paper: "Paper A", sections: "Sections", items: "items", min: "min", total: "Total", passLine: "Pass mark",
     paperSet: "Set", setNote: "Two practice papers per level in the same format; Set B uses different texts and questions.",
@@ -110,16 +147,20 @@ const OFFICIAL_PAPERS = {
   lse: "https://www.lse.ac.uk/cibl/qualifications/test-resources",
   groningen: "https://www.confuciusgroningen.nl/hskhskk-test/sample-test-papers",
   shared: "https://bit.ly/ContohSoalHSKdanHSKK",
+  h3trial: "https://hsk3demo-intl.chinesetest.cn",
+  h3sample: "https://hsk-sample-1409982902.cos.ap-beijing.myqcloud.com/HSK3.0.zip",
+  h3mock: "https://chine.in/hsk/mock-test-hsk-6-1/",
 };
 
-function officialPapersHtml(level) {
+function officialPapersHtml(level, set = "A") {
   const link = (href, label) => `<li><a href="${href}" target="_blank" rel="noopener noreferrer">${label}</a></li>`;
   return `<section class="card papers-card">
-    <details>
+    <details${set === EXAM_H3 ? " open" : ""}>
       <summary><h2 class="h3">${et("papersTitle")}</h2></summary>
       <p class="small muted tight">${et("papersSub")}</p>
       <ul class="papers-list">
-        ${link(OFFICIAL_PAPERS.level(level), et("papersLevel").replace("{n}", level))}
+        ${set === EXAM_H3 ? link(OFFICIAL_PAPERS.h3trial, et("papersH3Trial")) + link(OFFICIAL_PAPERS.h3sample, et("papersH3Sample")) + link(OFFICIAL_PAPERS.h3mock, et("papersH3Mock"))
+    : link(OFFICIAL_PAPERS.level(level), et("papersLevel").replace("{n}", level))}
         ${link(OFFICIAL_PAPERS.cti, et("papersAudio"))}
         ${link(OFFICIAL_PAPERS.lse, et("papersLse"))}
         ${link(OFFICIAL_PAPERS.groningen, et("papersGroningen"))}
@@ -139,7 +180,8 @@ let examLoading = null;
 
 function loadScriptOnce(src, globalName) {
   if (typeof window[globalName] !== "undefined" || (globalName === "EXAM_PAPERS" && typeof EXAM_PAPERS !== "undefined")
-    || (globalName === "EXAM_PAPERS_B" && typeof EXAM_PAPERS_B !== "undefined") || (globalName === "PICTURES" && typeof PICTURES !== "undefined")) {
+    || (globalName === "EXAM_PAPERS_B" && typeof EXAM_PAPERS_B !== "undefined") || (globalName === "EXAM_PAPERS_H3" && typeof EXAM_PAPERS_H3 !== "undefined")
+    || (globalName === "PICTURES" && typeof PICTURES !== "undefined")) {
     return Promise.resolve();
   }
   return new Promise((resolve, reject) => {
@@ -157,23 +199,43 @@ function loadExamData() {
       loadScriptOnce("pictures.js", "PICTURES"),
       loadScriptOnce("exam.js", "EXAM_PAPERS"),
       loadScriptOnce("exam_b.js", "EXAM_PAPERS_B").catch(() => null),
+      loadScriptOnce("exam_h3.js", "EXAM_PAPERS_H3").catch(() => null),
     ]);
   }
   return examLoading;
 }
 
 // ---------- paper model ----------
-// Two original papers per level: Set A (exam.js) and Set B (exam_b.js, different texts, same format).
+// Two original papers per level in the HSK 2.0 format: Set A (exam.js) and Set B (exam_b.js, different texts,
+// same format). Level 6 also has a paper in the HSK 3.0 format (exam_h3.js), kept as a third set, "H3", so that
+// progress, attempts and the mistake notebook tell the two formats apart the same way they tell A from B.
 function examSetAvailable(level, set) {
+  if (set === EXAM_H3) {
+    return typeof EXAM_PAPERS_H3 !== "undefined" && !!EXAM_PAPERS_H3[level];
+  }
   return set === "B" ? typeof EXAM_PAPERS_B !== "undefined" && !!EXAM_PAPERS_B[level] : true;
 }
 
+// The format picked on the Exam page: "3" (HSK 3.0) where that paper exists, otherwise "2".
+function examFormatFor(level) {
+  return state.examFormat === "3" && examSetAvailable(level, EXAM_H3) ? "3" : "2";
+}
+
 function examSetFor(level) {
+  if (examFormatFor(level) === "3") {
+    return EXAM_H3;
+  }
   return state.examSet === "B" && examSetAvailable(level, "B") ? "B" : "A";
 }
 
+// "Set A", "Set B" or "3.0 format", for the places that name a paper.
+function examSetLabel(set) {
+  return set === EXAM_H3 ? et("fmt3Short") : `${et("paperSet")} ${set || "A"}`;
+}
+
 function flattenPaper(level, set = examSetFor(level)) {
-  const paper = set === "B" && examSetAvailable(level, "B") ? EXAM_PAPERS_B[level] : EXAM_PAPERS[level];
+  const used = (set === "B" || set === EXAM_H3) && examSetAvailable(level, set) ? set : "A";
+  const paper = used === EXAM_H3 ? EXAM_PAPERS_H3[level] : used === "B" ? EXAM_PAPERS_B[level] : EXAM_PAPERS[level];
   let n = 0;
   const sections = paper.sections.map((section) => {
     const questions = [];
@@ -191,7 +253,7 @@ function flattenPaper(level, set = examSetFor(level)) {
     });
     return { id: section.id, minutes: section.minutes, questions };
   });
-  return { level, set: set === "B" && examSetAvailable(level, "B") ? "B" : "A", total: paper.total, pass: paper.pass, plays: paper.plays, sections };
+  return { level, set: used, total: paper.total, pass: paper.pass, plays: paper.plays, sections };
 }
 
 function examKey(q) {
@@ -247,6 +309,16 @@ function scoreExamQuestion(q, response) {
       }
       return lengthPart;
     }
+    case "compose": {
+      // HSK 3.0 writing: a stated minimum length and a frame (the points the task asks for, linking words).
+      const text = String(response);
+      const length = charCount(text);
+      const min = q.item.min;
+      const lengthPart = length >= min ? 1 : length >= min * 0.8 ? 0.8 : length >= min * 0.5 ? 0.5 : length >= min * 0.2 ? 0.25 : 0;
+      const points = q.item.points || [];
+      const covered = points.length ? points.filter((group) => group.some((w) => text.includes(w))).length / points.length : 1;
+      return Math.round(lengthPart * (0.5 + 0.5 * covered) * 100) / 100;
+    }
     case "summary": {
       const text = String(response);
       const length = charCount(text);
@@ -275,7 +347,8 @@ function scoreExamQuestion(q, response) {
 }
 
 function questionWeight(q) {
-  return q.kind === "essay" ? 3 : 1;
+  // The 300-character essay of HSK 3.0 counts twice the 150-character practical text.
+  return q.kind === "essay" ? 3 : q.kind === "compose" ? q.item.min / 150 : 1;
 }
 
 function sectionScore(section, responses) {
@@ -383,7 +456,8 @@ function mistakeGroups() {
 
 // ---------- readiness: an estimate from the learner's own full mocks ----------
 function examReadiness(level) {
-  const attempts = (state.examAttempts || []).filter((a) => a.level === level && a.mode === "full" && a.scores).slice(-3);
+  const h3 = examSetFor(level) === EXAM_H3;
+  const attempts = (state.examAttempts || []).filter((a) => a.level === level && a.mode === "full" && a.scores && (a.set === EXAM_H3) === h3).slice(-3);
   if (!attempts.length) {
     return null;
   }
@@ -889,7 +963,8 @@ function renderExamHome() {
   const progress = loadExamProgress();
   const totalItems = paper.sections.reduce((sum, s) => sum + s.questions.length, 0);
   const totalMinutes = paper.sections.reduce((sum, s) => sum + s.minutes, 0);
-  const attempts = (state.examAttempts || []).filter((a) => a.level === level && a.mode === "full").slice(-5).reverse();
+  const h3 = paper.set === EXAM_H3;
+  const attempts = (state.examAttempts || []).filter((a) => a.level === level && a.mode === "full" && (a.set === EXAM_H3) === h3).slice(-5).reverse();
   // When Nada's next step is "practise one exam section" or "practise your weakest part", that section becomes the one filled button
   // and the full mock exam steps back, so the page offers a single next action.
   const nadaNext = typeof guideSummary === "function" ? guideSummary().next : null;
@@ -901,7 +976,8 @@ function renderExamHome() {
   // When the next step is the mistake notebook, its button on the readiness card is the filled one.
   const nadaBook = Boolean(nadaHere) && nadaNext.id === "mistakes";
   // When the next step is a course lesson, the row of that lesson on the course card is the filled one.
-  const nadaLesson = Boolean(nadaHere) && nadaNext.id === "lesson";
+  // The HSK 6 course follows the 2.0 paper, so in the 3.0 format its card gives way to the 3.0 guide.
+  const nadaLesson = Boolean(nadaHere) && nadaNext.id === "lesson" && !h3;
   const nextTag = nadaSection && typeof gt === "function" ? `<small class="tile-next inline">${gt("next")}</small>` : "";
   view.innerHTML = `
     <h1>${et("title")}</h1>
@@ -913,21 +989,31 @@ function renderExamHome() {
       <button class="jump" type="button" data-jump=".paper-card">${et("jumpSim")}</button>
       <button class="jump" type="button" data-jump=".practice-card">${et("jumpPractice")}</button>
       ${typeof hskkHomeCardHtml === "function" ? `<button class="jump" type="button" data-jump=".hskk-card">${et("jumpSpeak")}</button>` : ""}
-      ${level === 6 && typeof COURSE !== "undefined" ? `<a class="jump go" href="#course">${et("jumpCourse")} ${icon("arrow", 16)}</a>` : ""}
+      ${level === 6 && !h3 && typeof COURSE !== "undefined" ? `<a class="jump go" href="#course">${et("jumpCourse")} ${icon("arrow", 16)}</a>` : ""}
       ${mistakeCounts().open ? `<a class="jump go" href="#exam/mistakes">${et("mbTitle")} (${mistakeCounts().open}) ${icon("arrow", 16)}</a>` : ""}
     </nav>
     ${progress ? `
       <div class="card resume-card">
-        <div><b>${et("resume")}: HSK ${progress.level} · ${et("paperSet")} ${progress.set || "A"}</b>
+        <div><b>${et("resume")}: HSK ${progress.level} · ${examSetLabel(progress.set)}</b>
           <div class="muted small">${progress.only ? et("mbRedoMode") : progress.mode === "full" ? et("simMode") : et("practiceMode")} · ${sectionName(progress.sections[progress.sectionIndex])} · ${et("question")} ${progress.qIndex + 1}</div></div>
         <div class="row"><button class="btn ghost small" id="discard">${et("discard")}</button><a class="btn small" href="#exam/go">${et("resume")}</a></div>
       </div>` : ""}
+    ${examSetAvailable(level, EXAM_H3) ? `<div class="seg format-seg" role="radiogroup" aria-label="${et("fmtLabel")}">
+        ${[["2", "fmt2"], ["3", "fmt3"]].map(([format, key]) => `<button class="seg-btn ${(h3 ? "3" : "2") === format ? "on" : ""}" role="radio" aria-checked="${(h3 ? "3" : "2") === format}" data-format="${format}">${et(key)}</button>`).join("")}
+      </div>
+      <p class="small muted tight">${et("fmt3Sub")}</p>` : ""}
     ${readinessCardHtml(level, paper, nadaBook)}
-    ${typeof courseHomeCardHtml === "function" ? courseHomeCardHtml(level, nadaLesson ? nadaNext.href : "") : ""}
+    ${h3 ? `<section class="card h3-card">
+      <details open>
+        <summary><h2 class="h3">${et("h3Title")}</h2></summary>
+        <ul class="papers-list">${et("h3Points").map((line) => `<li>${esc(line)}</li>`).join("")}</ul>
+        ${typeof COURSE !== "undefined" ? `<a class="small" href="#course">${et("h3Course")}</a>` : ""}
+      </details>
+    </section>` : typeof courseHomeCardHtml === "function" ? courseHomeCardHtml(level, nadaLesson ? nadaNext.href : "") : ""}
     <section class="card paper-card" aria-label="HSK ${level} ${et("paper")}">
-      <div class="paper-head"><h2>HSK ${level} <span class="muted">· ${et("paperSet")} ${paper.set}</span></h2>
+      <div class="paper-head"><h2>HSK ${level} <span class="muted">· ${examSetLabel(paper.set)}</span></h2>
         <span class="pill">${totalItems} ${et("items")} · ${totalMinutes} ${et("min")}</span></div>
-      ${examSetAvailable(level, "B") ? `<div class="seg seg-small set-seg" role="radiogroup" aria-label="${et("paperSet")}">
+      ${!h3 && examSetAvailable(level, "B") ? `<div class="seg seg-small set-seg" role="radiogroup" aria-label="${et("paperSet")}">
         ${["A", "B"].map((set) => `<button class="seg-btn ${set === paper.set ? "on" : ""}" role="radio" aria-checked="${set === paper.set}" data-set="${set}">${et("paperSet")} ${set}</button>`).join("")}
       </div>
       <p class="small muted tight">${et("setNote")}</p>` : ""}
@@ -936,7 +1022,7 @@ function renderExamHome() {
         <tbody>${paper.sections.map((s) => `<tr><td>${sectionName(s.id)}</td><td class="num">${s.questions.length}</td><td class="num">${s.minutes}</td><td class="num">100</td></tr>`).join("")}</tbody>
         <tfoot><tr><td>${et("total")}</td><td class="num">${totalItems}</td><td class="num">${totalMinutes}</td><td class="num">${paper.total}</td></tr></tfoot>
       </table>
-      <p class="small muted">${et("passLine")}: <b>${paper.pass}</b> / ${paper.total}</p>
+      <p class="small muted">${et("passLine")}: <b>${paper.pass}</b> / ${paper.total}${h3 ? ` <span class="tiny">${et("pass3Note")}</span>` : ""}</p>
       ${level <= 2 && typeof ht === "function" ? `<p class="small muted tight">${ht("hsk12Write")}</p>` : ""}
       <button class="btn block${nadaSection || nadaBook || nadaLesson ? " ghost" : ""}" id="start-full">${icon("exam", 18)} ${et("startFull")}</button>
       <p class="small muted center tight">${et("startFullSub")}</p>
@@ -949,7 +1035,7 @@ function renderExamHome() {
       </div>
     </section>
     ${typeof hskkHomeCardHtml === "function" ? hskkHomeCardHtml(level, nadaSection === "S" ? nextTag : "") : ""}
-    ${officialPapersHtml(level)}
+    ${officialPapersHtml(level, paper.set)}
     ${attempts.length ? `<section class="card">
       <h2 class="h3">${et("history")}</h2>
       <ul class="history">${attempts.map((a) => `
@@ -957,7 +1043,7 @@ function renderExamHome() {
           <span class="hist-bar"><span style="width:${Math.round((a.total / paper.total) * 100)}%" class="${a.passed ? "ok" : ""}"></span></span>
           <b>${a.total}</b><span class="pill tiny ${a.passed ? "green" : ""}">${a.passed ? et("pass") : et("fail")}</span></li>`).join("")}</ul>
     </section>` : ""}
-    <p class="small muted note">${et("note")}</p>
+    <p class="small muted note">${et(h3 ? "note3" : "note")}</p>
     <a class="btn ghost block" href="#exam/quick">${icon("review", 18)} ${et("quick")}</a>`;
   // The page is long; these buttons bring one of its parts to the top.
   bind("[data-jump]", (el) => {
@@ -969,6 +1055,11 @@ function renderExamHome() {
   });
   bind("[data-set]", (el) => {
     state.examSet = el.dataset.set;
+    saveState();
+    renderExamHome();
+  });
+  bind("[data-format]", (el) => {
+    state.examFormat = el.dataset.format;
     saveState();
     renderExamHome();
   });
@@ -1119,7 +1210,7 @@ function runExamSession() {
     const sec = section();
     view.innerHTML = `
       <div class="ex-intro card">
-        <p class="eyebrow">HSK ${progress.level} · ${redo ? et("mbRedoMode") : practice ? et("practiceMode") : et("simMode")}</p>
+        <p class="eyebrow">HSK ${progress.level}${paper.set === EXAM_H3 ? ` · ${et("fmt3Short")}` : ""} · ${redo ? et("mbRedoMode") : practice ? et("practiceMode") : et("simMode")}</p>
         <h1>${sectionName(sec.id)}</h1>
         <p class="ex-intro-meta">${sec.questions.length} ${et("items")} · ${practice ? "" : `${sec.minutes} ${et("min")}`}</p>
         <ol class="ex-parts">${[...new Set(sec.questions.map((q) => q.part))].map((p) => {
@@ -1275,6 +1366,11 @@ function runExamSession() {
         return `${it.words ? `<p class="small muted">${et("useWords")}</p><div class="ex-chips">${it.words.map((w) => `<span class="ex-chip" lang="zh-CN">${esc(w)}</span>`).join("")}</div>`
           : `<div class="ex-pic-solo">${pictureSvg(it.pic, 110)}</div><p class="small muted">${examTranslation({ id: it.topic_id, en: it.topic_en })}</p>`}
           ${textAreaHtml(q, 6, 80)}`;
+      case "compose":
+        return `<p class="small muted">${et("task")} · ${et("minChars")} ${it.min} ${et("chars")}</p>
+          <div class="ex-passage"><p class="ex-line" lang="zh-CN">${esc(it.prompt)}</p></div>
+          ${practice ? `<p class="small muted">${examTranslation(it)}</p>` : ""}
+          ${textAreaHtml(q, it.min >= 300 ? 16 : 10, it.min, et("minChars"))}`;
       case "summary":
         return summaryHtml(q);
       default:
@@ -1282,10 +1378,10 @@ function runExamSession() {
     }
   }
 
-  function textAreaHtml(q, rows, target) {
+  function textAreaHtml(q, rows, target, targetLabel = et("target")) {
     const value = progress.responses[q.key] || "";
     return `<textarea class="ex-text" id="ex-input" rows="${rows}" lang="zh-CN" placeholder="${et("typeHere")}">${esc(value)}</textarea>
-      <p class="small muted right"><span id="ex-count">${charCount(value)}</span> ${et("chars")}${target ? ` · ${et("target")} ${target}` : ""}</p>`;
+      <p class="small muted right"><span id="ex-count">${charCount(value)}</span> ${et("chars")}${target ? ` · ${targetLabel} ${target}` : ""}</p>`;
   }
 
   function summaryHtml(q) {
@@ -1310,9 +1406,9 @@ function runExamSession() {
     return `<div class="ex-feedback ${subjective ? "neutral" : score >= 1 ? "ok" : "bad"}" role="status">
       <b>${subjective ? et("sample") : score >= 1 ? et("correctNow") : et("wrongNow")}</b>
       ${!subjective ? `<span class="small">${et("correctAnswer")}: <b>${key}</b></span>` : ""}
-      ${subjective ? `<p lang="zh-CN">${esc(it.samples ? it.samples.join(" / ") : it.sample)}</p>` : ""}
+      ${subjective ? (q.kind === "compose" ? `<div>${zhLines(it.sample.split("\n"))}</div>` : `<p lang="zh-CN">${esc(it.samples ? it.samples.join(" / ") : it.sample)}</p>`) : ""}
       ${transcript && transcript.length ? `<div class="small"><span class="muted">${et("transcript")}:</span>${zhLines(transcript)}</div>` : ""}
-      ${translation ? `<p class="small"><span class="muted">${et("translation")}:</span> ${translation}</p>` : ""}
+      ${translation ? `<p class="small"><span class="muted">${et(q.block.gist ? "gist" : "translation")}:</span> ${translation}</p>` : ""}
       ${why ? `<p class="small"><span class="muted">${et("why")}:</span> ${esc(why)}</p>` : ""}
     </div>`;
   }
@@ -1707,7 +1803,7 @@ function renderExamResult() {
   const hasWriting = attempt.sections.includes("W");
   const isFull = attempt.mode === "full";
   view.innerHTML = `
-    <h1>${et("result")} · HSK ${attempt.level}</h1>
+    <h1>${et("result")} · HSK ${attempt.level}${full.set === EXAM_H3 ? ` <span class="muted">· ${et("fmt3Short")}</span>` : ""}</h1>
     <section class="card result-hero">
       <div class="result-score"><span class="big">${attempt.total}</span><span class="muted"> / ${maxTotal}</span></div>
       ${isFull ? `<span class="pill ${attempt.passed ? "green" : "red"}">${attempt.passed ? et("pass") : et("fail")}</span>
@@ -1715,7 +1811,7 @@ function renderExamResult() {
         : `<p class="small muted">${et("practiceMode")} · ${et("elapsed")} ${formatClock(attempt.seconds)}</p>`}
       <div class="result-sections">${paper.sections.map((s) => `
         <div class="rs-row"><span>${sectionName(s.id)}</span><span class="rs-bar"><span style="width:${attempt.scores[s.id]}%"></span></span><b>${attempt.scores[s.id]}</b></div>`).join("")}</div>
-      ${hasWriting ? `<p class="small muted">${et("estimated")}</p>` : ""}
+      ${hasWriting ? `<p class="small muted">${et(full.set === EXAM_H3 ? "estimated3" : "estimated")}</p>` : ""}
     </section>
     ${typeof guideNextHtml === "function" ? guideNextHtml() : ""}
     <section class="card">
@@ -1797,7 +1893,7 @@ function reviewCard(q, attempt) {
   const script = listening ? listeningScript(q) : null;
   const groupText = q.kind === "mc_group" || q.kind === "cloze" || q.kind === "sentence_insert" ? q.block : null;
   const stimulus = listening ? script.filter((l) => !(q.kind === "mc_group" && l.startsWith("问："))) :
-    [it.passage || (groupText && groupText.passage), it.zh, it.stmt ? `★ ${it.stmt}` : null, it.q].flat().filter(Boolean);
+    [it.passage || (groupText && groupText.passage), it.zh, it.stmt ? `★ ${it.stmt}` : null, it.q, q.kind === "compose" ? it.prompt : null].flat().filter(Boolean);
   const translation = examTranslation(groupText || it);
   const why = state.lang === "id" ? it.ex_id : it.ex_en;
   const status = subjective ? "est" : score >= 1 ? "ok" : "bad";
@@ -1816,8 +1912,9 @@ function reviewCard(q, attempt) {
     ${q.kind === "pic_match" ? `<div class="ex-pic-row">${q.block.pics.map((p, i) => `<figure><span class="ex-letter">${EXAM_LETTERS[i]}</span>${pictureSvg(p, 40)}</figure>`).join("")}</div>` : ""}
     <div class="review-stim">${zhLines(q.kind === "summary" ? [it.title || ""] : stimulus.slice(0, 12))}</div>
     ${!subjective ? `<p class="small">${et("yourAnswer")}: <b>${responseLabel(q, response)}</b> · ${et("correctAnswer")}: <b>${keyLabel(q)}</b></p>`
-      : `<p class="small">${et("yourAnswer")}: ${responseLabel(q, response)}</p><p class="small"><span class="muted">${et("sample")}:</span> <span lang="zh-CN">${esc(it.samples ? it.samples.join(" / ") : it.sample || "")}</span></p>`}
-    ${translation ? `<p class="small"><span class="muted">${et("translation")}:</span> ${translation}</p>` : ""}
+      : `<p class="small">${et("yourAnswer")}: ${responseLabel(q, response)}</p>${q.kind === "compose" ? `<p class="small muted">${charCount(response)} ${et("chars")} · ${et("minChars")} ${it.min}</p><div class="small"><span class="muted">${et("sample")}:</span>${zhLines(it.sample.split("\n"))}</div>`
+        : `<p class="small"><span class="muted">${et("sample")}:</span> <span lang="zh-CN">${esc(it.samples ? it.samples.join(" / ") : it.sample || "")}</span></p>`}`}
+    ${translation ? `<p class="small"><span class="muted">${et(q.block.gist ? "gist" : "translation")}:</span> ${translation}</p>` : ""}
     ${why ? `<p class="small"><span class="muted">${et("why")}:</span> ${esc(why)}</p>` : ""}
     </div>
   </details>`;
@@ -1877,10 +1974,10 @@ function renderMistakes() {
   let armed = false;
   view.innerHTML = `${head}
     ${groups.length > 1 ? `<div class="seg seg-small" role="radiogroup" aria-label="${et("paperSet")}">
-      ${groups.map((g) => `<button class="seg-btn ${g === group ? "on" : ""}" role="radio" aria-checked="${g === group}" data-group="${g.id}">HSK ${g.level} · ${g.set} (${g.rows.length})</button>`).join("")}
+      ${groups.map((g) => `<button class="seg-btn ${g === group ? "on" : ""}" role="radio" aria-checked="${g === group}" data-group="${g.id}">HSK ${g.level} · ${g.set === EXAM_H3 ? "3.0" : g.set} (${g.rows.length})</button>`).join("")}
     </div>` : ""}
     <section class="card mb-head">
-      <p class="mb-count"><span class="big">${group.rows.length}</span> ${et("mbOpen")} <span class="muted">· HSK ${group.level} · ${et("paperSet")} ${group.set}${counts.fixed ? ` · ${counts.fixed} ${et("mbFixed")}` : ""}</span></p>
+      <p class="mb-count"><span class="big">${group.rows.length}</span> ${et("mbOpen")} <span class="muted">· HSK ${group.level} · ${examSetLabel(group.set)}${counts.fixed ? ` · ${counts.fixed} ${et("mbFixed")}` : ""}</span></p>
       <button class="btn block" type="button" id="mb-redo">${icon("restart", 18)} ${et("mbRedo")} (${redoRows.length})</button>
       <p class="small muted center tight" id="mb-note">${et("mbRedoSub")}</p>
     </section>

@@ -1088,6 +1088,11 @@ function runExamSession() {
       clearTimer();
       return;
     }
+    if (practice && state.timerOff) {
+      clock.textContent = kt("paceOff");
+      clock.classList.remove("low");
+      return;
+    }
     if (practice) {
       const spent = (progress.spent[section().id] || 0) + (progress.sectionStarted ? (Date.now() - progress.sectionStarted) / 1000 : 0);
       // Practice has no time limit: the clock shows the time used against the exam time and turns red past it.
@@ -1157,7 +1162,8 @@ function runExamSession() {
         <div class="ex-bar-left"><b>HSK ${progress.level} · ${sectionName(sec.id)}</b><span class="muted small" lang="zh-CN">${PART_ZH[q.part]}</span></div>
         <div class="ex-bar-mid small">${et("question")} <b>${q.n}</b> <span class="muted">(${pos}/${sec.questions.length})</span></div>
         <div class="ex-bar-right">
-          <span class="ex-clock ${practice ? "practice" : ""}" id="ex-clock" aria-label="${practice ? et("elapsed") : et("min")}">--:--</span>
+          ${practice ? `<button type="button" class="ex-clock practice" id="ex-clock" title="${kt("paceToggle")}">--:--</button>`
+    : `<span class="ex-clock" id="ex-clock" aria-label="${et("min")}">--:--</span>`}
           <button class="icon-btn" id="ex-sheet" aria-label="${et("sheet")}">${icon("chart", 18)}</button>
           <button class="icon-btn" id="ex-exit" aria-label="${et("exit")}">${icon("close", 18)}</button>
         </div>
@@ -1344,6 +1350,12 @@ function runExamSession() {
     clearTimer();
     examTimer = setInterval(tick, 1000);
     tick();
+    if (practice) {
+      document.getElementById("ex-clock").onclick = () => {
+        timerToggle();
+        tick();
+      };
+    }
     if (isListening(q) && !feedbackShown) {
       startListening(q);
     }

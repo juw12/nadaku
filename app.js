@@ -64,7 +64,7 @@ const STRINGS = {
     noAudio: "Rekaman untuk kata ini belum terpasang (jalankan finish_audio.bat).",
     shadowHold: "Tahan & tirukan", shadowMine: "Suaramu", shadowTip: "Dengarkan, lalu tahan tombol rekam dan tirukan kalimatnya (offline).",
     shadowGood: "Bagus, panjang ucapan pas", shadowShort: "Terlalu singkat, ucapkan seluruh kalimat", shadowLong: "Terlalu panjang, coba lebih lancar",
-    onlineSpeech: "Pengenalan suara online (Chrome, butuh internet)",
+    onlineSpeech: "Pengenalan suara online (Chrome, butuh internet)", timerSetting: "Jam di latihan dan tes latihan",
     indoTitle: "Khusus lidah Indonesia", indoDesc: "Kata serapan Hokkien yang sudah kamu kenal + jebakan pinyin",
     loanTitle: "Kata yang sudah kamu tahu", loanDesc: "Kata-kata ini masuk ke bahasa Indonesia dari bahasa Hokkien. Di sebelahnya: kata Mandarin yang dipakai sekarang.",
     trapTitle: "Jebakan pinyin", trapDesc: "Huruf pinyin yang paling sering salah dibaca penutur bahasa Indonesia. Ketuk kata untuk mendengar penutur asli.",
@@ -121,7 +121,7 @@ const STRINGS = {
     noAudio: "Recording for this word is not installed yet (run finish_audio.bat).",
     shadowHold: "Hold & repeat", shadowMine: "Your voice", shadowTip: "Listen, then hold the record button and repeat the line (offline).",
     shadowGood: "Good, length matches", shadowShort: "Too short, say the whole line", shadowLong: "Too long, try more fluently",
-    onlineSpeech: "Online speech recognition (Chrome, needs internet)",
+    onlineSpeech: "Online speech recognition (Chrome, needs internet)", timerSetting: "Clock in drills and practice tests",
     indoTitle: "Made for Indonesian speakers", indoDesc: "Hokkien loanwords you already know + pinyin traps",
     loanTitle: "Words you already know", loanDesc: "These words came into Indonesian from Hokkien. Next to each: the Mandarin word used today.",
     trapTitle: "Pinyin traps", trapDesc: "Pinyin letters Indonesian speakers most often misread. Tap a word to hear a native speaker.",
@@ -1284,7 +1284,7 @@ function mascotSay(mood, text, size = 64) {
 
 // ---------- Continue: what is unfinished, one press away (Home and Practice) ----------
 // The version shown in Profile. The newest entry of versions.json must carry the same number (a self-test checks it).
-const APP_VERSION = "32";
+const APP_VERSION = "33";
 const CONTINUE_TEXT = {
   id: {
     title: "Lanjutkan dari terakhir", go: "Lanjutkan", course: "Kursus HSK 6",
@@ -2671,6 +2671,7 @@ function runExam() {
   const missed = [];
   const startedAt = Date.now();
   const secondsUsed = () => Math.round((Date.now() - startedAt) / 1000);
+  const clockText = () => (state.timerOff ? kt("paceOff") : courseClock(secondsUsed()));
 
   function promptHtml(q) {
     const w = q.word;
@@ -2705,7 +2706,7 @@ function runExam() {
         <h1>${t("result")} · HSK ${state.level}</h1>
         <div class="card center"><div style="font-size:52px;font-weight:800">${score}<span class="muted" style="font-size:20px"> ${t("ofTen")}</span></div>
         <p>${t("readiness")}: <b>${score * 10}%</b></p>
-        <p class="muted small" id="qq-time">${state.lang === "id" ? "Waktu" : "Time"} ${courseClock(usedAtEnd)} · ${Math.round(usedAtEnd / questions.length)} ${state.lang === "id" ? "detik per soal" : "s per question"}</p>
+        ${state.timerOff ? "" : `<p class="muted small" id="qq-time">${state.lang === "id" ? "Waktu" : "Time"} ${courseClock(usedAtEnd)} · ${Math.round(usedAtEnd / questions.length)} ${state.lang === "id" ? "detik per soal" : "s per question"}</p>`}
         <div class="row wrap" style="justify-content:center">${missed.map((w) => `<span class="pill" style="font-size:18px">${zh(w.hanzi)} ${w.pinyin}</span>`).join("")}</div></div>
         ${guideNextHtml()}
         ${missed.length ? `<button class="btn block" id="add">${t("addMissed")}</button>` : ""}
@@ -2730,7 +2731,7 @@ function runExam() {
     view.innerHTML = `
       <div class="progress" role="progressbar" aria-valuemin="0" aria-valuemax="${questions.length}" aria-valuenow="${index}"><div style="width:${(index / questions.length) * 100}%"></div></div>
       <div class="cr-bar qq-bar"><h1 class="sub">${index + 1}/${questions.length}</h1>
-        <span class="cr-pace" id="qq-clock" role="timer" aria-label="${state.lang === "id" ? "Waktu" : "Time"}">${courseClock(secondsUsed())}</span></div>
+        <button class="cr-pace${state.timerOff ? " wait" : ""}" id="qq-clock" type="button" title="${kt("paceToggle")}">${clockText()}</button></div>
       <div class="card">${promptHtml(q)}</div>
       <div class="options" style="${zhOptions ? "grid-template-columns:1fr 1fr" : ""}">
         ${q.options.map((o, i) => `<button class="option ${zhOptions ? "zh" : ""}" data-i="${i}"><span class="key" aria-hidden="true">${i + 1}</span> ${optionLabel(q, o)}</button>`).join("")}
@@ -2740,6 +2741,11 @@ function runExam() {
       play.onclick = () => playWord(q.word);
       playWord(q.word);
     }
+    document.getElementById("qq-clock").onclick = (event) => {
+      timerToggle();
+      event.currentTarget.textContent = clockText();
+      event.currentTarget.classList.toggle("wait", Boolean(state.timerOff));
+    };
     let locked = false;
     const pick = (i) => {
       if (locked || !q.options[i]) {
@@ -2780,7 +2786,7 @@ function runExam() {
       clearInterval(clockTimer);
       return;
     }
-    clock.textContent = courseClock(secondsUsed());
+    clock.textContent = clockText();
   }, 1000);
 }
 
@@ -2884,6 +2890,7 @@ function renderSettings() {
         ${select("goal", [10, 20, 30, 50, 80].map((g) => `<option ${g === state.goal ? "selected" : ""}>${g}</option>`).join(""))}</div>
       <div class="list-item"><label for="exam-date" style="flex:1">${et("examDay")}</label>
         <input type="date" id="exam-date" value="${esc(state.examDate || "")}"></div>
+      <label class="list-item set-check" for="timer"><span style="flex:1">${t("timerSetting")}</span><input type="checkbox" id="timer" ${state.timerOff ? "" : "checked"}></label>
     </section>
     <section class="card set-card" aria-labelledby="set-look">
       <h2 id="set-look">${t("setLook")}</h2>
@@ -2933,6 +2940,10 @@ function renderSettings() {
   };
   document.getElementById("online").onchange = (e) => {
     state.onlineSpeech = e.target.checked;
+    saveState();
+  };
+  document.getElementById("timer").onchange = (e) => {
+    state.timerOff = !e.target.checked;
     saveState();
   };
   document.getElementById("theme").onchange = (e) => {

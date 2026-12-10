@@ -1134,6 +1134,8 @@ body.hskk-on .nada-fab { display: none; }
 .cr-bar .back-link { margin-bottom: 0; min-height: 44px; }
 .cr-bar-right { display: flex; align-items: center; gap: 8px; flex: none; }
 .cr-pace { min-width: 50px; padding: 2px 8px; border: 1px solid var(--line); border-radius: 4px; background: var(--surface); font-variant-numeric: tabular-nums; font-weight: 700; font-size: 14px; text-align: center; }
+button.cr-pace, button.ex-clock { font-family: inherit; color: var(--ink); cursor: pointer; }
+button.cr-pace { min-height: 32px; }
 .cr-pace.wait { color: var(--muted); }
 .cr-pace.over { color: #fff; background: var(--seal); border-color: var(--seal); }
 .qq-bar { margin-bottom: 12px; }

@@ -1272,6 +1272,66 @@
         `audio waits ${audioWaits} start ${startText} over ${overText} red ${overRed} kept ${JSON.stringify(kept)} stopped ${stopped} fresh ${freshClock} line ${timeLine}`);
     }
 
+    // v33: the clock can be switched off and on by a tap on it, in Profile, and in the vocabulary quiz.
+    {
+      const paceOf = () => document.getElementById("cr-pace");
+      const keepCourse = JSON.stringify(state.course);
+      const keepOff = state.timerOff;
+      state.timerOff = false;
+      courseRun = null;
+      location.hash = "course/l1.d1";
+      route();
+      await settle();
+      const isButton = paceOf().tagName === "BUTTON" && paceOf().title === kt("paceToggle");
+      paceOf().click();
+      const offShown = state.timerOff === true && paceOf().textContent === kt("paceOff") && paceOf().classList.contains("wait");
+      courseRun.spent = 0;
+      await new Promise((resolve) => setTimeout(resolve, 1200));
+      const notCounting = courseRun.spent === 0;
+      const offIndex = courseRun.order[0];
+      view.querySelectorAll("#cr-item .ex-choice")[0].click();
+      document.getElementById("cr-check").click();
+      const notKept = courseRun.times[offIndex] === undefined;
+      document.getElementById("cr-next").click();
+      const staysOff = paceOf().textContent === kt("paceOff");
+      courseRun.order = [offIndex];
+      courseRun.done = true;
+      renderCourseRun();
+      const noTimeLine = Boolean(view.querySelector(".cr-score")) && !view.querySelector(".cr-time");
+      courseRun = null;
+      location.hash = "course/l1.d1";
+      route();
+      await settle();
+      paceOf().click();
+      const backOn = state.timerOff === false && paceOf().textContent === "0:15" && !paceOf().classList.contains("wait");
+      courseRun = null;
+
+      location.hash = "me";
+      route();
+      await settle();
+      const box = document.getElementById("timer");
+      const boxOn = Boolean(box) && box.checked;
+      box.checked = false;
+      box.onchange({ target: box });
+      const boxSwitchesOff = state.timerOff === true;
+      location.hash = "exam/quick";
+      route();
+      await settle();
+      document.getElementById("go").click();
+      const quizClock = document.getElementById("qq-clock");
+      const quizOff = Boolean(quizClock) && quizClock.textContent === kt("paceOff");
+      quizClock.click();
+      const quizOn = state.timerOff === false && /^0:0\d$/.test(document.getElementById("qq-clock").textContent);
+      location.hash = "course";
+      route();
+      await settle();
+      state.timerOff = keepOff;
+      state.course = JSON.parse(keepCourse);
+      check("v33 clock switch: a tap on the drill clock switches it off (it says so, counts nothing, keeps no time, and the result has no time line) and on again; the Profile switch does the same, and the vocabulary quiz follows it",
+        isButton && offShown && notCounting && notKept && staysOff && noTimeLine && backOn && boxOn && boxSwitchesOff && quizOff && quizOn,
+        `button ${isButton} off ${offShown} still ${notCounting} not kept ${notKept} stays ${staysOff} no line ${noTimeLine} on ${backOn} box ${boxOn}/${boxSwitchesOff} quiz ${quizOff}/${quizOn}`);
+    }
+
     // UI: summary drill (read, write with the story hidden, estimate with checklist and model answer)
     courseRun = null;
     location.hash = "course/l5.d1";
@@ -2587,6 +2647,12 @@
     const practiceClock = document.getElementById("ex-clock") ? document.getElementById("ex-clock").textContent : "";
     check("v32: section practice shows the time used against the exam time of the section (HSK 6 reading: 50 minutes)",
       /^00:0\d \/ 50:00$/.test(practiceClock), practiceClock);
+    document.getElementById("ex-clock").click();
+    const practiceOff = document.getElementById("ex-clock").textContent;
+    document.getElementById("ex-clock").click();
+    const practiceOn = document.getElementById("ex-clock").textContent;
+    check("v33: a tap on the section-practice clock switches it off and on again",
+      practiceOff === kt("paceOff") && /^00:0\d \/ 50:00$/.test(practiceOn) && !state.timerOff, `${practiceOff} -> ${practiceOn}`);
     const shownFirst = flattenPaper(6, "A").sections.find((s) => s.id === "R").questions[0];
     view.querySelector(`.ex-choice[data-v="${wrongOf(shownFirst)}"]`).click();
     document.getElementById("ex-check").click();

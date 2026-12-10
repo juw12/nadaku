@@ -1048,11 +1048,11 @@
     renderExamHome();
     view.querySelector('.format-seg [data-format="2"]').click();
     const back = { head: view.querySelector(".paper-card .paper-head h2").textContent, pill: view.querySelector(".paper-card .paper-head .pill").textContent, sets: view.querySelectorAll(".set-seg [data-set]").length, history: view.querySelectorAll(".history li").length, guide: Boolean(view.querySelector(".h3-card")) };
-    check("HSK 3.0: at HSK 6 the Exam page offers 2.0 and 3.0; 3.0 shows the 82-question paper, its guide and the official 3.0 links, keeps the 2.0 history and readiness out, and a session started there is saved as 3.0; other levels have no picker and stay on 2.0; switching back brings the 2.0 paper, its A/B sets and its history",
+    check("HSK 3.0: at HSK 6 the Exam page offers 2.0 and 3.0; 3.0 shows the 82-question paper, its guide and the official 3.0 links, keeps the 2.0 history and readiness out, and a session started there is saved as 3.0; another level keeps the chosen format and has the same picker; switching back brings the 2.0 paper, its A/B sets and its history",
       formatButtons.length === 2 && before.pill.startsWith("101 ") && before.sets === 2 && before.history === 1 && !before.guide && before.ready
         && picked.pill.startsWith("82 ") && picked.pill.includes("115") && picked.head.includes("3.0") && picked.sets === 0 && picked.history === 0 && picked.guide && !picked.ready
         && picked.links.includes("hsk3demo-intl.chinesetest.cn") && state.examFormat === "2"
-        && !!h3Progress && h3Progress.set === EXAM_H3 && level3Set === "A" && level3Picker === 0
+        && !!h3Progress && h3Progress.set === EXAM_H3 && level3Set === EXAM_H3 && level3Picker === 2
         && back.pill.startsWith("101 ") && back.sets === 2 && back.history === 1 && !back.guide && back.head.includes("A"),
       `${before.head} ${before.pill} -> ${picked.head} ${picked.pill} sets ${picked.sets} history ${picked.history} guide ${picked.guide} ready ${picked.ready} -> ${back.head} ${back.pill} | progress ${h3Progress && h3Progress.set} level 3 ${level3Set}/${level3Picker}`);
 
@@ -1086,6 +1086,146 @@
       localStorage.setItem(EXAM_PROGRESS_KEY, keepH3.progress);
     }
     for (const [key, value] of [["examFormat", keepH3.format], ["examSet", keepH3.set], ["examLevel", keepH3.level], ["examAttempts", keepH3.attempts]]) {
+      if (value === undefined) {
+        delete state[key];
+      } else {
+        state[key] = value;
+      }
+    }
+    location.hash = "exam";
+    route();
+    await new Promise((resolve) => setTimeout(resolve, 40));
+
+    // ---------- v36: HSK 3.0 format for levels 1-5 ----------
+    const lowShapes = {
+      1: "L:12:5+5+5+5 R:20:5+5+5+5",
+      2: "L:17:5+10+10 R:25:5+5+10+5 W:10:5+5",
+      3: "L:23:10+10+10 R:30:10+10+10 W:20:5+5",
+      4: "L:20:14+18 R:30:10+15+7 W:25:5+1",
+      5: "L:25:19+16 R:35:10+10+15 W:40:1+1",
+    };
+    const lowCounts = { 1: 40, 2: 60, 3: 70, 4: 70, 5: 72 };
+    const lowChoices = (q) => (q.kind === "pic_match" ? q.block.pics : q.kind === "match_qa" ? q.block.opts : q.kind === "fill_bank" ? q.block.bank
+      : q.kind === "sentence_insert" ? q.block.sents : q.item.opts || q.item.pics);
+    const lowIssues = [];
+    const lowScores = [];
+    for (const level of [1, 2, 3, 4, 5]) {
+      if (!examSetAvailable(level, EXAM_H3)) {
+        lowIssues.push(`HSK${level}: no 3.0 paper`);
+        continue;
+      }
+      const paper = flattenPaper(level, EXAM_H3);
+      const questions = paper.sections.flatMap((s) => s.questions);
+      const shape = paper.sections.map((s) => `${s.id}:${s.minutes}:${[...new Set(s.questions.map((q) => q.part))].map((p) => s.questions.filter((q) => q.part === p).length).join("+")}`).join(" ");
+      if (shape !== lowShapes[level] || questions.length !== lowCounts[level] || paper.total !== 100 * paper.sections.length || paper.pass !== paper.total * 0.6 || paper.set !== EXAM_H3) {
+        lowIssues.push(`HSK${level}: ${shape} ${questions.length} ${paper.pass}/${paper.total}`);
+      }
+      for (const q of questions) {
+        const translated = (q.block.id && q.block.en) || (q.item.id && q.item.en);
+        const pics = [q.item.pic, ...(q.item.pics || []), ...(q.block.pics || [])].filter(Boolean);
+        if (!translated || pics.some((pic) => !PICTURES[pic])) {
+          lowIssues.push(`HSK${level} q${q.n}: translation or picture`);
+        }
+        if (EXAM_SUBJECTIVE.has(q.kind)) {
+          if (!(q.item.samples ? q.item.samples.length : q.item.sample)) {
+            lowIssues.push(`HSK${level} q${q.n}: no model answer`);
+          }
+        } else if (q.kind === "char_write") {
+          if ([...q.item.ans].length !== 1 || !q.item.py || !q.item.ex_id || !q.item.ex_en) {
+            lowIssues.push(`HSK${level} q${q.n}: character question`);
+          }
+        } else {
+          const choices = lowChoices(q) || [];
+          if (!Number.isInteger(q.item.ans) || q.item.ans < 0 || q.item.ans >= choices.length || new Set(choices).size !== choices.length || !q.item.ex_id || !q.item.ex_en) {
+            lowIssues.push(`HSK${level} q${q.n}: key or explanation`);
+          }
+        }
+        // Pinyin is printed at levels 1 and 2 only, as on the official papers.
+        const pinyin = Boolean(q.item.opts_py || q.block.opts_py || q.block.bank_py || q.item.passage_py);
+        if (q.kind === "mc" && (level <= 2) !== Boolean(q.item.opts_py && q.item.opts_py.length === q.item.opts.length)) {
+          lowIssues.push(`HSK${level} q${q.n}: pinyin of the options`);
+        } else if (level > 2 && pinyin) {
+          lowIssues.push(`HSK${level} q${q.n}: pinyin above level 2`);
+        }
+      }
+      const oldTexts = new Set([...cjkStrings(EXAM_PAPERS[level]), ...cjkStrings(EXAM_PAPERS_B[level])]);
+      const repeats = cjkStrings(EXAM_PAPERS_H3_LOW[level]).filter((text) => oldTexts.has(text));
+      if (repeats.length) {
+        lowIssues.push(`HSK${level}: ${repeats.length} texts repeat a 2.0 paper (${repeats[0].slice(0, 12)})`);
+      }
+      const key = Object.fromEntries(questions.map((q) => [q.key, q.kind === "sentence_write" ? q.item.samples[0] : q.kind === "compose" ? q.item.sample : q.item.ans]));
+      const full = examTotals(paper, key);
+      const blank = examTotals(paper, {});
+      lowScores.push(`${level}:${full.total}/${paper.total}:${blank.total}`);
+      if (full.total !== paper.total || !full.passed || blank.total !== 0 || blank.passed) {
+        lowIssues.push(`HSK${level}: key scores ${full.total}, empty ${blank.total}`);
+      }
+    }
+    check("HSK 3.0 levels 1-5: each level has a paper with the sections, parts, question counts and minutes of its official sample (40, 60, 70, 70, 72 questions), a valid key, an explanation and a translation on every question, pictures that exist, pinyin at levels 1-2 only, no long text of the 2.0 papers; the key with the model answers scores full marks and an empty paper 0",
+      lowIssues.length === 0 && lowScores.length === 5, `${lowIssues.slice(0, 4).join(" | ")} ${lowScores.join(" ")}`);
+
+    const hsk4Writing = flattenPaper(4, EXAM_H3).sections.find((s) => s.id === "W");
+    const hsk4Text = hsk4Writing.questions.find((q) => q.kind === "compose");
+    const hsk4TextOnly = sectionScore(hsk4Writing, { [hsk4Text.key]: hsk4Text.item.sample });
+    const hsk5Writing = flattenPaper(5, EXAM_H3).sections.find((s) => s.id === "W");
+    const hsk5StoryOnly = sectionScore(hsk5Writing, { [hsk5Writing.questions[0].key]: hsk5Writing.questions[0].item.sample });
+    check("HSK 3.0 levels 1-5: the 80-character text of HSK 4 is worth half of its writing section, the 100-character picture story of HSK 5 a third",
+      hsk4TextOnly === 50 && hsk5StoryOnly === 33, `HSK 4 text only ${hsk4TextOnly}, HSK 5 story only ${hsk5StoryOnly}`);
+
+    const keepLow = { format: state.examFormat, set: state.examSet, level: state.examLevel, progress: localStorage.getItem(EXAM_PROGRESS_KEY) };
+    saveExamProgress(null);
+    state.examFormat = "3";
+    const lowHome = [1, 2, 3, 4, 5].map((level) => {
+      state.examLevel = level;
+      renderExamHome();
+      return {
+        pill: view.querySelector(".paper-card .paper-head .pill").textContent, rows: view.querySelectorAll(".paper-card .paper-table tbody tr").length,
+        guide: view.querySelector(".h3-card h2") ? view.querySelector(".h3-card h2").textContent : "", points: view.querySelectorAll(".h3-card li").length,
+        picker: view.querySelectorAll(".format-seg [data-format]").length, note: view.querySelector(".note").textContent,
+        oldNote: typeof ht === "function" && view.textContent.includes(ht("hsk12Write")), pass: view.querySelector(".paper-card").textContent.includes(level === 1 ? "120" : "180"),
+        hsk6Mock: [...view.querySelectorAll(".papers-card a")].some((a) => a.href.includes("chine.in")),
+        ownSample: [...view.querySelectorAll(".papers-card a")].some((a) => a.href === driveFile(H3_DRIVE[level].paper)),
+      };
+    });
+    check("HSK 3.0 levels 1-5: with 3.0 picked, the Exam page of every level shows its own paper (question count, sections, 60% line), its own guide, the note with its level and count, and the official sample of that level; the HSK 1-2 'no writing' note and the HSK 6 mock link stay out",
+      lowHome.every((home, i) => home.pill.startsWith(`${lowCounts[i + 1]} `) && home.rows === (i === 0 ? 2 : 3) && home.guide.includes(`level ${i + 1}`) && home.points >= 3 && home.picker === 2
+        && home.note.includes(`level ${i + 1}`) && home.note.includes(`${lowCounts[i + 1]} `) && !home.note.includes("{") && !home.oldNote && home.pass && !home.hsk6Mock && home.ownSample),
+      lowHome.map((home) => `${home.pill}/${home.rows}/${home.points}/${home.oldNote}/${home.ownSample}`).join(" | "));
+
+    const lowSession = (level, sectionId, qIndex) => {
+      saveExamProgress({ level, set: EXAM_H3, mode: "practice", sections: [sectionId], sectionIndex: 0, qIndex, responses: {}, flags: [],
+        started: Date.now(), sectionStarted: null, spent: {}, played: {}, intro: false, noted: [] });
+      runExamSession();
+    };
+    lowSession(1, "R", 15);
+    const hsk1Text = { passagePy: view.querySelectorAll(".ex-passage .ex-py").length, choicePy: view.querySelectorAll(".ex-choice .ex-py").length, questionPy: view.querySelectorAll(".ex-q .ex-py").length, choices: view.querySelectorAll(".ex-choice").length };
+    const hsk1Question = flattenPaper(1, EXAM_H3).sections[1].questions[15];
+    view.querySelector(`.ex-choice[data-v="${hsk1Question.item.ans}"]`).click();
+    document.getElementById("ex-check").click();
+    const hsk1Feedback = view.querySelector(".ex-feedback") ? view.querySelector(".ex-feedback").className : "";
+    lowSession(2, "W", 0);
+    const hsk2Component = { chips: view.querySelectorAll(".ex-chip").length, chipPy: view.querySelectorAll(".ex-chip .ex-py").length };
+    lowSession(2, "W", 5);
+    const hsk2Char = Boolean(view.querySelector("input.ex-char"));
+    lowSession(3, "R", 0);
+    const hsk3Py = view.querySelectorAll(".ex-py").length;
+    lowSession(4, "R", 25);
+    const hsk4Gap = view.querySelectorAll(".ex-choice").length;
+    lowSession(5, "R", 10);
+    const hsk5Order = view.querySelectorAll(".ex-choice").length;
+    lowSession(5, "W", 0);
+    const hsk5Story = { pics: view.querySelectorAll(".ex-pic-row.story svg").length, task: view.querySelector(".ex-body").textContent.includes("100") };
+    check("HSK 3.0 levels 1-5: an HSK 1 reading text shows pinyin over the text, the question and its three options and marks the key right; HSK 2 writing offers six character components without pinyin, then a box for one character; HSK 3 shows no pinyin; an HSK 4 sentence gap offers the sentences of its text; HSK 5 offers five paragraphs to order and a four-picture story of 100+ characters",
+      hsk1Text.passagePy >= 1 && hsk1Text.choicePy === 3 && hsk1Text.questionPy === 1 && hsk1Text.choices === 3 && hsk1Feedback.includes("ok")
+        && hsk2Component.chips === 6 && hsk2Component.chipPy === 0 && hsk2Char && hsk3Py === 0 && hsk4Gap === 3 && hsk5Order === 5 && hsk5Story.pics === 4 && hsk5Story.task,
+      `HSK 1 ${JSON.stringify(hsk1Text)} ${hsk1Feedback} | HSK 2 ${JSON.stringify(hsk2Component)} ${hsk2Char} | HSK 3 ${hsk3Py} | HSK 4 ${hsk4Gap} | HSK 5 ${hsk5Order} ${JSON.stringify(hsk5Story)}`);
+    document.body.classList.remove("exam-focus");
+    if (keepLow.progress === null) {
+      localStorage.removeItem(EXAM_PROGRESS_KEY);
+    } else {
+      localStorage.setItem(EXAM_PROGRESS_KEY, keepLow.progress);
+    }
+    for (const [key, value] of [["examFormat", keepLow.format], ["examSet", keepLow.set], ["examLevel", keepLow.level]]) {
       if (value === undefined) {
         delete state[key];
       } else {

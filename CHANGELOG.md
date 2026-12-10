@@ -4,6 +4,19 @@ Generated from `versions.json` by `scripts/make_changelog.py`. Do not edit by ha
 
 Built from the commit subjects and pull request titles of juw12/nadaku. It starts at v4, the first commit in the repository.
 
+## v36 - 2026-12-10: HSK 3.0 format for HSK 1 to 5
+
+- Asked for: make the HSK 3.0 mode for every HSK level, not only HSK 6.
+- Exam page, HSK 1 to 5: the switch 'HSK 2.0 (old)' / 'HSK 3.0 (new)' is now on every level. The old papers (Set A, Set B) and your history stay as they are.
+- Each 3.0 paper follows that level's official sample paper and is written new for Nadaku: HSK 1 40 questions in 32 minutes, HSK 2 60 in 52, HSK 3 70 in 73, HSK 4 70 in 75, HSK 5 72 in 100.
+- HSK 1 and 2 show pinyin above the characters, as the real paper does. From HSK 3 there is no pinyin.
+- Writing starts at HSK 2: pick the missing part of a character and write characters from pinyin. HSK 3 adds a sentence for a picture, HSK 4 a short text of 80 characters, HSK 5 a story from four pictures (100 characters) and a topic essay (200).
+- New reading tasks: HSK 4 has sentences to put into gaps, HSK 5 has five paragraphs to put in order.
+- Recordings play twice at HSK 1 to 3 and once at HSK 4 and 5.
+- A short list on the page says what is different from the old paper at that level.
+- No pass marks are published for the 3.0 papers yet. Nadaku uses 60 % as a working line and says so.
+- 4 new checks (234 in all).
+
 ## v35 - 2026-12-10: The official HSK 3.0 samples, file by file
 
 - Asked for: see if bit.ly/ContohSoalHSKdanHSKK has anything to add.

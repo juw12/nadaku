@@ -653,7 +653,7 @@ h1, h2, .brand, .hero .big, .tile b { font-family: "Source Serif 4", "Noto Serif
 .ex-line:last-child { margin-bottom: 0; }
 .ex-stem, .ex-word { font-size: 20px; line-height: 1.7; margin: 10px 0 14px; text-align: center; }
 .ex-word { font-size: 26px; }
-.ex-stem .ex-py, .ex-word .ex-py, .ex-bank .ex-py, .ex-chip .ex-py { display: block; font-size: 13px; color: var(--muted); line-height: 1.2; letter-spacing: .02em; }
+.ex-stem .ex-py, .ex-word .ex-py, .ex-bank .ex-py, .ex-chip .ex-py, .with-py .ex-py { display: block; font-weight: 400; font-size: 13px; color: var(--muted); line-height: 1.2; letter-spacing: .02em; }
 .ex-q { font-size: 18px; font-weight: 600; margin: 12px 0 8px; }
 .ex-stmt { font-size: 18px; margin: 12px 0; padding: 10px 12px; border: 1px dashed var(--line); }
 .ex-choices { display: grid; gap: 8px; margin: 8px 0 14px; }

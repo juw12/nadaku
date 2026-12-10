@@ -2,6 +2,7 @@
    Routes: #course (lesson list), #course/l5 (lesson), #course/l5.d1 (drill), #course/l5.d1.x (retry the missed items).
    A lesson page shows notes, then worked examples (answer and thinking closed until asked), then drills.
    Drills marked optional (the typing ones) do not count towards finishing a lesson.
+   A lesson can also have one "endless" drill (#course/l1.g1): course_gen.js builds new items for every round.
    Progress lives in state.course. The summary (缩写) score is an automatic estimate from key points, length and title. */
 "use strict";
 
@@ -26,6 +27,11 @@ const COURSE_TEXT = {
     drills: "Latihan",
     items: "soal",
     retryMissed: "Ulangi yang salah",
+    endless: "Soal baru setiap ronde",
+    endlessNote: "Setiap ronde disusun baru dari {p} pola kesalahan dan {n} kalimat berbeda, jadi kalimat yang sama lama tidak muncul lagi. Tidak dihitung untuk menyelesaikan pelajaran.",
+    endlessTag: "soal baru setiap ronde",
+    newRound: "Ronde baru",
+    lastScore: "terakhir",
     check: "Periksa",
     next: "Lanjut",
     finish: "Lihat hasil",
@@ -116,6 +122,11 @@ const COURSE_TEXT = {
     drills: "Drills",
     items: "items",
     retryMissed: "Retry the missed ones",
+    endless: "New questions every round",
+    endlessNote: "Every round is built fresh from {p} fault patterns and {n} different sentences, so the same sentence does not come back for a long time. It does not count towards finishing the lesson.",
+    endlessTag: "new questions every round",
+    newRound: "New round",
+    lastScore: "last",
     check: "Check",
     next: "Next",
     finish: "See result",
@@ -208,7 +219,7 @@ function courseState() {
     state.course = {};
   }
   const store = state.course;
-  for (const key of ["best", "lastPct", "missed", "texts"]) {
+  for (const key of ["best", "lastPct", "missed", "texts", "gen", "genRun"]) {
     if (!store[key] || typeof store[key] !== "object") {
       store[key] = {};
     }
@@ -220,9 +231,14 @@ function courseLesson(id) {
   return COURSE.lessons.find((lesson) => lesson.id === id) || null;
 }
 
+// One drill of a lesson: a fixed one, or the lesson's "new questions every round" drill.
+function courseLessonDrill(lesson, id) {
+  return lesson.drills.find((d) => d.id === id) || (lesson.endless && lesson.endless.id === id ? lesson.endless : null);
+}
+
 function courseDrill(id) {
   for (const lesson of COURSE.lessons) {
-    const drill = lesson.drills.find((d) => d.id === id);
+    const drill = courseLessonDrill(lesson, id);
     if (drill) {
       return { lesson, drill };
     }
@@ -342,7 +358,26 @@ function courseStopTimer() {
   }
 }
 
+// Fills a "new every round" drill. fresh: build new items (course_gen.js) and keep how they were built in
+// state.course.genRun, so "retry the missed ones" and a restart show that same round. Otherwise rebuild the kept round.
+function courseGenFill(drill, fresh) {
+  const store = courseState();
+  let specs = fresh ? null : store.genRun[drill.id];
+  let items = Array.isArray(specs) ? specs.map(genItem) : [];
+  if (!items.length || items.includes(null)) {
+    specs = genRoundSpecs(drill.gen.kind, drill.gen.n, store.gen);
+    items = specs.map(genItem);
+    store.genRun[drill.id] = specs;
+    store.missed[drill.id] = [];
+    saveState();
+  }
+  drill.items = items;
+}
+
 function courseStartRun(lesson, drill, retry) {
+  if (drill.gen) {
+    courseGenFill(drill, !retry);
+  }
   const missed = (courseState().missed[drill.id] || []).filter((index) => drill.items[index]);
   const useRetry = retry && missed.length > 0;
   courseRun = {
@@ -537,7 +572,7 @@ function renderCourseScreen(arg) {
     renderCourseLesson(lesson);
     return;
   }
-  const drill = lesson.drills.find((d) => d.id === `${parts[0]}.${parts[1]}`);
+  const drill = courseLessonDrill(lesson, `${parts[0]}.${parts[1]}`);
   if (!drill) {
     renderCourseLesson(lesson);
     return;
@@ -564,11 +599,33 @@ function renderCourseHome() {
     <ol class="cr-lessons">
       ${COURSE.lessons.map((lesson) => `<li><a class="cr-lesson${next && lesson.id === next.id ? " current" : ""}" href="#course/${lesson.id}">
         <span class="cr-num" aria-hidden="true">${courseLessonNumber(lesson)}</span>
-        <span class="cr-main"><b>${cz(lesson.title)}</b><span class="small muted">${lesson.part ? `<span class="cr-part">${esc(cl(lesson.part))}</span> · ` : ""}<span lang="zh-CN">${esc(lesson.zh)}</span></span></span>
+        <span class="cr-main"><b>${cz(lesson.title)}</b><span class="small muted">${lesson.part ? `<span class="cr-part">${esc(cl(lesson.part))}</span> · ` : ""}<span lang="zh-CN">${esc(lesson.zh)}</span>${lesson.endless ? ` · ${kt("endlessTag")}` : ""}</span></span>
         ${courseStatusPill(lesson)}
       </a></li>`).join("")}
     </ol>
     <p class="small muted note">${kt("honest")}</p>`;
+}
+
+// The "new questions every round" card of a lesson. Its button is the filled one once the fixed drills are done.
+function courseEndlessHtml(lesson, primary) {
+  const store = courseState();
+  const drill = lesson.endless;
+  const last = store.lastPct[drill.id];
+  const missed = (store.missed[drill.id] || []).length;
+  const totals = genTotals();
+  const note = kt("endlessNote").replace("{p}", totals.patterns).replace("{n}", totals.all.toLocaleString(state.lang === "en" ? "en-GB" : "id-ID"));
+  return `<section class="card cr-endless" aria-label="${kt("endless")}">
+      <h2 class="h3">${kt("endless")}</h2>
+      <p class="small muted tight">${note}</p>
+      <div class="cr-endless-row">
+        <div class="cr-main"><b>${cz(drill.title)}</b>
+          <span class="small muted">${typeof last === "number" ? `${kt("lastScore")} ${last}%` : kt("notStarted")}</span></div>
+        <div class="row wrap">
+          ${missed ? `<a class="btn ghost small" data-run href="#course/${drill.id}.x">${kt("retryMissed")} (${missed})</a>` : ""}
+          <a class="btn small${primary ? "" : " ghost"}" data-run href="#course/${drill.id}">${kt("newRound")}</a>
+        </div>
+      </div>
+    </section>`;
 }
 
 function renderCourseLesson(lesson) {
@@ -609,7 +666,7 @@ function renderCourseLesson(lesson) {
       <h2 class="h3">${kt("drills")}</h2>
       <ul class="cr-drills">${drillRows}</ul>
       ${hasOptional ? `<p class="small muted tight cr-optional-note">${kt("optionalNote")}</p>` : ""}
-    </section>`}
+    </section>${lesson.endless ? courseEndlessHtml(lesson, !firstOpen) : ""}`}
     <div class="cr-nav">
       ${previous ? `<a class="btn ghost small" href="#course/${previous.id}">${icon("back", 16)} ${kt("prevLesson")}</a>` : "<span></span>"}
       ${following ? `<a class="btn ghost small" href="#course/${following.id}">${kt("nextLesson")} ${icon("arrow", 16)}</a>` : ""}
@@ -735,13 +792,13 @@ function courseFeedbackHtml(item, response, score, holdTranscript = false) {
   }
   const right = score >= 1;
   let answer = "";
-  if (item.k === "judge") {
-    const flaw = item.type ? COURSE_FLAW_TYPES[item.type] : null;
-    answer = item.ok ? `<p class="small">${kt("judgeFine")}</p>`
-      : `${flaw ? `<p class="small"><span class="muted">${kt("type")}:</span> <b lang="zh-CN">${esc(flaw.zh)}</b> · ${esc(cl(flaw.label))}</p>` : ""}
+  const flaw = item.type ? COURSE_FLAW_TYPES[item.type] : null;
+  const flawLines = `${flaw ? `<p class="small"><span class="muted">${kt("type")}:</span> <b lang="zh-CN">${esc(flaw.zh)}</b> · ${esc(cl(flaw.label))}</p>` : ""}
          ${item.fix ? `<p><span class="muted small">${kt("fix")}:</span> <span lang="zh-CN">${esc(item.fix)}</span></p>` : ""}`;
+  if (item.k === "judge") {
+    answer = item.ok ? `<p class="small">${kt("judgeFine")}</p>` : flawLines;
   } else if (item.k === "mc") {
-    answer = `<p class="small"><span class="muted">${kt("answer")}:</span> <b>${EXAM_LETTERS[item.a]}</b> <span lang="zh-CN">${esc(item.opts[item.a])}</span></p>`;
+    answer = `<p class="small"><span class="muted">${kt("answer")}:</span> <b>${EXAM_LETTERS[item.a]}</b> <span lang="zh-CN">${esc(item.opts[item.a])}</span></p>${flawLines}`;
   } else if (item.k === "insert") {
     answer = `<p class="small"><span class="muted">${kt("answer")}:</span> <b>${item.a.map((option, blank) => `(${blank + 1}) ${EXAM_LETTERS[option]}`).join(" · ")}</b></p>`;
   }
@@ -981,7 +1038,8 @@ function renderCourseResult(lesson, drill) {
   const total = items.reduce((sum, item) => sum + courseItemWeight(item), 0);
   const got = items.reduce((sum, item, position) => sum + courseItemWeight(item) * (run.scores[run.order[position]] || 0), 0);
   const missed = (store.missed[drill.id] || []).length;
-  const nextDrill = lesson.drills.slice(lesson.drills.indexOf(drill) + 1).find((later) => !later.optional);
+  const endless = Boolean(drill.gen);
+  const nextDrill = endless ? null : lesson.drills.slice(lesson.drills.indexOf(drill) + 1).find((later) => !later.optional);
   const following = COURSE.lessons[courseLessonNumber(lesson) + 1];
   const verdict = lesson.id === "l0" ? "" : run.pct >= 80 ? kt("resultGood") : run.pct >= 60 ? kt("resultMid") : kt("resultLow");
 
@@ -1015,6 +1073,7 @@ function renderCourseResult(lesson, drill) {
   const retryFirst = missed > 0 && run.pct < 80 && !weakestLesson;
   const forwardClass = `btn block${retryFirst ? " ghost" : ""}`;
   const forward = weakestLesson ? `<a class="${forwardClass}" href="#course/${weakestLesson.id}">${kt("lesson")} ${courseLessonNumber(weakestLesson)} · ${cz(weakestLesson.title)} ${icon("arrow", 16)}</a>`
+    : endless ? `<a class="${forwardClass}" data-run href="#course/${drill.id}">${kt("newRound")} ${icon("arrow", 16)}</a>`
     : nextDrill ? `<a class="${forwardClass}" data-run href="#course/${nextDrill.id}">${cz(nextDrill.title)} ${icon("arrow", 16)}</a>`
     : following ? `<a class="${forwardClass}" href="#course/${following.id}">${kt("nextLesson")} ${icon("arrow", 16)}</a>` : "";
   const retryLink = missed ? `<a class="btn block${retryFirst ? "" : " ghost"}" data-run href="#course/${drill.id}.x">${kt("retryMissed")} (${missed})</a>` : "";
@@ -1023,13 +1082,14 @@ function renderCourseResult(lesson, drill) {
     <h1>${kt("result")}</h1>
     <section class="card cr-result" role="status">
       <div class="cr-score">${run.pct}%</div>
-      <p class="muted tight">${cz(drill.title)} · ${Math.round(got * 10) / 10} / ${total} ${kt("scoreLine")}${run.retry ? "" : ` · ${kt("best")} ${store.best[drill.id]}%`}</p>
+      <p class="muted tight">${cz(drill.title)} · ${Math.round(got * 10) / 10} / ${total} ${kt("scoreLine")}${run.retry || endless ? "" : ` · ${kt("best")} ${store.best[drill.id]}%`}</p>
       ${verdict ? `<p class="tight">${verdict}</p>` : ""}
     </section>
     ${breakdown}
     <div class="cr-actions">
       ${retryFirst ? retryLink + forward : forward + retryLink}
-      <a class="btn ghost block" data-run href="#course/${drill.id}">${kt("again")}</a>
+      ${endless ? "" : `<a class="btn ghost block" data-run href="#course/${drill.id}">${kt("again")}</a>`}
+      ${!endless && lesson.endless ? `<a class="btn ghost block" data-run href="#course/${lesson.endless.id}">${kt("endless")}</a>` : ""}
       <a class="btn ghost block" href="#course/${lesson.id}">${kt("backLesson")}</a>
     </div>`;
   bind("[data-run]", () => {

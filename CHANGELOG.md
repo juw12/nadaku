@@ -4,6 +4,16 @@ Generated from `versions.json` by `scripts/make_changelog.py`. Do not edit by ha
 
 Built from the commit subjects and pull request titles of juw12/nadaku. It starts at v4, the first commit in the repository.
 
+## v30 - 2026-12-10: New 语病 questions in every round
+
+- Asked for: the questions keep repeating, make it endless. The drills of the HSK 6 course are small fixed sets, so a second go showed the same sentences.
+- Lessons 1 and 2 (Reading part 1, the faulty sentence) now have a card 'New questions every round'. Lesson 1 gives 8 sentences to judge right or wrong, lesson 2 gives 5 questions in exam format: four sentences, pick the faulty one.
+- The sentences are built in the app from 36 fault patterns: 1,961 faulty and 2,837 correct, 4,798 different sentences in all. That is a large number, not an endless one. Counted: 80 rounds in a row, lesson 1 and lesson 2 in turn, brought no sentence back. With lesson 1 alone the first sentence comes back in round 163. With lesson 2 alone it is round 51, because each question there uses three correct sentences.
+- Each answer shows the fault type, the corrected sentence and the reason. 'Retry the missed ones' brings back the same round, also after a restart. These rounds do not count towards finishing a lesson. How far you are is saved with the account, so a second device carries on and does not start over.
+- Not in this version: new questions every round for the other exam parts (word choice, listening, reading passages, writing). Their answer keys need a second check before they can be built by rule. The fixed drills are unchanged and still repeat.
+- The sentences and keys were written and checked by the assistant against the standard HSK 6 fault types, not by a teacher. The local test run was skipped because the PC was over its load limit. The checks ran on GitHub.
+- 217 checks, cache v34. PR #21.
+
 ## v29 - 2026-12-09: A slow start says which file it waited in
 
 - Seen in the installed Windows app with v28, window in front the whole time: a page load of 341.9 seconds. Every file was in after 12.8 seconds. The first read of the saved data, now timed where it happens, took 0 seconds, and the app's own script 20 milliseconds. So the saved data and the app's own script are ruled out for that load.

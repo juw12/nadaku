@@ -1126,7 +1126,8 @@ body.hskk-on .nada-fab { display: none; }
 .cr-drills li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 0; border-top: 1px solid var(--line); }
 .cr-drills li:first-child { border-top: 0; padding-top: 0; }
 .cr-drills li:last-child { padding-bottom: 0; }
-.cr-drills .btn.small, .cr-nav .btn.small { min-height: 44px; display: inline-flex; align-items: center; gap: 6px; }
+.cr-drills .btn.small, .cr-nav .btn.small, .cr-endless-row .btn.small { min-height: 44px; display: inline-flex; align-items: center; gap: 6px; }
+.cr-endless-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-top: 12px; }
 .cr-nav { display: flex; justify-content: space-between; gap: 10px; margin: 16px 0; }
 .cr-bar { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
 .cr-bar .back-link { margin-bottom: 0; min-height: 44px; }

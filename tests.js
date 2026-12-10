@@ -3602,6 +3602,409 @@
       `hit ${quickHit} net ${healthy.log.network} | stuck ${viaNetwork} page ${pageViaNetwork} in ${stuckMs} ms | offline waits ${waitsOffline} then ${offlineText} | miss ${missText} kept ${kept.join(",")} | install stuck ${installStuckEnd}/${installStuck.log.skipWaiting} fine ${installFineEnd}/${precached.length} failed ${installFailedEnd}/${installFailed.log.skipWaiting} | activate ${activateStuckEnd}/${activateStuck.log.claim}`);
   }
 
+  // ---------- v38: parts of a mock, a bigger 3.0 question bank, the guide to passing HSK 3.0 ----------
+  if (typeof cutPaper === "function" && typeof mixPaperData === "function" && typeof renderExamGuide === "function" && typeof EXAM_PAPERS_H3_MORE !== "undefined") {
+    const settle38 = () => new Promise((resolve) => setTimeout(resolve, 40));
+    const keep38 = JSON.stringify(state);
+    const keepProgress38 = localStorage.getItem(EXAM_PROGRESS_KEY);
+    const shapeOf = (paper) => paper.sections.map((s) => `${s.id}:${s.minutes}:${[...new Set(s.questions.map((q) => q.part))].map((p) => s.questions.filter((q) => q.part === p).length).join("+")}`).join(" ");
+    const countOf = (paper) => paper.sections.reduce((sum, s) => sum + s.questions.length, 0);
+
+    // --- cutting a paper down to parts ---
+    const paper38 = flattenPaper(6, EXAM_H3);
+    const all38 = paperParts(paper38);
+    const cutListening = cutPaper(paper38, { L: [1, 3] });
+    const cutEssay = cutPaper(paper38, { W: [2] });
+    const cutNote = cutPaper(paper38, { W: [1] });
+    const cutNothing = cutPaper(paper38, {});
+    const keptNumbers = cutListening.sections[0].questions.map((q) => q.n);
+    check("parts: a 3.0 paper cut down to chosen parts keeps only those questions with their own numbers, gives each section the share of its time that the kept questions weigh (HSK 6 listening parts 1 and 3: 20 questions, 15 of 30 minutes; the 300-character essay alone 30 of 45 minutes, the 150-character text 15), and leaves the whole paper as it was",
+      JSON.stringify(all38) === '{"L":[1,2,3],"R":[1,2,3],"W":[1,2]}' && cutListening.sections.length === 1 && keptNumbers.length === 20 && keptNumbers[0] === 1 && keptNumbers[8] === 29 && keptNumbers[19] === 40
+        && cutListening.sections[0].minutes === 15 && cutListening.sections[0].questions[8].first && cutEssay.sections[0].minutes === 30 && cutEssay.sections[0].questions.length === 1
+        && cutNote.sections[0].minutes === 15 && cutNothing.sections.length === 0 && cutPaper(paper38, null) === paper38 && countOf(paper38) === 82
+        && partsAreAll(paper38, null) && partsAreAll(paper38, all38) && !partsAreAll(paper38, { L: [1, 2, 3], R: [1, 2, 3], W: [1] }) && !partsAreAll(paper38, { L: [1, 2, 3], R: [1, 2, 3] }),
+      `${JSON.stringify(all38)} | listening ${keptNumbers.length} q ${keptNumbers[0]}..${keptNumbers[19]} in ${cutListening.sections[0].minutes} min | essay ${cutEssay.sections[0].minutes} note ${cutNote.sections[0].minutes} | nothing ${cutNothing.sections.length}`);
+
+    // --- the part picker of the Exam page ---
+    saveExamProgress(null);
+    state.examFormat = "3";
+    state.examLevel = 6;
+    state.examMix = false;
+    renderExamHome();
+    const pickBox = (id) => view.querySelector(`[data-pick="${id}"]`);
+    const tick = (box, on) => {
+      box.checked = on;
+      box.dispatchEvent(new Event("change"));
+    };
+    const pickSum = () => document.getElementById("pick-sum").textContent;
+    const pickerAll = { parts: view.querySelectorAll("[data-pick]").length, sections: view.querySelectorAll("[data-pick-sec]").length, sum: pickSum() };
+    document.getElementById("pick-none").click();
+    const pickerNone = { sum: pickSum(), timed: document.getElementById("pick-timed").disabled, practice: document.getElementById("pick-practice").disabled };
+    tick(pickBox("L:2"), true);
+    tick(pickBox("R:1"), true);
+    const listeningBox = view.querySelector('[data-pick-sec="L"]');
+    const pickerTwo = { sum: pickSum(), half: listeningBox.checked && listeningBox.indeterminate, writing: view.querySelector('[data-pick-sec="W"]').checked, timed: document.getElementById("pick-timed").disabled };
+    document.getElementById("pick-timed").click();
+    const pickedTimed = loadExamProgress();
+    saveExamProgress(null);
+    renderExamHome();
+    document.getElementById("pick-none").click();
+    tick(pickBox("W:2"), true);
+    document.getElementById("pick-practice").click();
+    const pickedPractice = loadExamProgress();
+    saveExamProgress(null);
+    renderExamHome();
+    tick(view.querySelector('[data-pick-sec="W"]'), false);
+    const sectionOff = [pickBox("W:1").checked, pickBox("W:2").checked, pickSum()];
+    document.getElementById("pick-all").click();
+    document.getElementById("pick-timed").click();
+    const pickedAll = loadExamProgress();
+    saveExamProgress(null);
+    check("parts: the Exam page lists every part of the paper with a box (8 parts in 3 sections at HSK 6); with nothing picked the two start buttons are off; listening part 2 with reading part 1 counts 30 questions in 25 minutes and starts a timed partial mock of those parts only; the essay alone starts as practice; a section box switches all its parts; every part picked is the full mock again",
+      pickerAll.parts === 8 && pickerAll.sections === 3 && pickerAll.sum.includes("82") && pickerAll.sum.includes("115")
+        && pickerNone.timed && pickerNone.practice && !/\d/.test(pickerNone.sum)
+        && pickerTwo.sum.includes("30") && pickerTwo.sum.includes("25") && pickerTwo.half && !pickerTwo.writing && !pickerTwo.timed
+        && !!pickedTimed && pickedTimed.mode === "custom" && JSON.stringify(pickedTimed.parts) === '{"L":[2],"R":[1]}' && pickedTimed.sections.join("") === "LR" && pickedTimed.set === EXAM_H3 && !pickedTimed.mix
+        && !!pickedPractice && pickedPractice.mode === "practice" && JSON.stringify(pickedPractice.parts) === '{"W":[2]}' && pickedPractice.sections.join("") === "W"
+        && sectionOff[0] === false && sectionOff[1] === false && sectionOff[2].includes("80")
+        && !!pickedAll && pickedAll.mode === "full" && !pickedAll.parts && pickedAll.sections.join("") === "LRW",
+      `all ${JSON.stringify(pickerAll)} | none ${JSON.stringify(pickerNone)} | two ${JSON.stringify(pickerTwo)} | timed ${pickedTimed && `${pickedTimed.mode} ${JSON.stringify(pickedTimed.parts)}`} | practice ${pickedPractice && `${pickedPractice.mode} ${JSON.stringify(pickedPractice.parts)}`} | section off ${sectionOff.join("/")} | all ${pickedAll && `${pickedAll.mode} ${JSON.stringify(pickedAll.parts)}`}`);
+    location.hash = "exam";
+    await settle38();
+
+    // --- skipping a section and a part while the mock runs ---
+    const confirmYes = () => {
+      const yes = document.querySelector(".ex-dialog [data-yes]");
+      if (yes) {
+        yes.click();
+      }
+      return Boolean(yes);
+    };
+    state.examAttempts = [];
+    state.examBest = { ...(state.examBest || {}), 6: 123 };
+    saveExamProgress({ level: 6, set: EXAM_H3, mode: "full", sections: ["L", "R", "W"], sectionIndex: 0, qIndex: 0, responses: {}, flags: [],
+      started: Date.now(), sectionStarted: null, spent: {}, played: {}, intro: true, noted: [] });
+    runExamSession();
+    const introL = { meta: view.querySelector(".ex-intro-meta").textContent, skip: Boolean(document.getElementById("skip-section")) };
+    document.getElementById("skip-section").click();
+    const askedSection = confirmYes();
+    const afterSkipL = loadExamProgress();
+    const introR = view.querySelector(".ex-intro-meta").textContent;
+    document.getElementById("begin").click();
+    const readingQs = paper38.sections[1].questions;
+    const firstChoice = view.querySelector(`.ex-choice[data-v="${readingQs[0].item.ans}"]`);
+    if (firstChoice) {
+      firstChoice.click();
+    }
+    const answeredFirst = loadExamProgress().responses[readingQs[0].key];
+    document.getElementById("ex-sheet").click();
+    const sheetCells = document.querySelectorAll(".ex-dialog .sheet-cell").length;
+    document.querySelector(".ex-dialog [data-skip-part]").click();
+    const askedPart = confirmYes();
+    const afterSkipPart = loadExamProgress();
+    const partTwoFirst = readingQs.find((q) => q.part === 2);
+    const hereChoice = view.querySelector(`.ex-choice[data-v="${partTwoFirst.item.ans}"]`);
+    if (hereChoice) {
+      hereChoice.click();
+    }
+    document.getElementById("ex-sheet").click();
+    const cellsAfter = [...document.querySelectorAll(".ex-dialog .sheet-cell")];
+    const cellNumbers = [cellsAfter[0].textContent, cellsAfter[cellsAfter.length - 1].textContent];
+    cellsAfter[cellsAfter.length - 1].click();
+    document.getElementById("ex-next").click();
+    const askedOpen = confirmYes();
+    const introW = view.querySelector(".ex-intro-meta") ? view.querySelector(".ex-intro-meta").textContent : "";
+    document.getElementById("skip-section").click();
+    confirmYes();
+    const partial = state.examAttempts[state.examAttempts.length - 1];
+    const leftOver = loadExamProgress();
+    renderExamResult();
+    const partialPage = { note: document.getElementById("partial-note") ? document.getElementById("partial-note").textContent : "", verdict: view.querySelectorAll(".result-hero .pill").length,
+      rows: view.querySelectorAll(".result-hero .rs-row").length, parts: view.querySelectorAll(".paper-table tbody tr").length, text: view.querySelector(".result-hero").textContent };
+    renderExamHome();
+    const partialHome = { history: view.querySelectorAll(".history li").length, ready: Boolean(view.querySelector(".ready-score")) };
+    check("parts: in a running full mock the section start page offers 'skip this section' and the answer sheet 'skip the rest of this part'; skipping listening, then reading part 1 after one answer, leaves reading parts 2-3 (questions 51 to 80), and skipping writing ends the exam as a partial mock: scored on what was sat (1 of 30 right = 3), no pass or fail, kept out of the mock history, the readiness estimate and the best score",
+      introL.meta.includes("40") && introL.meta.includes("30") && introL.skip && askedSection
+        && afterSkipL.sections.join("") === "RW" && !afterSkipL.parts.L && introR.includes("40")
+        && answeredFirst === readingQs[0].item.ans && sheetCells === 40 && askedPart
+        && JSON.stringify(afterSkipPart.parts.R) === "[2,3]" && afterSkipPart.qIndex === 0 && afterSkipPart.responses[readingQs[0].key] === undefined
+        && cellNumbers.join("-") === "51-80" && askedOpen && introW.includes("2")
+        && !!partial && partial.mode === "custom" && partial.sections.join("") === "R" && JSON.stringify(partial.parts) === '{"R":[2,3]}' && partial.scores.R === 3 && partial.total === 3 && partial.passed === false
+        && leftOver === null && state.examBest[6] === 123
+        && partialPage.note.includes("30") && partialPage.note.includes("82") && partialPage.verdict === 0 && partialPage.rows === 1 && partialPage.parts === 2 && partialPage.text.includes(et("partialMode"))
+        && partialHome.history === 0 && !partialHome.ready,
+      `L intro ${introL.meta}/${introL.skip} | after L ${afterSkipL.sections.join("")} R intro ${introR} | first ${answeredFirst} cells ${sheetCells} | after part ${JSON.stringify(afterSkipPart.parts)} at ${afterSkipPart.qIndex} | cells ${cellNumbers.join("-")} W intro ${introW} | attempt ${partial && `${partial.mode} ${partial.sections} ${JSON.stringify(partial.parts)} ${JSON.stringify(partial.scores)} ${partial.passed}`} | best ${state.examBest[6]} | page ${JSON.stringify(partialPage).slice(0, 200)} | home ${JSON.stringify(partialHome)}`);
+
+    const attemptsBefore = state.examAttempts.length;
+    saveExamProgress({ level: 6, set: EXAM_H3, mode: "custom", sections: ["W"], sectionIndex: 0, qIndex: 0, responses: {}, flags: [], parts: { W: [1] },
+      started: Date.now(), sectionStarted: null, spent: {}, played: {}, intro: true, noted: [] });
+    runExamSession();
+    const onlyIntro = view.querySelector(".ex-intro-meta").textContent;
+    document.getElementById("skip-section").click();
+    confirmYes();
+    const nothingLeft = loadExamProgress() === null && attemptsBefore === state.examAttempts.length;
+    saveExamProgress({ level: 6, set: EXAM_H3, mode: "practice", sections: ["R"], sectionIndex: 0, qIndex: 0, responses: {}, flags: [], parts: { R: [2] },
+      started: Date.now(), sectionStarted: null, spent: {}, played: {}, intro: false, noted: [] });
+    runExamSession();
+    const practiceFirst = view.querySelector(".ex-choice") ? view.querySelectorAll(".ex-choice").length : 0;
+    document.getElementById("ex-sheet").click();
+    const practiceCells = [...document.querySelectorAll(".ex-dialog .sheet-cell")].map((cell) => cell.textContent);
+    document.querySelector(".ex-dialog [data-close]").click();
+    saveExamProgress(null);
+    check("parts: skipping the only section left ends the run without a result; a practice run of one part shows only its questions (HSK 6 reading part 2: questions 51 to 60, six sentences to choose from) and a partial writing mock of the 150-character text gets 15 minutes",
+      onlyIntro.includes("15") && nothingLeft && practiceFirst === 6 && practiceCells.length === 10 && practiceCells[0] === "51" && practiceCells[9] === "60",
+      `intro ${onlyIntro} | nothing ${nothingLeft} | practice ${practiceFirst} choices, cells ${practiceCells[0]}..${practiceCells[practiceCells.length - 1]} (${practiceCells.length})`);
+    document.body.classList.remove("exam-focus");
+    location.hash = "exam";
+    await settle38();
+
+    // --- the mixed paper: the same shape, other questions ---
+    const mixIssues = [];
+    const mixSizes = [];
+    const identity = (q) => `${q.kind}|${JSON.stringify(q.item)}`;
+    const mixSeen = [];
+    for (const level of [1, 2, 3, 4, 5, 6]) {
+      const fixed = flattenPaper(level, EXAM_H3);
+      const size = mixBankSize(level);
+      mixSizes.push(`${level}:${size.total}/${countOf(fixed)}${size.made ? `(${size.made} made)` : ""}`);
+      if (size.total < 2 * countOf(fixed)) {
+        mixIssues.push(`HSK${level}: bank of ${size.total}`);
+      }
+      const seen = new Set();
+      let previous = "";
+      for (let round = 1; round <= 6; round += 1) {
+        const mixed = flattenPaper(level, EXAM_H3, { round, v: MIX_VERSION });
+        const again = flattenPaper(level, EXAM_H3, { round, v: MIX_VERSION });
+        const questions = mixed.sections.flatMap((s) => s.questions);
+        const print = questions.map(identity).join("\n");
+        if (shapeOf(mixed) !== shapeOf(fixed) || mixed.set !== EXAM_H3 || !mixed.mix || mixed.total !== fixed.total || mixed.pass !== fixed.pass) {
+          mixIssues.push(`HSK${level} round ${round}: shape ${shapeOf(mixed)}`);
+        }
+        if (print !== again.sections.flatMap((s) => s.questions).map(identity).join("\n")) {
+          mixIssues.push(`HSK${level} round ${round}: not the same paper twice`);
+        }
+        if (print === previous) {
+          mixIssues.push(`HSK${level} round ${round}: same as the round before`);
+        }
+        previous = print;
+        const key = {};
+        for (const q of questions) {
+          seen.add(identity(q));
+          key[q.key] = q.kind === "sentence_write" ? q.item.samples[0] : EXAM_SUBJECTIVE.has(q.kind) ? q.item.sample : q.item.ans;
+          const choices = q.kind === "pic_match" ? q.block.pics : q.kind === "match_qa" ? q.block.opts : q.kind === "fill_bank" ? q.block.bank : q.kind === "sentence_insert" ? q.block.sents : q.item.opts || q.item.pics;
+          if (!EXAM_SUBJECTIVE.has(q.kind) && q.kind !== "char_write" && choices && (!Number.isInteger(q.item.ans) || q.item.ans < 0 || q.item.ans >= choices.length)) {
+            mixIssues.push(`HSK${level} round ${round} q${q.n}: key out of range`);
+          }
+          if ([q.item.pic, ...(q.item.pics || []), ...(q.block.pics || [])].filter(Boolean).some((pic) => !PICTURES[pic])) {
+            mixIssues.push(`HSK${level} round ${round} q${q.n}: picture`);
+          }
+          if (level <= 2 && q.kind === "mc" && !(q.item.opts_py && q.item.opts_py.length === q.item.opts.length)) {
+            mixIssues.push(`HSK${level} round ${round} q${q.n}: options without pinyin`);
+          }
+          if (q.origin !== undefined && q.origin !== null && !/^(A|B|H3|M)\|[LRWT]\d-\d+-\d+$/.test(q.origin)) {
+            mixIssues.push(`HSK${level} round ${round} q${q.n}: origin ${q.origin}`);
+          }
+        }
+        const full = examTotals(mixed, key);
+        const blank = examTotals(mixed, {});
+        if (full.total !== mixed.total || blank.total !== 0) {
+          mixIssues.push(`HSK${level} round ${round}: key scores ${full.total}, empty ${blank.total}`);
+        }
+      }
+      mixSeen.push(seen.size);
+      if (seen.size < 2 * countOf(fixed)) {
+        mixIssues.push(`HSK${level}: six rounds show ${seen.size} different questions`);
+      }
+    }
+    const highBank = mixBankSize(EXAM_HIGH);
+    check("mixed 3.0 paper: at HSK 1-6 the bank holds at least twice the questions of the fixed paper; six draws in a row each have the sections, parts, counts, minutes and pass line of the 3.0 paper, are the same paper when rebuilt from the same draw and another paper than the draw before, show more than twice the fixed paper's questions between them, and every question has a key in range, pictures that exist, pinyin on the options at levels 1-2 and a source paper; the key scores full marks, an empty paper 0; HSK 7-9 has one paper and no mix",
+      mixIssues.length === 0 && mixSizes.length === 6 && highBank.total === countOf(flattenPaper(EXAM_HIGH, EXAM_H3)) && highBank.made === 0,
+      `${mixIssues.slice(0, 5).join(" | ")} ${mixSizes.join(" ")} high ${highBank.total} | seen in six draws ${mixSeen.join(" ")}`);
+
+    // --- the switch, the stale draw, the notebook ---
+    state.examFormat = "3";
+    state.examLevel = 6;
+    state.examMix = false;
+    state.mixRound = {};
+    saveExamProgress(null);
+    renderExamHome();
+    const switchOff = { there: Boolean(document.getElementById("mix-on")), checked: document.getElementById("mix-on") && document.getElementById("mix-on").checked, text: view.querySelector(".mix-row").textContent };
+    document.getElementById("start-full").click();
+    const fixedStart = loadExamProgress();
+    saveExamProgress(null);
+    renderExamHome();
+    document.getElementById("mix-on").checked = true;
+    document.getElementById("mix-on").dispatchEvent(new Event("change"));
+    const switchOn = { state: state.examMix, checked: document.getElementById("mix-on").checked };
+    document.getElementById("start-full").click();
+    const mixStart = loadExamProgress();
+    saveExamProgress(null);
+    renderExamHome();
+    view.querySelector('[data-practice="R"]').click();
+    const mixPractice = loadExamProgress();
+    saveExamProgress(null);
+    state.examLevel = EXAM_HIGH;
+    renderExamHome();
+    const highSwitch = Boolean(document.getElementById("mix-on"));
+    const highPicker = view.querySelectorAll("[data-pick]").length;
+    state.examLevel = 6;
+    state.examFormat = "2";
+    renderExamHome();
+    const oldSwitch = Boolean(document.getElementById("mix-on"));
+    const oldPicker = view.querySelectorAll("[data-pick]").length;
+    state.examFormat = "3";
+    saveExamProgress({ level: 6, set: EXAM_H3, mode: "practice", sections: ["R"], sectionIndex: 0, qIndex: 0, responses: {}, flags: [], mix: { round: 1, v: MIX_VERSION + 1 },
+      started: Date.now(), sectionStarted: null, spent: {}, played: {}, intro: false, noted: [] });
+    runExamSession();
+    const staleGone = loadExamProgress() === null && !view.querySelector(".ex-choice");
+    check("mixed 3.0 paper: the Exam page has a switch that says how many questions the bank holds; off, a mock is the fixed paper; on, the full mock and section practice each take the next draw (1, then 2) and the choice is remembered; HSK 7-9 and the 2.0 format have no switch but keep the part picker; a draw saved before the bank changed is dropped instead of showing other questions",
+      switchOff.there && !switchOff.checked && switchOff.text.includes(String(mixBankSize(6).total)) && !!fixedStart && !fixedStart.mix
+        && switchOn.state === true && switchOn.checked && !!mixStart && mixStart.mix.round === 1 && mixStart.mix.v === MIX_VERSION && mixStart.mode === "full"
+        && !!mixPractice && mixPractice.mix.round === 2 && mixPractice.mode === "practice"
+        && !highSwitch && highPicker === 10 && !oldSwitch && oldPicker >= 6 && staleGone,
+      `off ${JSON.stringify(switchOff).slice(0, 160)} fixed ${fixedStart && JSON.stringify(fixedStart.mix)} | on ${JSON.stringify(switchOn)} mock ${mixStart && JSON.stringify(mixStart.mix)} practice ${mixPractice && JSON.stringify(mixPractice.mix)} | high ${highSwitch}/${highPicker} old ${oldSwitch}/${oldPicker} | stale ${staleGone}`);
+
+    state.mistakes = {};
+    const mixedPaper = flattenPaper(3, EXAM_H3, { round: 2, v: MIX_VERSION });
+    const mixedQs = mixedPaper.sections.flatMap((s) => s.questions);
+    const borrowed = mixedQs.find((q) => q.origin && /^[AB]\|/.test(q.origin) && Number.isInteger(q.item.ans));
+    const madeUp = [1, 2, 3, 4].flatMap((level) => [1, 2, 3].flatMap((round) => flattenPaper(level, EXAM_H3, { round, v: MIX_VERSION }).sections.flatMap((s) => s.questions)))
+      .find((q) => q.item.made && Number.isInteger(q.item.ans));
+    const wrongOf38 = (q) => (q.item.ans === 0 ? 1 : 0);
+    const borrowedNote = borrowed ? noteExamAnswer(3, EXAM_H3, borrowed, wrongOf38(borrowed)) : "none";
+    const borrowedId = borrowed ? mistakeId(3, borrowed.origin.split("|")[0], borrowed.origin.split("|")[1]) : "";
+    const madeNote = madeUp ? noteExamAnswer(3, EXAM_H3, madeUp, wrongOf38(madeUp)) : "none";
+    const filed = Object.keys(state.mistakes);
+    const [homeSet, homeKey] = borrowed ? borrowed.origin.split("|") : ["", ""];
+    const homeQuestion = borrowed ? flattenPaper(3, homeSet).sections.flatMap((s) => s.questions).find((q) => q.key === homeKey) : null;
+    check("mixed 3.0 paper: a wrong answer on a question borrowed from another paper is filed in the mistake notebook under that paper and its own place there, so the redo finds the same question; a question made on the spot from the sentence bank is marked as made and stays out of the notebook",
+      !!borrowed && borrowedNote === "wrong" && filed.length === 1 && filed[0] === borrowedId && !!homeQuestion && homeQuestion.item === borrowed.item
+        && !!madeUp && madeNote === null,
+      `borrowed ${borrowed && borrowed.origin} -> ${borrowedNote} filed ${filed.join(",")} same ${homeQuestion && homeQuestion.item === (borrowed && borrowed.item)} | made ${madeUp && madeUp.kind} -> ${madeNote}`);
+
+    // --- the extra texts written for the bank ---
+    const longTexts38 = (value, out = []) => {
+      if (typeof value === "string") {
+        if (value.replace(/[^\u4e00-\u9fff]/g, "").length >= 12) {
+          out.push(value);
+        }
+      } else if (value && typeof value === "object") {
+        Object.values(value).forEach((entry) => longTexts38(entry, out));
+      }
+      return out;
+    };
+    const moreIssues = [];
+    let moreCount = 0;
+    for (const level of Object.keys(EXAM_PAPERS_H3_MORE).map(Number)) {
+      const extra = flattenPaper(level, EXAM_MORE);
+      if (extra.set !== EXAM_MORE) {
+        moreIssues.push(`HSK${level}: opens as ${extra.set}`);
+        continue;
+      }
+      const base = new Set(longTexts38(h3PaperData(level)));
+      for (const q of extra.sections.flatMap((s) => s.questions)) {
+        moreCount += 1;
+        if (!((q.block.id && q.block.en) || (q.item.id && q.item.en))) {
+          moreIssues.push(`HSK${level} ${q.key}: translation`);
+        }
+        if (q.kind === "compose") {
+          const length = [...String(q.item.sample || "")].filter((ch) => /[\u4e00-\u9fff]/.test(ch)).length;
+          if (length < q.item.min || scoreExamQuestion(q, q.item.sample) < 1 || base.has(q.item.sample)) {
+            moreIssues.push(`HSK${level} ${q.key}: model answer of ${length} for ${q.item.min}`);
+          }
+        } else if (q.kind === "char_write") {
+          if ([...q.item.ans].length !== 1 || !q.item.py || !q.item.ex_id || !q.item.ex_en || scoreExamQuestion(q, q.item.ans) !== 1) {
+            moreIssues.push(`HSK${level} ${q.key}: character question`);
+          }
+        } else if (!Number.isInteger(q.item.ans) || q.item.ans < 0 || q.item.ans >= (q.item.opts || []).length || !q.item.ex_id || !q.item.ex_en) {
+          moreIssues.push(`HSK${level} ${q.key}: key or explanation`);
+        }
+      }
+    }
+    const pyTable = typeof EXAM_PY !== "undefined" ? Object.entries(EXAM_PY) : [];
+    check("question bank: the extra 3.0 texts (characters to write at HSK 2-3, short texts at HSK 4-5, word gaps, practical texts and essays at HSK 6) each have a key or a model answer of the asked length that scores full marks, an explanation and a translation, and none repeats the fixed paper; the pinyin table for borrowed options has a reading for every entry",
+      moreIssues.length === 0 && moreCount >= 50 && pyTable.length >= 100 && pyTable.every(([zh, py]) => /[\u4e00-\u9fff]/.test(zh) && typeof py === "string" && py.trim().length > 0 && !/[\u4e00-\u9fff]/.test(py)),
+      `${moreIssues.slice(0, 4).join(" | ")} ${moreCount} questions, ${pyTable.length} readings`);
+
+    // --- the guide to passing HSK 3.0 ---
+    const guideIssues = [];
+    const guideSeen = [];
+    const keepLang38 = state.lang;
+    for (const lang of ["id", "en"]) {
+      state.lang = lang;
+      for (const level of guideLevels()) {
+        state.examLevel = level;
+        renderExamGuide();
+        const paper = flattenPaper(level, EXAM_H3);
+        const lessons = [...view.querySelectorAll("details.lesson")];
+        const covered = guideLessons(level).flatMap((lesson) => lesson.parts.map((part) => `${lesson.sec}${part}`)).join(",");
+        const wanted = Object.entries(paperParts(paper)).flatMap(([sec, parts]) => parts.map((part) => `${sec}${part}`)).join(",");
+        if (covered !== wanted || lessons.length !== guideLessons(level).length) {
+          guideIssues.push(`${lang} HSK${level}: lessons cover ${covered}`);
+        }
+        for (const q of paper.sections.flatMap((s) => s.questions)) {
+          const text = (GUIDE_LESSONS[guideTypeOf(level, q)] || {})[lang];
+          if (!text || !text.name || !text.what || !text.pace || !(text.steps.length >= 3) || !(text.traps.length >= 2)) {
+            guideIssues.push(`${lang} HSK${level} q${q.n}: no lesson for ${guideTypeOf(level, q)}`);
+            break;
+          }
+        }
+        const rows = view.querySelectorAll(".guide-facts tbody tr").length;
+        if (rows !== paper.sections.length || view.querySelectorAll(".guide-rules li").length < 5 || view.querySelectorAll(".guide-loop li").length < 4 || view.querySelectorAll(".guide-day li").length < 5
+          || lessons.some((el) => el.querySelectorAll("ol li").length < 3 || el.querySelectorAll("ul li").length < 2 || !el.querySelector("[data-lesson-go]"))
+          || /undefined|\{[a-z]+\}/.test(view.textContent) || !view.querySelector(".guide-facts").textContent.includes(String(paper.pass))) {
+          guideIssues.push(`${lang} HSK${level}: page ${rows} rows, ${lessons.length} lessons`);
+        }
+        if (lang === "en") {
+          guideSeen.push(`${level}:${lessons.length}`);
+        }
+      }
+    }
+    state.lang = "en";
+    state.examLevel = 6;
+    state.examMix = false;
+    renderExamGuide();
+    const need6 = [...view.querySelectorAll(".guide-facts tbody tr")].map((row) => row.lastElementChild.textContent.trim());
+    const essayLesson = view.querySelector('details.lesson[data-lesson="W.essay"]');
+    essayLesson.querySelector("[data-lesson-go]").click();
+    const lessonRun = loadExamProgress();
+    saveExamProgress(null);
+    state.examFormat = "2";
+    renderExamGuide();
+    view.querySelector('details.lesson[data-lesson="R.insert"] [data-lesson-go]').click();
+    const lessonRunOld = loadExamProgress();
+    saveExamProgress(null);
+    state.examFormat = "3";
+    renderExamHome();
+    const guideLinks = [...view.querySelectorAll('a[href="#exam/guide"]')].length;
+    state.examFormat = "2";
+    renderExamHome();
+    const guideLinksOld = [...view.querySelectorAll('a[href="#exam/guide"]')].length;
+    state.lang = keepLang38;
+    location.hash = "exam/guide";
+    route();
+    await settle38();
+    const guideRoute = Boolean(view.querySelector(".guide-lessons"));
+    check("guide to HSK 3.0: the page opens from the Exam page in the 3.0 format and has, for every level from HSK 1 to HSK 7-9 and in both languages, the paper in numbers with the answers needed per section for the 60% line (24 of the 40 listening and 24 of the 40 reading questions at HSK 6), the rules of the format, a study loop, a lesson for every part of the paper (what it is, steps, traps, pace) and an exam-day list; 'practise this part' opens practice of exactly that part of the 3.0 paper, whatever format the Exam page shows",
+      guideIssues.length === 0 && guideSeen.length === 7 && need6[0].startsWith("24") && need6[1].startsWith("24") && need6.length === 3
+        && !!lessonRun && lessonRun.mode === "practice" && lessonRun.set === EXAM_H3 && JSON.stringify(lessonRun.parts) === '{"W":[2]}' && lessonRun.sections.join("") === "W"
+        && !!lessonRunOld && lessonRunOld.set === EXAM_H3 && JSON.stringify(lessonRunOld.parts) === '{"R":[2]}'
+        && guideLinks >= 2 && guideLinksOld === 0 && guideRoute,
+      `${guideIssues.slice(0, 4).join(" | ")} lessons ${guideSeen.join(" ")} | need ${need6.join("/")} | run ${lessonRun && `${lessonRun.mode} ${lessonRun.set} ${JSON.stringify(lessonRun.parts)}`} old ${lessonRunOld && `${lessonRunOld.set} ${JSON.stringify(lessonRunOld.parts)}`} | links ${guideLinks}/${guideLinksOld} route ${guideRoute}`);
+
+    document.body.classList.remove("exam-focus");
+    document.querySelectorAll(".ex-dialog").forEach((dialog) => dialog.remove());
+    state = JSON.parse(keep38);
+    if (keepProgress38 === null) {
+      localStorage.removeItem(EXAM_PROGRESS_KEY);
+    } else {
+      localStorage.setItem(EXAM_PROGRESS_KEY, keepProgress38);
+    }
+    location.hash = "exam";
+    route();
+    await settle38();
+  }
+
   state = JSON.parse(saved);
 
   const failed = results.filter((r) => !r.pass);

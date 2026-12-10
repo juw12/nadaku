@@ -11,10 +11,25 @@ const EXAM_LETTERS = "ABCDEF";
 const EXAM_SUBJECTIVE = new Set(["sentence_write", "essay", "summary", "compose"]);
 // The set id of the HSK 3.0 paper. Sets "A" and "B" are the HSK 2.0 papers.
 const EXAM_H3 = "H3";
+// The set id of the extra HSK 3.0 texts (exam_h3_more.js). It is not a paper of its own: a mixed paper draws from it.
+const EXAM_MORE = "M";
 const EXAM_LISTEN_KINDS = new Set(["pic_tf", "pic_choose", "pic_match", "mc", "mc_group", "tf_statement"]);
 
 const EXAM_TEXT = {
   id: {
+    fmt3More: "teks tambahan 3.0", partialMode: "Simulasi sebagian", mixTag: "soal acak",
+    skipSection: "Lewati bagian ini", skipSectionSub: "Bagian yang dilewati tidak dihitung. Hasilnya menjadi simulasi sebagian, tanpa lulus atau tidak lulus.",
+    skipSectionAsk: "Lewati {name}? Bagian ini tidak dihitung dan tidak bisa dibuka lagi di ujian ini.", skipYes: "Ya, lewati",
+    skipPart: "Lewati sisa {part}", skipPartSub: "Soal di bagian soal ini tidak dihitung, termasuk yang sudah kamu jawab.",
+    skipPartAsk: "Lewati {part}? Semua soalnya tidak dihitung, termasuk yang sudah dijawab.", skipNothing: "Tidak ada bagian yang dikerjakan, jadi tidak ada hasil.",
+    skipDone: "{part} dilewati", partialNote: "{n} dari {all} soal kertas ini. Tidak ada lulus atau tidak lulus, dan tidak masuk riwayat atau perkiraan kesiapan.",
+    mixResult: "Kertas soal acak: tiap bagian diambil dari bank soal.", mixStale: "Bank soal sudah diperbarui sejak ujian ini, jadi pembahasan per soal tidak bisa dibuka lagi. Nilainya tetap tersimpan.",
+    mixOn: "Soal baru setiap kali", mixSub: "Susunan dan jumlah soal tetap sama dengan format 3.0, isinya diambil dari bank {n} soal (kertas tetap ini memuat {fixed}). Simulasi ke-{round}.",
+    mixSubMade: "Termasuk {made} soal yang dibuat otomatis dari bank kalimat.",
+    pickTitle: "Pilih sendiri bagian soalnya", pickSub: "Centang yang ingin dikerjakan. Waktu dihitung sesuai bagian yang dipilih.",
+    pickNone: "Kosongkan", pickAll: "Pilih semua", pickTimed: "Mulai berwaktu", pickPractice: "Latihan (jawaban langsung terlihat)",
+    pickSum: "{n} soal · {min} menit", pickEmpty: "Pilih paling sedikit satu bagian soal.",
+    jumpGuide: "Cara lulus + pelajaran", guideLink: "Cara lulus HSK 3.0 dan pelajaran tiap jenis soal",
     mbTitle: "Buku salah", mbLead: "Soal yang kamu jawab salah di simulasi dan latihan per bagian masuk ke sini sendiri. Jawab benar dua kali, soalnya keluar dari daftar.",
     mbOpen: "soal belum beres", mbFixed: "sudah beres", mbEmpty: "Belum ada soal salah. Kerjakan simulasi atau latihan per bagian; jawaban yang salah tersimpan di sini.",
     mbRedo: "Kerjakan ulang", mbRedoSub: "Paling banyak 20 soal sekali jalan, yang paling sering salah dulu.", mbWeak: "Jenis soal paling lemah",
@@ -83,6 +98,19 @@ const EXAM_TEXT = {
     exit: "Keluar", sectionScore: "Nilai bagian", choose: "Pilih bagian latihan", picture: "Gambar",
   },
   en: {
+    fmt3More: "extra 3.0 texts", partialMode: "Partial mock", mixTag: "mixed questions",
+    skipSection: "Skip this section", skipSectionSub: "A skipped section does not count. The result becomes a partial mock, with no pass or fail.",
+    skipSectionAsk: "Skip {name}? It will not count and cannot be opened again in this exam.", skipYes: "Yes, skip",
+    skipPart: "Skip the rest of {part}", skipPartSub: "The questions of this part will not count, the ones you answered included.",
+    skipPartAsk: "Skip {part}? None of its questions will count, the answered ones included.", skipNothing: "No section was sat, so there is no result.",
+    skipDone: "{part} skipped", partialNote: "{n} of the {all} questions of this paper. No pass or fail, and it stays out of the history and the readiness estimate.",
+    mixResult: "A mixed paper: each part was drawn from the question bank.", mixStale: "The question bank has been updated since this exam, so its questions cannot be opened again. The score is kept.",
+    mixOn: "New questions every time", mixSub: "Same layout and counts as the 3.0 format, drawn from a bank of {n} questions (this fixed paper holds {fixed}). Mock no. {round}.",
+    mixSubMade: "{made} of them are made automatically from the sentence bank.",
+    pickTitle: "Choose the parts yourself", pickSub: "Tick what you want to sit. The time follows the parts you pick.",
+    pickNone: "Clear", pickAll: "Select all", pickTimed: "Start timed", pickPractice: "Practise (answers shown at once)",
+    pickSum: "{n} questions · {min} min", pickEmpty: "Pick at least one part.",
+    jumpGuide: "How to pass + lessons", guideLink: "How to pass HSK 3.0 and a lesson for every question type",
     mbTitle: "Mistake notebook", mbLead: "Questions you get wrong in mock exams and section practice land here by themselves. Answer one right twice and it leaves the list.",
     mbOpen: "questions to fix", mbFixed: "fixed", mbEmpty: "No mistakes yet. Take a mock exam or practise a section; wrong answers are saved here.",
     mbRedo: "Redo", mbRedoSub: "Up to 20 questions at a time, the ones you miss most first.", mbWeak: "Weakest question types",
@@ -316,6 +344,10 @@ function loadExamData() {
       loadScriptOnce("exam_h3.js", "EXAM_PAPERS_H3").catch(() => null),
       loadScriptOnce("exam_h3_low.js", "EXAM_PAPERS_H3_LOW").catch(() => null),
       loadScriptOnce("exam_h3_high.js", "EXAM_PAPERS_H3_HIGH").catch(() => null),
+      loadScriptOnce("exam_h3_more.js", "EXAM_PAPERS_H3_MORE").catch(() => null),
+      // The question bank of the mixed 3.0 paper and the guide to passing: only the Exam pages need them.
+      loadScriptOnce("exam_bank.js", "mixPaperData").catch(() => null),
+      loadScriptOnce("exam_guide.js", "renderExamGuide").catch(() => null),
     ]);
   }
   return examLoading;
@@ -356,6 +388,9 @@ function examSetAvailable(level, set) {
   if (set === EXAM_H3) {
     return !!h3PaperData(level);
   }
+  if (set === EXAM_MORE) {
+    return typeof EXAM_PAPERS_H3_MORE !== "undefined" && !!EXAM_PAPERS_H3_MORE[level];
+  }
   return set === "B" ? typeof EXAM_PAPERS_B !== "undefined" && !!EXAM_PAPERS_B[level] : true;
 }
 
@@ -376,13 +411,17 @@ function examSetFor(level) {
 
 // "Set A", "Set B" or "3.0 format", for the places that name a paper.
 function examSetLabel(set) {
-  return set === EXAM_H3 ? et("fmt3Short") : `${et("paperSet")} ${set || "A"}`;
+  return set === EXAM_H3 ? et("fmt3Short") : set === EXAM_MORE ? et("fmt3More") : `${et("paperSet")} ${set || "A"}`;
 }
 
-function flattenPaper(level, set = examSetFor(level)) {
-  const wanted = (set === "B" || set === EXAM_H3) && examSetAvailable(level, set) ? set : "A";
-  const used = wanted !== EXAM_H3 && !hasOldPaper(level) && examSetAvailable(level, EXAM_H3) ? EXAM_H3 : wanted;
-  const paper = used === EXAM_H3 ? h3PaperData(level) : used === "B" ? EXAM_PAPERS_B[level] : EXAM_PAPERS[level];
+// mix ({ round, v }) asks for the 3.0 paper with its parts drawn from the question bank (exam_bank.js) instead of
+// the fixed paper: the same sections, parts and counts, other questions.
+function flattenPaper(level, set = examSetFor(level), mix = null) {
+  const wanted = (set === "B" || set === EXAM_H3 || set === EXAM_MORE) && examSetAvailable(level, set) ? set : "A";
+  const used = wanted === "A" && !hasOldPaper(level) && examSetAvailable(level, EXAM_H3) ? EXAM_H3 : wanted;
+  const mixed = mix && used === EXAM_H3 && typeof mixPaperData === "function" ? mixPaperData(level, mix) : null;
+  const paper = mixed || (used === EXAM_H3 ? h3PaperData(level) : used === EXAM_MORE ? EXAM_PAPERS_H3_MORE[level]
+    : used === "B" ? EXAM_PAPERS_B[level] : EXAM_PAPERS[level]);
   let n = 0;
   const sections = paper.sections.map((section) => {
     const questions = [];
@@ -393,14 +432,57 @@ function flattenPaper(level, set = examSetFor(level)) {
           n += 1;
           questions.push({
             key: `${section.id}${part.part}-${b}-${i}`, n, sec: section.id, part: part.part, kind: block.kind,
-            ins: part.ins, block, item, index: i, first: i === 0,
+            ins: block.ins || part.ins, block, item, index: i, first: i === 0,
+            // A question of a mixed paper remembers the paper it comes from ("A|L2-1-3"), for the mistake notebook.
+            ...(block.origin && block.origin[i] ? { origin: block.origin[i] } : {}),
           });
         });
       });
     });
     return { id: section.id, minutes: section.minutes, questions };
   });
-  return { level, set: used, total: paper.total, pass: paper.pass, plays: paper.plays, sections };
+  return { level, set: used, total: paper.total, pass: paper.pass, plays: paper.plays, sections, ...(mixed ? { mix } : {}) };
+}
+
+// ---------- picking parts ----------
+// A choice of parts is a map of section id to the part numbers kept: { L: [1, 3], W: [2] }. A section that is
+// not in the map is left out.
+function paperParts(paper) {
+  return Object.fromEntries(paper.sections.map((s) => [s.id, [...new Set(s.questions.map((q) => q.part))]]));
+}
+
+function partsAreAll(paper, parts) {
+  const all = paperParts(paper);
+  return !parts || Object.keys(all).every((id) => all[id].every((part) => (parts[id] || []).includes(part)));
+}
+
+// The paper cut down to the chosen parts. Question numbers stay those of the whole paper. Each section keeps the
+// share of its time that its kept questions weigh (a 300-character essay weighs more than a 150-character note).
+function cutPaper(paper, parts) {
+  if (!parts) {
+    return paper;
+  }
+  const sections = [];
+  for (const section of paper.sections) {
+    const keep = new Set(parts[section.id] || []);
+    const kept = section.questions.filter((q) => keep.has(q.part));
+    if (!kept.length) {
+      continue;
+    }
+    const weight = (list) => list.reduce((sum, q) => sum + questionWeight(q), 0);
+    const share = kept.length === section.questions.length ? 1 : weight(kept) / Math.max(1e-9, weight(section.questions));
+    sections.push({
+      ...section,
+      minutes: Math.max(1, Math.ceil(section.minutes * share - 1e-9)),
+      questions: kept.map((q, i) => ({ ...q, first: q.first || i === 0 || kept[i - 1].block !== q.block })),
+    });
+  }
+  return { ...paper, sections };
+}
+
+// "Simulation", "Partial mock", "Practice" or "Redo": what a run is called.
+function examModeLabel(run) {
+  return run.only ? et("mbRedoMode") : run.mode === "practice" ? et("practiceMode") : run.mode === "custom" ? et("partialMode") : et("simMode");
 }
 
 function examKey(q) {
@@ -572,6 +654,14 @@ function mistakeId(level, set, key) {
 
 function noteExamAnswer(level, set, q, response, now = Date.now()) {
   if (EXAM_SUBJECTIVE.has(q.kind) || response === undefined || response === null || response === "") {
+    return null;
+  }
+  if (q.origin) {
+    const [fromSet, fromKey] = q.origin.split("|");
+    return noteExamAnswer(level, fromSet, { ...q, key: fromKey, origin: null }, response, now);
+  }
+  if (q.item && q.item.made) {
+    // A question made on the spot from the sentence bank has no fixed place to come back to.
     return null;
   }
   if (!state.mistakes || typeof state.mistakes !== "object") {
@@ -1129,6 +1219,8 @@ function renderExamScreen(arg) {
         renderExamResult();
       } else if (arg === "mistakes") {
         renderMistakes();
+      } else if (arg === "guide" && typeof renderExamGuide === "function") {
+        renderExamGuide();
       } else {
         renderExamHome();
       }
@@ -1167,6 +1259,12 @@ function renderExamHome() {
   // The HSK 6 course follows the 2.0 paper, so in the 3.0 format its card gives way to the 3.0 guide.
   const nadaLesson = Boolean(nadaHere) && nadaNext.id === "lesson" && !h3;
   const nextTag = nadaSection && typeof gt === "function" ? `<small class="tile-next inline">${gt("next")}</small>` : "";
+  // A mixed 3.0 paper: the switch shows only where the bank holds more than the fixed paper.
+  const bank = h3 && typeof mixBankSize === "function" ? mixBankSize(level) : null;
+  const mixReady = Boolean(bank) && bank.total > totalItems;
+  const mixOn = mixReady && Boolean(state.examMix);
+  const mixNow = () => (mixOn ? nextMix(level) : null);
+  const allParts = paperParts(paper);
   view.innerHTML = `
     <h1>${et("title")}</h1>
     <p class="muted lead">${et("lead")}</p>
@@ -1178,12 +1276,13 @@ function renderExamHome() {
       <button class="jump" type="button" data-jump=".practice-card">${et("jumpPractice")}</button>
       ${typeof hskkHomeCardHtml === "function" ? `<button class="jump" type="button" data-jump=".hskk-card">${et("jumpSpeak")}</button>` : ""}
       ${level === 6 && !h3 && typeof COURSE !== "undefined" ? `<a class="jump go" href="#course">${et("jumpCourse")} ${icon("arrow", 16)}</a>` : ""}
+      ${h3 && typeof renderExamGuide === "function" ? `<a class="jump go" id="jump-guide" href="#exam/guide">${et("jumpGuide")} ${icon("arrow", 16)}</a>` : ""}
       ${mistakeCounts().open ? `<a class="jump go" href="#exam/mistakes">${et("mbTitle")} (${mistakeCounts().open}) ${icon("arrow", 16)}</a>` : ""}
     </nav>
     ${progress ? `
       <div class="card resume-card">
         <div><b>${et("resume")}: ${hskName(progress.level)} · ${examSetLabel(progress.set)}</b>
-          <div class="muted small">${progress.only ? et("mbRedoMode") : progress.mode === "full" ? et("simMode") : et("practiceMode")} · ${sectionName(progress.sections[progress.sectionIndex])} · ${et("question")} ${progress.qIndex + 1}</div></div>
+          <div class="muted small">${examModeLabel(progress)} · ${sectionName(progress.sections[progress.sectionIndex])} · ${et("question")} ${progress.qIndex + 1}</div></div>
         <div class="row"><button class="btn ghost small" id="discard">${et("discard")}</button><a class="btn small" href="#exam/go">${et("resume")}</a></div>
       </div>` : ""}
     ${examSetAvailable(level, EXAM_H3) && hasOldPaper(level) ? `<div class="seg format-seg" role="radiogroup" aria-label="${et("fmtLabel")}">
@@ -1195,6 +1294,7 @@ function renderExamHome() {
       <details open>
         <summary><h2 class="h3">${level === EXAM_HIGH ? et("h3Title7") : et("h3Title").replace("{n}", level)}</h2></summary>
         <ul class="papers-list">${h3Points(level).map((line) => `<li>${esc(line)}</li>`).join("")}</ul>
+        ${typeof renderExamGuide === "function" ? `<p class="tight"><a class="small" href="#exam/guide">${et("guideLink")}</a></p>` : ""}
         ${level === 6 && typeof COURSE !== "undefined" ? `<a class="small" href="#course">${et("h3Course")}</a>` : ""}
       </details>
     </section>` : typeof courseHomeCardHtml === "function" ? courseHomeCardHtml(level, nadaLesson ? nadaNext.href : "") : ""}
@@ -1210,9 +1310,11 @@ function renderExamHome() {
         <tbody>${paper.sections.map((s) => `<tr><td>${sectionName(s.id)}</td><td class="num">${s.questions.length}</td><td class="num">${s.minutes}</td><td class="num">100</td></tr>`).join("")}</tbody>
         <tfoot><tr><td>${et("total")}</td><td class="num">${totalItems}</td><td class="num">${totalMinutes}</td><td class="num">${paper.total}</td></tr></tfoot>
       </table>
-      <p class="small muted">${et("passLine")}: <b>${paper.pass}</b> / ${paper.total}${h3 ? ` <span class="tiny">${et("pass3Note").replace("{pass}", paper.pass)}</span>` : ""}</p>
+      <p class="small muted">${et("passLine")}: <b>${paper.pass}</b> / ${paper.total}${h3 ? ` · <span class="tiny">${et("pass3Note").replace("{pass}", paper.pass)}</span>` : ""}</p>
       ${level <= 2 && !h3 && typeof ht === "function" ? `<p class="small muted tight">${ht("hsk12Write")}</p>` : ""}
       ${level === EXAM_HIGH ? `<p class="small muted tight" id="note7">${et("note7")}</p>` : ""}
+      ${mixReady ? `<label class="check-row mix-row"><input type="checkbox" id="mix-on" ${mixOn ? "checked" : ""}>
+        <span><b>${et("mixOn")}</b><span class="small muted block">${et("mixSub").replace("{n}", bank.total).replace("{fixed}", totalItems).replace("{round}", ((state.mixRound || {})[level] || 0) + 1)}${bank.made ? ` ${et("mixSubMade").replace("{made}", bank.made)}` : ""}</span></span></label>` : ""}
       <button class="btn block${nadaSection || nadaBook || nadaLesson ? " ghost" : ""}" id="start-full">${icon("exam", 18)} ${et("startFull")}</button>
       <p class="small muted center tight">${et("startFullSub")}</p>
     </section>
@@ -1222,6 +1324,23 @@ function renderExamHome() {
       <div class="practice-row" role="group" aria-label="${et("choose")}">
         ${paper.sections.map((s) => `<button class="btn small${s.id === nadaSection ? " nada-pick" : " ghost"}" data-practice="${s.id}">${sectionName(s.id)}${s.id === nadaSection ? nextTag : ""}</button>`).join("")}
       </div>
+      <details class="pick" id="pick">
+        <summary><b>${et("pickTitle")}</b></summary>
+        <p class="small muted tight">${et("pickSub")}</p>
+        ${paper.sections.map((s) => `<fieldset class="pick-sec">
+          <legend><label class="check-row"><input type="checkbox" data-pick-sec="${s.id}" checked> <b>${sectionName(s.id)}</b></label></legend>
+          ${allParts[s.id].map((p) => {
+            const list = s.questions.filter((q) => q.part === p);
+            return `<label class="check-row pick-part"><input type="checkbox" data-pick="${s.id}:${p}" checked>
+              <span><span lang="zh-CN">${PART_ZH[p]}</span> <span class="muted">${list[0].n}${list.length > 1 ? `–${list[list.length - 1].n}` : ""} · ${list.length} ${et("items")}</span>
+              <span class="small muted block">${esc(list[0].ins[state.lang === "id" ? 0 : 1])}</span></span></label>`;
+          }).join("")}
+        </fieldset>`).join("")}
+        <div class="row"><button class="btn ghost small" type="button" id="pick-all">${et("pickAll")}</button><button class="btn ghost small" type="button" id="pick-none">${et("pickNone")}</button></div>
+        <p class="small tight" id="pick-sum" aria-live="polite"></p>
+        <button class="btn block" type="button" id="pick-timed">${et("pickTimed")}</button>
+        <button class="btn ghost block" type="button" id="pick-practice">${et("pickPractice")}</button>
+      </details>
     </section>
     ${typeof hskkHomeCardHtml === "function" ? hskkHomeCardHtml(level, nadaSection === "S" ? nextTag : "") : ""}
     ${officialPapersHtml(level, paper.set)}
@@ -1264,19 +1383,82 @@ function renderExamHome() {
       renderExamHome();
     };
   }
-  bind("[data-ready-practice]", (el) => startExam(level, "practice", [el.dataset.readyPractice], paper.set));
-  document.getElementById("start-full").onclick = () => startExam(level, "full", paper.sections.map((s) => s.id), paper.set);
-  bind("[data-practice]", (el) => startExam(level, "practice", [el.dataset.practice], paper.set));
+  bind("[data-ready-practice]", (el) => startExam(level, "practice", [el.dataset.readyPractice], paper.set, null, { mix: mixNow() }));
+  document.getElementById("start-full").onclick = () => startExam(level, "full", paper.sections.map((s) => s.id), paper.set, null, { mix: mixNow() });
+  bind("[data-practice]", (el) => startExam(level, "practice", [el.dataset.practice], paper.set, null, { mix: mixNow() }));
+  const mixSwitch = document.getElementById("mix-on");
+  if (mixSwitch) {
+    mixSwitch.onchange = () => {
+      state.examMix = mixSwitch.checked;
+      saveState();
+      renderExamHome();
+    };
+  }
+  // The part picker: any set of parts, as a timed partial mock or as practice with the answers shown.
+  const pickBoxes = () => [...view.querySelectorAll("[data-pick]")];
+  const pickedParts = () => {
+    const parts = {};
+    for (const box of pickBoxes().filter((el) => el.checked)) {
+      const [sec, part] = box.dataset.pick.split(":");
+      (parts[sec] = parts[sec] || []).push(Number(part));
+    }
+    return parts;
+  };
+  const pickRefresh = () => {
+    const parts = pickedParts();
+    const cut = cutPaper(paper, parts);
+    const count = cut.sections.reduce((sum, s) => sum + s.questions.length, 0);
+    view.querySelectorAll("[data-pick-sec]").forEach((box) => {
+      const mine = pickBoxes().filter((el) => el.dataset.pick.startsWith(`${box.dataset.pickSec}:`));
+      box.checked = mine.some((el) => el.checked);
+      box.indeterminate = box.checked && !mine.every((el) => el.checked);
+    });
+    document.getElementById("pick-sum").textContent = count
+      ? et("pickSum").replace("{n}", count).replace("{min}", cut.sections.reduce((sum, s) => sum + s.minutes, 0)) : et("pickEmpty");
+    document.getElementById("pick-timed").disabled = !count;
+    document.getElementById("pick-practice").disabled = !count;
+  };
+  pickBoxes().forEach((box) => {
+    box.onchange = pickRefresh;
+  });
+  view.querySelectorAll("[data-pick-sec]").forEach((el) => {
+    el.onchange = () => {
+      pickBoxes().filter((box) => box.dataset.pick.startsWith(`${el.dataset.pickSec}:`)).forEach((box) => {
+        box.checked = el.checked;
+      });
+      pickRefresh();
+    };
+  });
+  const pickSetAll = (on) => {
+    pickBoxes().forEach((box) => {
+      box.checked = on;
+    });
+    pickRefresh();
+  };
+  document.getElementById("pick-all").onclick = () => pickSetAll(true);
+  document.getElementById("pick-none").onclick = () => pickSetAll(false);
+  const pickStart = (timed) => {
+    const parts = pickedParts();
+    const whole = partsAreAll(paper, parts);
+    const ids = paper.sections.map((s) => s.id).filter((id) => (parts[id] || []).length);
+    startExam(level, !timed ? "practice" : whole ? "full" : "custom", ids, paper.set, null, { parts: whole ? null : parts, mix: mixNow() });
+  };
+  document.getElementById("pick-timed").onclick = () => pickStart(true);
+  document.getElementById("pick-practice").onclick = () => pickStart(false);
+  pickRefresh();
   if (typeof hskkBindHome === "function") {
     hskkBindHome(renderExamHome);
   }
 }
 
-function startExam(level, mode, sectionIds, set = examSetFor(level), only = null) {
+// extra.parts: a choice of parts ({ L: [1, 3] }); extra.mix: a mixed 3.0 paper ({ round, v }).
+function startExam(level, mode, sectionIds, set = examSetFor(level), only = null, extra = {}) {
   saveExamProgress({
     level, set, mode, sections: sectionIds, sectionIndex: 0, qIndex: 0, responses: {}, flags: [],
     started: Date.now(), sectionStarted: null, spent: {}, played: {}, intro: true, noted: [],
     ...(only ? { only } : {}),
+    ...(extra.parts ? { parts: extra.parts } : {}),
+    ...(extra.mix ? { mix: extra.mix } : {}),
   });
   if (location.hash === "#exam/go") {
     runExamSession();
@@ -1294,7 +1476,14 @@ function runExamSession() {
     renderExamHome();
     return;
   }
-  const paper = flattenPaper(progress.level, progress.set || "A");
+  if (progress.mix && (typeof mixPaperData !== "function" || progress.mix.v !== MIX_VERSION)) {
+    // The question bank changed since this mixed paper was drawn: its questions cannot be rebuilt.
+    saveExamProgress(null);
+    renderExamHome();
+    return;
+  }
+  const whole = flattenPaper(progress.level, progress.set || "A", progress.mix || null);
+  const paper = cutPaper(whole, progress.parts || null);
   const redo = Array.isArray(progress.only);
   if (redo) {
     // A redo of the mistake notebook: the same paper, cut down to the listed questions. A question taken out of
@@ -1306,11 +1495,11 @@ function runExamSession() {
     }
   }
   const sectionsById = Object.fromEntries(paper.sections.map((s) => [s.id, s]));
-  if (redo) {
+  if (redo || progress.parts) {
     progress.sections = progress.sections.filter((id) => sectionsById[id] && sectionsById[id].questions.length);
     if (!progress.sections.length) {
       saveExamProgress(null);
-      location.hash = "#exam/mistakes";
+      location.hash = redo ? "#exam/mistakes" : "#exam";
       return;
     }
     progress.sectionIndex = Math.min(progress.sectionIndex, progress.sections.length - 1);
@@ -1399,7 +1588,7 @@ function runExamSession() {
     const sec = section();
     view.innerHTML = `
       <div class="ex-intro card">
-        <p class="eyebrow">${hskName(progress.level)}${paper.set === EXAM_H3 ? ` · ${et("fmt3Short")}` : ""} · ${redo ? et("mbRedoMode") : practice ? et("practiceMode") : et("simMode")}</p>
+        <p class="eyebrow">${hskName(progress.level)}${paper.set === EXAM_H3 ? ` · ${et("fmt3Short")}` : ""} · ${examModeLabel(progress)}${paper.mix ? ` · ${et("mixTag")}` : ""}</p>
         <h1>${sectionName(sec.id)}</h1>
         <p class="ex-intro-meta">${sec.questions.length} ${et("items")} · ${practice ? "" : `${sec.minutes} ${et("min")}`}</p>
         <ol class="ex-parts">${[...new Set(sec.questions.map((q) => q.part))].map((p) => {
@@ -1409,8 +1598,14 @@ function runExamSession() {
         }).join("")}</ol>
         ${sec.id === "L" && !practice ? `<p class="small muted">${et("noBack")} ${progress.level <= 3 ? (state.lang === "id" ? "Setiap audio diputar dua kali." : "Each recording is played twice.") : (state.lang === "id" ? "Setiap audio diputar sekali." : "Each recording is played once.")}</p>` : ""}
         <button class="btn block" id="begin">${et("begin")}</button>
+        ${redo ? "" : `<button class="btn ghost block small" id="skip-section" type="button">${et("skipSection")}</button>
+        <p class="small muted center tight">${et("skipSectionSub")}</p>`}
         ${typeof guideAfterExamHtml === "function" ? guideAfterExamHtml() : ""}
       </div>`;
+    const skipSection = document.getElementById("skip-section");
+    if (skipSection) {
+      skipSection.onclick = () => confirmDialog(et("skipSectionAsk").replace("{name}", sectionName(sec.id)), () => dropSection(sec.id), et("skipYes"));
+    }
     document.getElementById("begin").onclick = () => {
       progress.intro = false;
       progress.sectionStarted = Date.now();
@@ -1916,9 +2111,19 @@ function runExamSession() {
     dialog.innerHTML = `<div class="card sheet"><div class="row between"><h2 class="h3">${et("sheet")} · ${sectionName(sec.id)}</h2>
       <button class="icon-btn" data-close aria-label="${et("cancel")}">${icon("close", 18)}</button></div>
       <div class="sheet-grid">${sec.questions.map((q, i) => `<button class="sheet-cell ${answered(q) ? "done" : ""} ${progress.flags.includes(q.key) ? "flag" : ""} ${i === progress.qIndex ? "here" : ""}" data-go="${i}" ${listeningLocked ? "disabled" : ""}>${q.n}</button>`).join("")}</div>
-      <p class="small muted">${sec.questions.filter(answered).length}/${sec.questions.length} · ${listeningLocked ? et("noBack") : ""}</p></div>`;
+      <p class="small muted">${sec.questions.filter(answered).length}/${sec.questions.length} · ${listeningLocked ? et("noBack") : ""}</p>
+      ${redo ? "" : `<button class="btn ghost small block" type="button" data-skip-part>${et("skipPart").replace("{part}", PART_ZH[question().part])}</button>
+      <p class="small muted center tight">${et("skipPartSub")}</p>`}</div>`;
     document.body.appendChild(dialog);
     const close = () => dialog.remove();
+    const skipPart = dialog.querySelector("[data-skip-part]");
+    if (skipPart) {
+      skipPart.onclick = () => {
+        const part = question().part;
+        close();
+        confirmDialog(et("skipPartAsk").replace("{part}", PART_ZH[part]), () => dropPart(sec.id, part), et("skipYes"));
+      };
+    }
     dialog.querySelector("[data-close]").onclick = close;
     dialog.addEventListener("click", (e) => {
       if (e.target === dialog) {
@@ -1936,6 +2141,78 @@ function runExamSession() {
     });
   }
 
+  // Leaving parts out while the exam runs. The choice is kept as progress.parts, the same map the part picker of
+  // the Exam page writes, so a resumed exam and its result page see the same cut paper.
+  function chosenParts() {
+    return progress.parts || paperParts(paper);
+  }
+
+  function dropSection(secId) {
+    clearTimer();
+    stopAudio();
+    examPlayToken += 1;
+    pauseClock();
+    feedbackShown = false;
+    const parts = chosenParts();
+    delete parts[secId];
+    progress.parts = parts;
+    for (const q of sectionsById[secId].questions) {
+      delete progress.responses[q.key];
+    }
+    delete progress.spent[secId];
+    progress.sections = progress.sections.filter((id) => id !== secId);
+    if (!progress.sections.length) {
+      // Nothing was sat: there is no result to show.
+      saveExamProgress(null);
+      toast(et("skipNothing"));
+      location.hash = "#exam";
+      return;
+    }
+    if (progress.sectionIndex > progress.sections.length - 1) {
+      progress.sectionIndex = progress.sections.length - 1;
+      endExam();
+      return;
+    }
+    progress.qIndex = 0;
+    progress.intro = true;
+    save();
+    sectionIntro();
+  }
+
+  function dropPart(secId, partNo) {
+    const sec = sectionsById[secId];
+    if (sec.questions.every((q) => q.part === partNo)) {
+      dropSection(secId);
+      return;
+    }
+    stopAudio();
+    examPlayToken += 1;
+    feedbackShown = false;
+    const parts = chosenParts();
+    parts[secId] = (parts[secId] || []).filter((part) => part !== partNo);
+    progress.parts = parts;
+    const gone = new Set(sec.questions.filter((q) => q.part === partNo).map((q) => q.key));
+    for (const key of gone) {
+      delete progress.responses[key];
+    }
+    progress.flags = progress.flags.filter((key) => !gone.has(key));
+    const cut = cutPaper(whole, parts).sections.find((s) => s.id === secId);
+    sec.questions = cut.questions;
+    sec.minutes = cut.minutes;
+    const nextIndex = sec.questions.findIndex((q) => q.part > partNo);
+    toast(et("skipDone").replace("{part}", PART_ZH[partNo]));
+    if (nextIndex < 0) {
+      // The part left out was the last of the section.
+      progress.qIndex = sec.questions.length - 1;
+      save();
+      finishSection();
+      return;
+    }
+    progress.qIndex = nextIndex;
+    save();
+    showQuestion();
+  }
+
   function finishSection() {
     clearTimer();
     stopAudio();
@@ -1949,6 +2226,10 @@ function runExamSession() {
       sectionIntro();
       return;
     }
+    endExam();
+  }
+
+  function endExam() {
     const asked = progress.sections.flatMap((id) => sectionsById[id].questions);
     if (!practice) {
       asked.forEach((q) => noteAnswer(q, false));
@@ -1964,14 +2245,21 @@ function runExamSession() {
       return;
     }
     const totals = examTotals({ ...paper, sections: progress.sections.map((id) => sectionsById[id]) }, progress.responses);
+    // Only the whole paper under the clock is a mock exam with a pass line. Anything less (parts picked on the Exam
+    // page, a section or part left out on the way) is a partial mock: it has a score, but no pass or fail, and it
+    // stays out of the history, the readiness estimate and the best score.
+    const wholePaper = partsAreAll(whole, progress.parts || null) && whole.sections.every((s) => progress.sections.includes(s.id));
+    const mode = practice ? "practice" : wholePaper ? "full" : "custom";
     const attempt = {
-      level: progress.level, set: progress.set || "A", mode: progress.mode, sections: progress.sections, date: Date.now(),
-      scores: totals.bySection, total: totals.total, passed: progress.mode === "full" && totals.passed,
+      level: progress.level, set: progress.set || "A", mode, sections: progress.sections, date: Date.now(),
+      scores: totals.bySection, total: totals.total, passed: mode === "full" && totals.passed,
       seconds: Math.round(Object.values(progress.spent).reduce((a, b) => a + b, 0)),
       responses: progress.responses,
+      ...(progress.parts && !partsAreAll(whole, progress.parts) ? { parts: progress.parts } : {}),
+      ...(progress.mix ? { mix: progress.mix } : {}),
     };
     state.examAttempts = [...(state.examAttempts || []), attempt].slice(-20);
-    state.examBest[progress.level] = Math.max(state.examBest[progress.level] || 0, progress.mode === "full" ? totals.total : 0);
+    state.examBest[progress.level] = Math.max(state.examBest[progress.level] || 0, mode === "full" ? totals.total : 0);
     addXP(Math.round(totals.total / 10));
     saveState();
     saveExamProgress(null);
@@ -2022,20 +2310,28 @@ function renderExamResult() {
     renderExamHome();
     return;
   }
-  const full = flattenPaper(attempt.level, attempt.set || "A");
-  const paper = { ...full, sections: full.sections.filter((s) => attempt.sections.includes(s.id)) };
-  const maxTotal = paper.sections.length * 100;
+  // A mixed paper is rebuilt from its draw; after an update of the question bank it cannot be, and only the
+  // scores remain.
+  const stale = Boolean(attempt.mix) && (typeof mixPaperData !== "function" || attempt.mix.v !== MIX_VERSION);
+  const whole = flattenPaper(attempt.level, attempt.set || "A", stale ? null : attempt.mix || null);
+  const full = cutPaper(whole, attempt.parts || null);
+  const paper = { ...full, sections: stale ? [] : full.sections.filter((s) => attempt.sections.includes(s.id)) };
+  const maxTotal = attempt.sections.length * 100;
   const rows = partBreakdown(paper, attempt.responses);
   const hasWriting = attempt.sections.includes("W") || attempt.sections.includes("T");
   const isFull = attempt.mode === "full";
+  const askedCount = paper.sections.reduce((sum, s) => sum + s.questions.length, 0);
+  const wholeCount = whole.sections.reduce((sum, s) => sum + s.questions.length, 0);
   view.innerHTML = `
     <h1>${et("result")} · ${hskName(attempt.level)}${full.set === EXAM_H3 ? ` <span class="muted">· ${et("fmt3Short")}</span>` : ""}</h1>
     <section class="card result-hero">
       <div class="result-score"><span class="big">${attempt.total}</span><span class="muted"> / ${maxTotal}</span></div>
       ${isFull ? `<span class="pill ${attempt.passed ? "green" : "red"}">${attempt.passed ? et("pass") : et("fail")}</span>
         <p class="small muted">${et("passedAt")} ${full.pass} / ${full.total} · ${et("elapsed")} ${formatClock(attempt.seconds)}</p>`
-        : `<p class="small muted">${et("practiceMode")} · ${et("elapsed")} ${formatClock(attempt.seconds)}</p>`}
-      <div class="result-sections">${paper.sections.map((s) => `
+        : `<p class="small muted">${examModeLabel(attempt)} · ${et("elapsed")} ${formatClock(attempt.seconds)}</p>
+        ${attempt.mode === "custom" && !stale ? `<p class="small muted tight" id="partial-note">${et("partialNote").replace("{n}", askedCount).replace("{all}", wholeCount)}</p>` : ""}`}
+      ${attempt.mix ? `<p class="small muted tight">${et(stale ? "mixStale" : "mixResult")}</p>` : ""}
+      <div class="result-sections">${attempt.sections.filter((id) => typeof attempt.scores[id] === "number").map((id) => ({ id })).map((s) => `
         <div class="rs-row"><span>${sectionName(s.id)}</span><span class="rs-bar"><span style="width:${attempt.scores[s.id]}%"></span></span><b>${attempt.scores[s.id]}</b></div>`).join("")}</div>
       ${hasWriting ? `<p class="small muted">${et(full.set === EXAM_H3 ? "estimated3" : "estimated")}</p>` : ""}
     </section>
@@ -2202,7 +2498,7 @@ function renderMistakes() {
   let armed = false;
   view.innerHTML = `${head}
     ${groups.length > 1 ? `<div class="seg seg-small" role="radiogroup" aria-label="${et("paperSet")}">
-      ${groups.map((g) => `<button class="seg-btn ${g === group ? "on" : ""}" role="radio" aria-checked="${g === group}" data-group="${g.id}">${hskName(g.level)} · ${g.set === EXAM_H3 ? "3.0" : g.set} (${g.rows.length})</button>`).join("")}
+      ${groups.map((g) => `<button class="seg-btn ${g === group ? "on" : ""}" role="radio" aria-checked="${g === group}" data-group="${g.id}">${hskName(g.level)} · ${g.set === EXAM_H3 ? "3.0" : g.set === EXAM_MORE ? "3.0+" : g.set} (${g.rows.length})</button>`).join("")}
     </div>` : ""}
     <section class="card mb-head">
       <p class="mb-count"><span class="big">${group.rows.length}</span> ${et("mbOpen")} <span class="muted">· ${hskName(group.level)} · ${examSetLabel(group.set)}${counts.fixed ? ` · ${counts.fixed} ${et("mbFixed")}` : ""}</span></p>

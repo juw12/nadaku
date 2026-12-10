@@ -1117,6 +1117,7 @@ body.hskk-on .nada-fab { display: none; }
 .h3-card summary { cursor: pointer; list-style-position: inside; }
 .h3-card summary .h3 { display: inline; margin: 0; }
 .h3-card .papers-list li { padding: 10px 0; }
+.h3-card a.small { color: var(--ink); text-underline-offset: 3px; }
 .paper-card .tiny { font-size: 0.8rem; }
 
 /* HSK 6 strategy course (course_ui.js) */
@@ -1325,3 +1326,34 @@ button.cr-pace { min-height: 32px; }
 .boot-slow.shown { opacity: 1; animation: none; }
 .boot-why { display: inline-block; margin-top: 10px; max-width: 46ch; font-size: 14px; }
 @keyframes boot-slow-in { to { opacity: 1; } }
+
+/* v38: pick parts of a mock, skip a part, new questions every time, the 3.0 guide and its lessons */
+.block { display: block; }
+.check-row { display: flex; align-items: flex-start; gap: 10px; min-height: 44px; padding: 8px 0; cursor: pointer; line-height: 1.35; }
+.check-row input { flex: none; margin: 1px 0 0; }
+.check-row > span { min-width: 0; overflow-wrap: anywhere; }
+.mix-row { margin: 4px 0 10px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 4px; background: var(--soft2); }
+.pick { margin-top: 14px; border-top: 1px solid var(--line); }
+.pick > summary { min-height: 44px; padding: 11px 0; cursor: pointer; list-style-position: inside; }
+.pick > summary:focus-visible, .lesson > summary:focus-visible { outline: 3px solid var(--red); outline-offset: 1px; }
+.pick-sec { margin: 10px 0 0; padding: 4px 12px 6px; border: 1px solid var(--line); border-radius: 4px; min-width: 0; }
+.pick-sec legend { padding: 0 6px; }
+.pick-sec legend .check-row { min-height: 32px; padding: 2px 0; align-items: center; }
+.pick-part { border-top: 1px solid var(--line); }
+.pick-part:first-of-type { border-top: 0; }
+.pick .row { margin: 12px 0 4px; flex-wrap: wrap; }
+.pick .btn.block { margin-top: 8px; }
+#pick-sum { font-weight: 600; }
+.skip-row { margin-top: 10px; }
+.guide-list { margin: 8px 0 4px; padding-left: 22px; }
+.guide-list li { margin: 0 0 8px; line-height: 1.45; }
+.lesson { border-top: 1px solid var(--line); }
+.lesson:last-of-type { border-bottom: 1px solid var(--line); }
+.lesson > summary { display: flex; gap: 10px; align-items: flex-start; min-height: 48px; padding: 12px 0; cursor: pointer; list-style: none; }
+.lesson > summary::-webkit-details-marker { display: none; }
+.lesson > summary::before { content: "+"; flex: none; width: 18px; font-weight: 600; color: var(--red-dark); text-align: center; }
+.lesson[open] > summary::before { content: "\2212"; }
+.lesson > summary > span { min-width: 0; overflow-wrap: anywhere; }
+.lesson > p, .lesson > ol, .lesson > ul { margin-left: 28px; }
+.lesson > .btn { margin: 6px 0 14px; }
+.guide-facts .papers-list li { padding: 10px 0; }

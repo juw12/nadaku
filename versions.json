@@ -2,6 +2,24 @@
   "note": "Built from the commit subjects and pull request titles of juw12/nadaku. It starts at v4, the first commit in the repository.",
   "releases": [
     {
+      "version": "38",
+      "date": "2026-12-10",
+      "title": "Pick or skip parts of a mock, a bigger 3.0 question bank, a guide to passing HSK 3.0",
+      "changes": [
+        "Asked for: skip parts in a mock exam or do only some parts of it, many more different questions, and a guide to passing HSK 3.0 with the lessons inside.",
+        "Exam page, every level and both formats: 'Choose the parts yourself' lists every part of the paper with a box. Tick what you want, then start it timed or as practice with the answers shown. The time follows the parts you pick.",
+        "In a running mock: 'Skip this section' on the start page of a section, and 'Skip the rest of this part' in the answer sheet.",
+        "A mock with parts left out is a partial mock. It is scored on what you sat, has no pass or fail, and stays out of the mock history, the readiness estimate and the best score.",
+        "HSK 3.0, levels 1 to 6: a switch 'New questions every time'. The paper keeps the sections, parts and question counts of the 3.0 format, and each part is drawn from a bank. Every mock is the next draw.",
+        "The bank holds the 3.0 paper, the parts of Set A and Set B with the same task, new texts, and at HSK 1 to 4 picture questions made from the sentence bank. Sizes: HSK 1 151 questions (the fixed paper has 40), HSK 2 251 (60), HSK 3 230 (70), HSK 4 246 (70), HSK 5 214 (72), HSK 6 256 (82).",
+        "New texts written for the bank: 40 characters to write (HSK 2 and 3), two 80-character texts (HSK 4), two 200-character essays (HSK 5), and two word-gap texts, two practical texts and two essays (HSK 6).",
+        "A wrong answer on a borrowed question goes into the mistake notebook under the paper it comes from. Questions made from the sentence bank are simple, are marked as made, and stay out of the notebook.",
+        "New page 'How to pass HSK 3.0' (Exam page, 3.0 format), for HSK 1 to HSK 7–9: the paper in numbers and how many right answers the 60 % line needs, six rules of the format, a study loop, an exam-day list, and a lesson for every part of the paper (what it asks, steps, traps, time) with a button to practise just that part.",
+        "Limits: HSK 7–9 has one paper, so no mixed paper there. Set A and Set B were written for the 2.0 paper and are used only where the task is the same. No pass marks are published for 3.0; 60 % stays a working line. Recordings are still text-to-speech.",
+        "9 new checks (248 in all)."
+      ]
+    },
+    {
       "version": "37",
       "date": "2026-12-10",
       "title": "HSK 7 to 9 in the 3.0 format",

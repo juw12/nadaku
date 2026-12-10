@@ -1268,7 +1268,7 @@
       const genCount = genTotals();
       check("course v30 generator: every sentence of every pattern is complete, no sentence comes twice or is both right and wrong, each faulty one has a fault type, a reason in both languages and a fix that is not itself a faulty sentence",
         genProblems.length === 0 && fixIsFaulty.length === 0 && genCount.all === genSeen.size && genCount.bad === genFixes.length
-          && genCount.patterns >= 35 && genCount.bad >= 1900 && genCount.ok >= 2500,
+          && genCount.patterns >= 45 && genCount.bad >= 2700 && genCount.ok >= 4000,
         `${genCount.patterns} patterns, ${genCount.bad} faulty + ${genCount.ok} correct = ${genSeen.size} sentences. ${genProblems.slice(0, 4).join("; ")} ${fixIsFaulty.slice(0, 2).join("; ")}`);
 
       // 80 rounds in a row, the way the two lessons ask for them.
@@ -1325,7 +1325,7 @@
       route();
       await settle();
       const card = view.querySelector(".cr-endless");
-      if (tagged !== 2 || !card || !card.querySelector('a[href="#course/l1.g1"]') || card.querySelector('a[href="#course/l1.g1.x"]')
+      if (tagged !== 3 || !card || !card.querySelector('a[href="#course/l1.g1"]') || card.querySelector('a[href="#course/l1.g1.x"]')
         || !card.textContent.includes(String(genCount.patterns)) || view.querySelectorAll(".cr-drills li").length !== 1) {
         genUi.push(`lesson card (tagged ${tagged})`);
       }
@@ -1380,11 +1380,155 @@
       const behind = { ...defaultState(), touched: 3, course: { gen: { bad: 8, ok: 90 } } };
       const syncedGen = JSON.stringify(mergeStates(ahead, behind).course.gen) === JSON.stringify({ bad: 40, ok: 90 })
         && JSON.stringify(mergeStates(behind, ahead).course.gen) === JSON.stringify({ bad: 40, ok: 90 });
-      check("course v30 UI: lessons 1 and 2 have a 'new questions every round' card; a round shows the fault type, the fix and the reason, keeps its score and its missed items, the retry rebuilds the same round, the next round has only new sentences, the lesson status is untouched, and two devices keep the higher count",
+      check("course v30 UI: lessons 1 and 2 have a 'new questions every round' card (three lessons carry the tag); a round shows the fault type, the fix and the reason, keeps its score and its missed items, the retry rebuilds the same round, the next round has only new sentences, the lesson status is untouched, and two devices keep the higher count",
         genUi.length === 0 && firstSaved === JSON.stringify([75, 2, 8]) && resultPage && retrySame && secondRound.length === 8 && examRound.length === 20 && allNew
           && state.course.lastPct["l1.g1"] === 100 && state.course.lastPct["l2.g1"] === 100 && statusAfter === statusBefore && offered && syncedGen
           && state.course.gen.bad + state.course.gen.ok >= 36,
         `${genUi.join(", ")} first ${firstSaved} result ${Boolean(resultPage)} retry ${retried.length} same ${retrySame} rounds ${secondRound.length}/${examRound.length} new ${allNew} status ${statusAfter === statusBefore} offered ${offered} synced ${syncedGen} handed out ${JSON.stringify(state.course.gen)}`);
+    }
+
+    // ---------- v31: fixed drills come in a new order every run; lesson 3 has new word-choice questions every round ----------
+    {
+      // The order of a run.
+      const orderProblems = [];
+      const drillOf = (id) => courseDrill(id).drill;
+      const plainOf = (drill) => drill.items.map((_, index) => index).join();
+      for (const id of ["l1.d1", "l2.d1", "l3.d1", "l6.d1", "l7b.d2"]) {
+        const drill = drillOf(id);
+        let before = plainOf(drill);
+        for (let runNo = 0; runNo < 12; runNo += 1) {
+          const order = courseRunOrder(drill);
+          const complete = [...order].sort((a, b) => a - b).join() === plainOf(drill);
+          // Questions on the same audio stay next to each other, in the order they were written in.
+          const audioKept = order.every((index, at) => {
+            const item = drill.items[index];
+            const earlier = drill.items[index - 1];
+            return !(earlier && item.audio && earlier.audio === item.audio) || order[at - 1] === index - 1;
+          });
+          if (!complete || !audioKept || order.join() === before) {
+            orderProblems.push(`${id} run ${runNo}: ${order.join()}`);
+          }
+          before = order.join();
+        }
+      }
+      // The same order twice in a row is not possible, even when the mixer gives the same result again.
+      const stuck = drillOf("l1.d1");
+      const stuckFirst = courseRunOrder(stuck, seededRng(4)).join();
+      const stuckSecond = courseRunOrder(stuck, seededRng(4)).join();
+      // Drills that walk through a text, a summary, a starting test or a generated round keep their order.
+      const kept = ["l0.d1", "l4.d1", "l5.d1", "l5.d2", "l6.d2", "l6.d3"].filter((id) => {
+        const drill = drillOf(id);
+        return courseRunOrder(drill).join() !== plainOf(drill) || courseRunOrder(drill).join() !== plainOf(drill);
+      });
+      const genKept = drillOf("l1.g1").items.length === 8 && courseRunOrder(drillOf("l1.g1")).join() === plainOf(drillOf("l1.g1"));
+      courseRun = null;
+      location.hash = "course/l2.d1";
+      route();
+      await settle();
+      const startedMixed = courseRun && courseRun.order.join() !== plainOf(drillOf("l2.d1")) && courseRun.order.length === drillOf("l2.d1").items.length;
+      courseRun = null;
+      check("course v31 order: a fixed drill of separate questions starts in a new order every run and never in the order of the run before, questions on the same audio stay together, and drills that follow a text, a summary, the starting test or a generated round keep their order",
+        orderProblems.length === 0 && stuckFirst !== stuckSecond && kept.length === 0 && genKept && startedMixed,
+        `${orderProblems.slice(0, 3).join("; ")} stuck ${stuckFirst !== stuckSecond} moved ${kept.join(",")} generated kept ${genKept} started mixed ${Boolean(startedMixed)}`);
+
+      // Every word-choice question the sets can give.
+      const wordProblems = [];
+      const stems = new Set();
+      for (const set of GEN_WORD_SETS) {
+        const total = set.words.reduce((sum, word) => sum + word[2].length, 0);
+        if (set.words.length !== 4 || new Set(set.words.map((word) => word[0])).size !== 4 || set.words.some((word) => !pair(word[1]) || word[2].length < 2)) {
+          wordProblems.push(`set ${set.id}`);
+        }
+        for (let use = 0; use < total; use += 1) {
+          const item = genWordItem({ w: set.id, u: use });
+          const keyWord = item && set.words.find((word) => word[0] === item.opts[item.a]);
+          if (!item || item.k !== "mc" || item.opts.length !== 4 || new Set(item.opts).size !== 4 || item.stem.split("____").length !== 2
+            || !/[。！？]$/.test(item.stem) || !pair(item.why) || !keyWord || !keyWord[2].includes(item.stem)
+            || !item.why.id.startsWith(keyWord[1].id) || !item.why.en.startsWith(keyWord[1].en)) {
+            wordProblems.push(`${set.id} ${use}`);
+            continue;
+          }
+          if (stems.has(item.stem)) {
+            wordProblems.push(`twice: ${item.stem}`);
+          }
+          stems.add(item.stem);
+        }
+      }
+      const wordCounters = {};
+      const wordShown = new Set();
+      const wordKeys = [0, 0, 0, 0];
+      let wordBack = 0;
+      let wordRebuilt = true;
+      for (let round = 0; round < 45; round += 1) {
+        const before = { ...wordCounters };
+        const specs = genRoundSpecs("word", 5, wordCounters);
+        const made = specs.map(genItem);
+        wordRebuilt = wordRebuilt && !made.includes(null) && JSON.stringify(genRoundSpecs("word", 5, before)) === JSON.stringify(specs)
+          && JSON.stringify(specs.map(genItem)) === JSON.stringify(made);
+        for (const item of made) {
+          wordBack += wordShown.has(item.stem) ? 1 : 0;
+          wordShown.add(item.stem);
+          wordKeys[item.a] += 1;
+        }
+      }
+      const wordTotals = genTotals();
+      check("course v31 word choice: every set has four different words with a usage note in both languages, every question has one blank and its key is the word the sentence was written for, no question comes twice, 45 rounds in a row bring no question back and can be rebuilt from what is saved, and the answer letters are spread",
+        wordProblems.length === 0 && wordTotals.wordSets === GEN_WORD_SETS.length && wordTotals.words === stems.size && genWordCount() === stems.size
+          && wordTotals.wordSets >= 19 && stems.size >= 225 && wordBack === 0 && wordShown.size === 225 && wordRebuilt
+          && Math.min(...wordKeys) >= 35 && Math.max(...wordKeys) <= 80,
+        `${wordTotals.wordSets} sets, ${stems.size} questions, ${wordShown.size} shown, ${wordBack} came back, rebuilt ${wordRebuilt}, keys ${wordKeys.join("/")}. ${wordProblems.slice(0, 4).join("; ")}`);
+
+      // UI: the card on lesson 3, a round with its feedback, the next round.
+      const wordUi = [];
+      const l3StatusBefore = JSON.stringify(courseLessonStatus(courseLesson("l3")));
+      const wordBefore = state.course.gen.word || 0;
+      const flawBefore = JSON.stringify([state.course.gen.bad, state.course.gen.ok]);
+      courseRun = null;
+      location.hash = "course/l3";
+      route();
+      await settle();
+      const wordCard = view.querySelector(".cr-endless");
+      if (!wordCard || !wordCard.querySelector('a[href="#course/l3.g1"]') || !wordCard.textContent.includes(String(wordTotals.words))
+        || !wordCard.textContent.includes(String(wordTotals.wordSets))) {
+        wordUi.push("lesson card");
+      }
+      const playWords = async (wrong) => {
+        const drill = drillOf("l3.g1");
+        const shown = [];
+        courseRun = null;
+        location.hash = "course/l3.g1";
+        route();
+        await settle();
+        for (let step = 0; step < 10 && courseRun && !courseRun.done; step += 1) {
+          const item = drill.items[courseRun.order[courseRun.pos]];
+          const choices = view.querySelectorAll("#cr-item .ex-choice");
+          if (choices.length !== 4 || !view.querySelector("#cr-item").textContent.includes(item.stem)) {
+            wordUi.push(`question ${step}`);
+          }
+          choices[step < wrong ? (item.a + 1) % 4 : item.a].click();
+          document.getElementById("cr-check").click();
+          const feedback = view.querySelector("#cr-feedback") ? view.querySelector("#cr-feedback").textContent : "";
+          if (!feedback.includes(cl(item.why))) {
+            wordUi.push(`feedback ${step}`);
+          }
+          shown.push(item.stem);
+          document.getElementById("cr-next").click();
+        }
+        return shown;
+      };
+      const wordFirst = await playWords(1);
+      const wordSaved = JSON.stringify([state.course.lastPct["l3.g1"], state.course.missed["l3.g1"].length, state.course.genRun["l3.g1"].length]);
+      const wordSecond = await playWords(0);
+      const wordsNew = new Set([...wordFirst, ...wordSecond]).size === 10;
+      const ahead = { ...defaultState(), touched: 2, course: { gen: { bad: 3, ok: 4, word: 60 } } };
+      const behind = { ...defaultState(), touched: 3, course: { gen: { bad: 9, ok: 1, word: 15 } } };
+      const wordSynced = JSON.stringify(mergeStates(ahead, behind).course.gen) === JSON.stringify({ bad: 9, ok: 4, word: 60 })
+        && JSON.stringify(mergeStates(behind, ahead).course.gen) === JSON.stringify({ bad: 9, ok: 4, word: 60 });
+      check("course v31 UI: lesson 3 has a 'new questions every round' card for word choice; a round has 5 one-blank questions with 4 words, the feedback explains all four words, the next round has only new questions, the 语病 counters and the lesson status are untouched, and two devices keep the higher count",
+        wordUi.length === 0 && wordSaved === JSON.stringify([80, 1, 5]) && wordSecond.length === 5 && wordsNew && state.course.lastPct["l3.g1"] === 100
+          && state.course.gen.word === wordBefore + 10 && JSON.stringify([state.course.gen.bad, state.course.gen.ok]) === flawBefore
+          && JSON.stringify(courseLessonStatus(courseLesson("l3"))) === l3StatusBefore && wordSynced,
+        `${wordUi.join(", ")} first ${wordSaved} second ${wordSecond.length} new ${wordsNew} handed out ${state.course.gen.word} (was ${wordBefore}) status ${JSON.stringify(courseLessonStatus(courseLesson("l3"))) === l3StatusBefore} synced ${wordSynced}`);
     }
 
     // ---------- v19: a lesson, worked examples with answers and a tap-only drill for every exam part ----------

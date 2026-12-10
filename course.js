@@ -637,6 +637,7 @@ const COURSE = {
       covers: ["R2"],
       part: B("Membaca bagian 2", "Reading part 2"),
       examples: EX_WORD_CHOICE,
+      endless: { id: "l3.g1", gen: { kind: "word", n: 5 }, title: B("Pilih kata: 5 soal baru", "Choose the word: 5 new questions"), items: [] },
       zh: "选词填空",
       title: B("Mengisi kata: sinonim dan pasangan kata", "Word choice: near-synonyms and collocations"),
       goal: B("Selesaikan soal 3-5 rumpang dengan menyingkirkan pilihan dari rumpang yang paling kamu yakini.", "Solve 3-5 blank questions by eliminating from the blank you are surest about."),

@@ -1163,6 +1163,25 @@
       && courseScoreItem(mcItems[0].item, (mcItems[0].item.a + 1) % 4) === 0 && Math.abs(courseScoreItem(insertItem, twoRight) - 0.4) < 1e-9
       && courseItemWeight(insertItem) === 5 && coursePercent([insertItem, mcItems[0].item], [1, 0]) === 83);
 
+    // v32: pace clock of the drills (seconds per item at exam pace, the clock text, the totals of a run)
+    {
+      const flawItem = items.find(({ item }) => item.ask === ASK_FLAW).item;
+      const audioItem = items.find(({ item }) => item.audio).item;
+      const passageItem = items.find(({ item }) => item.k === "mc" && item.passage).item;
+      const summaryItem = summaries[0].item;
+      const oneBlank = { k: "mc", stem: "他____了。", opts: [], a: 0 };
+      const threeBlanks = { k: "mc", stem: "他____了，____也____。", opts: [], a: 0 };
+      const seconds = [judgeItem, flawItem, oneBlank, threeBlanks, insertItem, audioItem, passageItem, summaryItem].map(courseItemSeconds);
+      const clockTexts = [coursePaceText(40, 0), coursePaceText(40, 40), coursePaceText(40, 47), coursePaceText(240, 5)];
+      const totals = courseTimeTotals([{ used: 10, budget: 15 }, undefined, { used: 50, budget: 40 }]);
+      const everyItemTimed = items.every(({ item }) => Number.isInteger(courseItemSeconds(item)) && courseItemSeconds(item) >= 15);
+      check("course v32 pace clock: seconds per item follow the exam pace of the lesson notes (one sentence 15, four-sentence 语病 40, one blank 20, several blanks 45, 48 per 选句填空 blank, 15 after a recording, 75 per passage question, writing at 35 minutes per 400 characters), the clock shows +m:ss once over, and a run adds up used, pace and items over",
+        seconds.join() === [15, 40, 20, 45, insertItem.a.length * 48, 15, 75, Math.round(summaryItem.max * 5.25)].join()
+        && clockTexts.join() === "0:40,0:00,+0:07,3:55" && everyItemTimed
+        && totals.count === 2 && totals.used === 60 && totals.budget === 55 && totals.over === 1,
+        `seconds ${seconds.join("/")} clock ${clockTexts.join(" ")} totals ${JSON.stringify(totals)}`);
+    }
+
     // UI: lesson list, lesson page, a full drill, the missed-item retry
     state.course = {};
     const uiErrors = [];
@@ -1211,6 +1230,47 @@
       uiErrors.length === 0 && checkStartsDisabled && afterFirst === JSON.stringify([75, [1, 4]]) && resultShown && retryLength === 2
       && state.course.missed["l1.d1"].length === 0 && state.course.best["l1.d1"] === 75,
       `${uiErrors.join(", ")} first ${afterFirst} retry ${retryLength} missed ${JSON.stringify(state.course.missed["l1.d1"])}`);
+
+    // v32 UI: the pace clock runs in a drill, turns red past the exam pace, stops on Check, and the result shows the time.
+    {
+      const paceOf = () => document.getElementById("cr-pace");
+      const keepCourse = JSON.stringify(state.course);
+      courseRun = null;
+      location.hash = "course/l7.d1";
+      route();
+      await settle();
+      const audioWaits = Boolean(paceOf()) && paceOf().classList.contains("wait") && paceOf().textContent === "0:15" && !courseRun.paceOn;
+      courseRun = null;
+      location.hash = "course/l1.d1";
+      route();
+      await settle();
+      const startText = paceOf() ? paceOf().textContent : "";
+      const startRuns = Boolean(paceOf()) && !paceOf().classList.contains("wait") && !paceOf().classList.contains("over") && courseRun.paceOn;
+      courseRun.spent = 16;
+      for (let wait = 0; wait < 40 && paceOf().textContent === startText; wait += 1) {
+        await new Promise((resolve) => setTimeout(resolve, 150));
+      }
+      const overText = paceOf().textContent;
+      const overRed = paceOf().classList.contains("over");
+      const timedIndex = courseRun.order[0];
+      view.querySelectorAll("#cr-item .ex-choice")[0].click();
+      document.getElementById("cr-check").click();
+      const kept = courseRun.times[timedIndex];
+      const stopped = courseTimer === null && paceOf().textContent === overText;
+      document.getElementById("cr-next").click();
+      const freshClock = paceOf().textContent === "0:15" && courseRun.spent === 0;
+      // Show the result of this one timed answer without storing a finished run.
+      courseRun.order = [timedIndex];
+      courseRun.done = true;
+      renderCourseRun();
+      const timeLine = view.querySelector(".cr-time") ? view.querySelector(".cr-time").textContent : "";
+      courseRun = null;
+      state.course = JSON.parse(keepCourse);
+      check("course v32 UI: the drill shows a pace clock that waits for a recording, counts down from the first second, turns red and counts up past the exam pace, stops on Check and starts fresh on the next question; the result names the time used, the exam pace and the questions over it",
+        audioWaits && startText === "0:15" && startRuns && /^\+0:0[2-4]$/.test(overText) && overRed && kept && kept.budget === 15 && kept.used >= 17 && stopped && freshClock
+        && timeLine.includes(kt("examPace")) && timeLine.includes(`1 ${kt("of")} 1 ${kt("overTime")}`),
+        `audio waits ${audioWaits} start ${startText} over ${overText} red ${overRed} kept ${JSON.stringify(kept)} stopped ${stopped} fresh ${freshClock} line ${timeLine}`);
+    }
 
     // UI: summary drill (read, write with the story hidden, estimate with checklist and model answer)
     courseRun = null;
@@ -2524,6 +2584,9 @@
     await settle();
     await settle();
     document.getElementById("begin").click();
+    const practiceClock = document.getElementById("ex-clock") ? document.getElementById("ex-clock").textContent : "";
+    check("v32: section practice shows the time used against the exam time of the section (HSK 6 reading: 50 minutes)",
+      /^00:0\d \/ 50:00$/.test(practiceClock), practiceClock);
     const shownFirst = flattenPaper(6, "A").sections.find((s) => s.id === "R").questions[0];
     view.querySelector(`.ex-choice[data-v="${wrongOf(shownFirst)}"]`).click();
     document.getElementById("ex-check").click();

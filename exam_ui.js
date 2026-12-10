@@ -24,7 +24,7 @@ const EXAM_TEXT = {
     paperSet: "Paket", setNote: "Dua kertas latihan per level dengan format yang sama; Paket B memakai teks dan soal yang berbeda.",
     L: "Mendengar", R: "Membaca", W: "Menulis",
     startFull: "Mulai simulasi penuh", startFullSub: "Berwaktu, audio diputar sesuai aturan, nilai di akhir",
-    practice: "Latihan per bagian", practiceSub: "Tanpa batas waktu, langsung lihat jawaban dan penjelasan",
+    practice: "Latihan per bagian", practiceSub: "Tanpa batas waktu: jam menunjukkan waktumu dibanding waktu ujian. Jawaban dan penjelasan langsung terlihat",
     resume: "Lanjutkan ujian", discard: "Buang", quick: "Kuis kosakata cepat (10 soal)",
     jump: "Di halaman ini", jumpSim: "Simulasi", jumpPractice: "Per bagian", jumpCourse: "Kursus HSK 6", jumpSpeak: "Lisan (HSKK)",
     history: "Riwayat", noHistory: "Belum ada simulasi. Nilai, bagian lemah dan pembahasan akan muncul di sini.",
@@ -69,7 +69,7 @@ const EXAM_TEXT = {
     paperSet: "Set", setNote: "Two practice papers per level in the same format; Set B uses different texts and questions.",
     L: "Listening", R: "Reading", W: "Writing",
     startFull: "Start full mock exam", startFullSub: "Timed, audio plays by the exam rules, score at the end",
-    practice: "Practise one section", practiceSub: "No time limit, see the answer and explanation right away",
+    practice: "Practise one section", practiceSub: "No time limit: the clock shows your time against the exam time. You see the answer and explanation right away",
     resume: "Resume exam", discard: "Discard", quick: "Quick vocabulary quiz (10 questions)",
     jump: "On this page", jumpSim: "Mock exam", jumpPractice: "One section", jumpCourse: "HSK 6 course", jumpSpeak: "Speaking (HSKK)",
     history: "History", noHistory: "No mock exams yet. Scores, weak parts and explanations will appear here.",
@@ -1090,7 +1090,11 @@ function runExamSession() {
     }
     if (practice) {
       const spent = (progress.spent[section().id] || 0) + (progress.sectionStarted ? (Date.now() - progress.sectionStarted) / 1000 : 0);
-      clock.textContent = formatClock(spent);
+      // Practice has no time limit: the clock shows the time used against the exam time and turns red past it.
+      // A mistake redo holds only a few questions of the section, so it shows the time used alone.
+      const limit = section().minutes * 60;
+      clock.textContent = redo ? formatClock(spent) : `${formatClock(spent)} / ${formatClock(limit)}`;
+      clock.classList.toggle("low", !redo && spent > limit);
       return;
     }
     const left = remainingSeconds();

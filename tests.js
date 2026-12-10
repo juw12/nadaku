@@ -991,6 +991,111 @@
     route();
     await new Promise((resolve) => setTimeout(resolve, 40));
 
+    // ---------- v34: HSK 3.0 format for level 6, picked next to the 2.0 papers ----------
+    const h3Paper = examSetAvailable(6, EXAM_H3) ? flattenPaper(6, EXAM_H3) : null;
+    const h3Questions = h3Paper ? h3Paper.sections.flatMap((s) => s.questions) : [];
+    const h3Shape = h3Paper ? h3Paper.sections.map((s) => `${s.id}:${s.minutes}:${[...new Set(s.questions.map((q) => q.part))].map((p) => s.questions.filter((q) => q.part === p).length).join("+")}`).join(" ") : "none";
+    const h3Gaps = h3Paper ? EXAM_PAPERS_H3[6].sections[1].parts[1].blocks : [];
+    const h3GapsOk = h3Gaps.length === 2 && h3Gaps.every((b) => b.sents.length === 6 && new Set(b.items.map((i) => i.ans)).size === 5
+      && [1, 2, 3, 4, 5].every((k) => b.passage.join("").includes(`(${k})`)));
+    const h3KeysOk = h3Questions.filter((q) => !EXAM_SUBJECTIVE.has(q.kind)).every((q) => {
+      const opts = q.item.opts || q.block.sents;
+      return Number.isInteger(q.item.ans) && q.item.ans >= 0 && q.item.ans < opts.length && Boolean(q.item.ex_id) && Boolean(q.item.ex_en)
+        && Boolean((q.block.id && q.block.en) || (q.item.id && q.item.en));
+    });
+    const h3OldTexts = new Set([...cjkStrings(EXAM_PAPERS[6]), ...cjkStrings(EXAM_PAPERS_B[6])]);
+    const h3Repeats = h3Paper ? cjkStrings(EXAM_PAPERS_H3[6]).filter((text) => h3OldTexts.has(text)) : ["no paper"];
+    check("HSK 3.0: the level 6 paper has listening 8+20+12 in 30 minutes, reading 10+10+20 in 40, writing 1+1 in 45 (82 questions, 300 points), six sentences for every five gaps, a key, an explanation and a translation on every question, and no text of the 2.0 papers",
+      h3Shape === "L:30:8+20+12 R:40:10+10+20 W:45:1+1" && h3Questions.length === 82 && h3Paper.total === 300 && h3Paper.set === EXAM_H3
+        && h3GapsOk && h3KeysOk && h3Repeats.length === 0,
+      `${h3Shape} | ${h3Questions.length} questions | gaps ${h3GapsOk} keys ${h3KeysOk} repeats ${h3Repeats.length}`);
+
+    const h3Writing = h3Paper.sections.find((s) => s.id === "W").questions;
+    const h3Key = Object.fromEntries(h3Questions.map((q) => [q.key, EXAM_SUBJECTIVE.has(q.kind) ? q.item.sample : q.item.ans]));
+    const h3Full = examTotals(h3Paper, h3Key);
+    const h3Blank = examTotals(h3Paper, {});
+    const h3TooShort = scoreExamQuestion(h3Writing[1], "我认为学外语很重要。");
+    const h3NoFrame = scoreExamQuestion(h3Writing[0], "好".repeat(150));
+    const h3EssayOnly = sectionScore(h3Paper.sections.find((s) => s.id === "W"), { [h3Writing[1].key]: h3Writing[1].item.sample });
+    const oldPaperA = flattenPaper(6, "A");
+    const oldKey = Object.fromEntries(oldPaperA.sections.flatMap((s) => s.questions).filter((q) => !EXAM_SUBJECTIVE.has(q.kind)).map((q) => [q.key, examKey(q)]));
+    const oldTotals = examTotals(oldPaperA, oldKey);
+    check("HSK 3.0: the key and both model answers score 300, an empty paper 0, a ten-character essay nothing, 150 characters without the asked points half, the essay counts twice the practical text, and the 2.0 paper scores as before",
+      h3Full.total === 300 && h3Full.passed && h3Blank.total === 0 && !h3Blank.passed && h3TooShort === 0 && h3NoFrame === 0.5 && h3EssayOnly === 67
+        && oldTotals.bySection.L === 100 && oldTotals.bySection.R === 100 && oldPaperA.pass === 180 && oldPaperA.sections.map((s) => s.questions.length).join("+") === "50+50+1",
+      `full ${h3Full.total} blank ${h3Blank.total} short ${h3TooShort} no frame ${h3NoFrame} essay only ${h3EssayOnly} | 2.0 ${oldTotals.bySection.L}/${oldTotals.bySection.R} ${oldPaperA.sections.map((s) => s.questions.length).join("+")}`);
+
+    const keepH3 = { format: state.examFormat, set: state.examSet, level: state.examLevel, attempts: state.examAttempts, progress: localStorage.getItem(EXAM_PROGRESS_KEY) };
+    state.examLevel = 6;
+    state.examSet = "A";
+    delete state.examFormat;
+    state.examAttempts = [{ level: 6, set: "A", mode: "full", sections: ["L", "R", "W"], date: Date.now(), scores: { L: 50, R: 60, W: 40 }, total: 150, passed: false, seconds: 60, responses: {} }];
+    saveExamProgress(null);
+    renderExamHome();
+    const formatButtons = [...view.querySelectorAll(".format-seg [data-format]")];
+    const before = { head: view.querySelector(".paper-head h2").textContent, pill: view.querySelector(".paper-head .pill").textContent, sets: view.querySelectorAll(".set-seg [data-set]").length, history: view.querySelectorAll(".history li").length, guide: Boolean(view.querySelector(".h3-card")), ready: Boolean(view.querySelector(".ready-score")) };
+    formatButtons.find((btn) => btn.dataset.format === "3").click();
+    const picked = { head: view.querySelector(".paper-head h2").textContent, pill: view.querySelector(".paper-head .pill").textContent, sets: view.querySelectorAll(".set-seg [data-set]").length, history: view.querySelectorAll(".history li").length, guide: Boolean(view.querySelector(".h3-card")), ready: Boolean(view.querySelector(".ready-score")),
+      links: [...view.querySelectorAll(".papers-card a")].map((a) => a.href).join(" ") };
+    startExam(6, "practice", ["W"]);
+    const h3Progress = loadExamProgress();
+    saveExamProgress(null);
+    state.examLevel = 3;
+    const level3Set = flattenPaper(3).set;
+    renderExamHome();
+    const level3Picker = view.querySelectorAll(".format-seg [data-format]").length;
+    state.examLevel = 6;
+    renderExamHome();
+    view.querySelector('.format-seg [data-format="2"]').click();
+    const back = { head: view.querySelector(".paper-head h2").textContent, pill: view.querySelector(".paper-head .pill").textContent, sets: view.querySelectorAll(".set-seg [data-set]").length, history: view.querySelectorAll(".history li").length, guide: Boolean(view.querySelector(".h3-card")) };
+    check("HSK 3.0: at HSK 6 the Exam page offers 2.0 and 3.0; 3.0 shows the 82-question paper, its guide and the official 3.0 links, keeps the 2.0 history and readiness out, and a session started there is saved as 3.0; other levels have no picker and stay on 2.0; switching back brings the 2.0 paper, its A/B sets and its history",
+      formatButtons.length === 2 && before.pill.startsWith("101 ") && before.sets === 2 && before.history === 1 && !before.guide && before.ready
+        && picked.pill.startsWith("82 ") && picked.pill.includes("115") && picked.head.includes("3.0") && picked.sets === 0 && picked.history === 0 && picked.guide && !picked.ready
+        && picked.links.includes("hsk3demo-intl.chinesetest.cn") && state.examFormat === "2"
+        && !!h3Progress && h3Progress.set === EXAM_H3 && level3Set === "A" && level3Picker === 0
+        && back.pill.startsWith("101 ") && back.sets === 2 && back.history === 1 && !back.guide && back.head.includes("A"),
+      `${before.head} ${before.pill} -> ${picked.head} ${picked.pill} sets ${picked.sets} history ${picked.history} guide ${picked.guide} ready ${picked.ready} -> ${back.head} ${back.pill} | progress ${h3Progress && h3Progress.set} level 3 ${level3Set}/${level3Picker}`);
+
+    const h3Session = (sectionId, qIndex) => {
+      saveExamProgress({ level: 6, set: EXAM_H3, mode: "practice", sections: [sectionId], sectionIndex: 0, qIndex, responses: {}, flags: [],
+        started: Date.now(), sectionStarted: null, spent: {}, played: {}, intro: false, noted: [] });
+      runExamSession();
+    };
+    h3Session("R", 10);
+    const gapChoices = view.querySelectorAll(".ex-choice").length;
+    const gapQuestion = h3Paper.sections[1].questions[10];
+    view.querySelector(`.ex-choice[data-v="${gapQuestion.item.ans}"]`).click();
+    document.getElementById("ex-check").click();
+    const gapFeedback = view.querySelector(".ex-feedback") ? view.querySelector(".ex-feedback").className : "";
+    h3Session("W", 1);
+    const essayBox = document.getElementById("ex-input");
+    const essayTask = view.querySelector(".ex-body").textContent;
+    essayBox.value = h3Writing[1].item.sample;
+    essayBox.dispatchEvent(new Event("input"));
+    const essayCount = document.getElementById("ex-count").textContent;
+    document.getElementById("ex-check").click();
+    const essayFeedback = view.querySelector(".ex-feedback") ? view.querySelector(".ex-feedback").textContent : "";
+    check("HSK 3.0: a sentence-gap question offers six sentences and marks the key right; the essay shows its task and minimum, counts the characters and then shows the model answer with its frame",
+      gapChoices === 6 && gapFeedback.includes("ok") && essayTask.includes("300") && essayTask.includes("人工智能") && Number(essayCount) >= 300
+        && essayFeedback.includes("总之") && essayFeedback.includes("首先"),
+      `choices ${gapChoices} feedback ${gapFeedback} count ${essayCount} model ${essayFeedback.length}`);
+    document.body.classList.remove("exam-focus");
+    if (keepH3.progress === null) {
+      localStorage.removeItem(EXAM_PROGRESS_KEY);
+    } else {
+      localStorage.setItem(EXAM_PROGRESS_KEY, keepH3.progress);
+    }
+    for (const [key, value] of [["examFormat", keepH3.format], ["examSet", keepH3.set], ["examLevel", keepH3.level], ["examAttempts", keepH3.attempts]]) {
+      if (value === undefined) {
+        delete state[key];
+      } else {
+        state[key] = value;
+      }
+    }
+    location.hash = "exam";
+    route();
+    await new Promise((resolve) => setTimeout(resolve, 40));
+
     const hskkBIssues = [];
     const hskkTextsA = new Set(cjkStrings(HSKK_PAPERS).concat(HSKK_LEVELS.flatMap((id) => HSKK_PAPERS[id].parts.flatMap((p) => p.items.map((it) => it.zh.replace(/[^\u4e00-\u9fff]/g, "")))).filter((t) => t.length >= 6)));
     for (const id of HSKK_LEVELS) {

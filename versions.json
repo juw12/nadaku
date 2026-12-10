@@ -2,6 +2,23 @@
   "note": "Built from the commit subjects and pull request titles of juw12/nadaku. It starts at v4, the first commit in the repository.",
   "releases": [
     {
+      "version": "34",
+      "date": "2026-12-10",
+      "title": "HSK 3.0 format for HSK 6, next to the old one",
+      "changes": [
+        "Asked for: simulate how the new HSK 3.0 exam tests, keep the old format, and let me pick the mode.",
+        "Exam page, HSK 6: a new switch 'HSK 2.0 (old)' / 'HSK 3.0 (new)'. Nothing of the old format is removed: Set A, Set B, the HSK 6 course and your history are as before.",
+        "The HSK 3.0 paper follows the official CTI level 6 sample paper: 82 questions, 115 minutes, each recording played once. Listening 40 questions in 30 minutes, Reading 40 in 40, Writing 45 minutes.",
+        "Listening part 1 has no question: you pick the statement that matches the recording. Parts 2 and 3 play one recording for 3-4 questions, the last three being interviews.",
+        "Reading part 2 is the new sentence-gap task: six sentences for five gaps, so one is left over. The faulty-sentence (语病) part is gone.",
+        "Writing is two tasks: a practical text of at least 150 characters and a topic essay of at least 300. The 400-character summary is gone. Each task shows a model answer; the score is an estimate from length and frame only.",
+        "A short guide on the page says what changed and how to split the time. Links open the real CTI computer-test trial, the official sample papers with audio, and another free mock.",
+        "History, readiness and the mistake notebook are counted apart for each format. CTI has published no pass mark for HSK 3.0, so 180 of 300 is used as a working line.",
+        "The items are original practice items, not real exam items, and the audio is your device's Mandarin voice.",
+        "4 new checks (229 in all)."
+      ]
+    },
+    {
       "version": "33",
       "date": "2026-12-10",
       "title": "Switch the clock on or off",

@@ -4,6 +4,17 @@ Generated from `versions.json` by `scripts/make_changelog.py`. Do not edit by ha
 
 Built from the commit subjects and pull request titles of juw12/nadaku. It starts at v4, the first commit in the repository.
 
+## v32 - 2026-12-10: A clock in every drill and practice test
+
+- Asked for: add a timer in the practice and in all tests too.
+- Every drill of the HSK 6 course (the starting test, the lesson drills and 'New questions every round') now shows a clock next to the question count. It counts down the time the real exam leaves for that kind of question, using the figures of the lesson notes: 15 seconds for one sentence, 40 for a four-sentence 语病 question, 20 for one blank and 45 for several blanks, 48 per blank of 选句填空 (4 minutes for five), 75 per question on a passage, 15 after a recording, and writing at the exam rate of 35 minutes per 400 characters.
+- At zero the clock turns red and counts up (+0:07). It never ends the question: it is practice. It stops when you press Check and starts fresh on the next question. For listening it starts when the recording ends.
+- The result of a drill now has one more line: time used, time at exam pace, and how many questions went over.
+- 'Practise one section' on the Exam tab keeps no time limit, but its clock now shows your time against the exam time of the section (for example 12:30 / 50:00) and turns red past it.
+- The 10-question vocabulary quiz now shows a running clock, and its result shows the time and the seconds per question.
+- The full mock exam and the HSKK speaking mock already had their countdowns; they are unchanged.
+- 3 new checks (223 in all).
+
 ## v31 - 2026-12-10: Shuffled drills, more 语病 sentences, word choice every round
 
 - Asked for: shuffle the questions so they do not repeat, and more of them.

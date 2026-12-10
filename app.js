@@ -1284,7 +1284,7 @@ function mascotSay(mood, text, size = 64) {
 
 // ---------- Continue: what is unfinished, one press away (Home and Practice) ----------
 // The version shown in Profile. The newest entry of versions.json must carry the same number (a self-test checks it).
-const APP_VERSION = "31";
+const APP_VERSION = "32";
 const CONTINUE_TEXT = {
   id: {
     title: "Lanjutkan dari terakhir", go: "Lanjutkan", course: "Kursus HSK 6",
@@ -2669,6 +2669,8 @@ function runExam() {
   let index = 0;
   let score = 0;
   const missed = [];
+  const startedAt = Date.now();
+  const secondsUsed = () => Math.round((Date.now() - startedAt) / 1000);
 
   function promptHtml(q) {
     const w = q.word;
@@ -2695,6 +2697,7 @@ function runExam() {
 
   function show() {
     if (index >= questions.length) {
+      const usedAtEnd = secondsUsed();
       state.quizBest = state.quizBest || {};
       state.quizBest[state.level] = Math.max(state.quizBest[state.level] || 0, score);
       addXP(score * 2);
@@ -2702,6 +2705,7 @@ function runExam() {
         <h1>${t("result")} · HSK ${state.level}</h1>
         <div class="card center"><div style="font-size:52px;font-weight:800">${score}<span class="muted" style="font-size:20px"> ${t("ofTen")}</span></div>
         <p>${t("readiness")}: <b>${score * 10}%</b></p>
+        <p class="muted small" id="qq-time">${state.lang === "id" ? "Waktu" : "Time"} ${courseClock(usedAtEnd)} · ${Math.round(usedAtEnd / questions.length)} ${state.lang === "id" ? "detik per soal" : "s per question"}</p>
         <div class="row wrap" style="justify-content:center">${missed.map((w) => `<span class="pill" style="font-size:18px">${zh(w.hanzi)} ${w.pinyin}</span>`).join("")}</div></div>
         ${guideNextHtml()}
         ${missed.length ? `<button class="btn block" id="add">${t("addMissed")}</button>` : ""}
@@ -2725,7 +2729,8 @@ function runExam() {
     const zhOptions = q.type === "hanzi" || q.type === "pinyin" || q.type === "listen";
     view.innerHTML = `
       <div class="progress" role="progressbar" aria-valuemin="0" aria-valuemax="${questions.length}" aria-valuenow="${index}"><div style="width:${(index / questions.length) * 100}%"></div></div>
-      <h1 class="sub">${index + 1}/${questions.length}</h1>
+      <div class="cr-bar qq-bar"><h1 class="sub">${index + 1}/${questions.length}</h1>
+        <span class="cr-pace" id="qq-clock" role="timer" aria-label="${state.lang === "id" ? "Waktu" : "Time"}">${courseClock(secondsUsed())}</span></div>
       <div class="card">${promptHtml(q)}</div>
       <div class="options" style="${zhOptions ? "grid-template-columns:1fr 1fr" : ""}">
         ${q.options.map((o, i) => `<button class="option ${zhOptions ? "zh" : ""}" data-i="${i}"><span class="key" aria-hidden="true">${i + 1}</span> ${optionLabel(q, o)}</button>`).join("")}
@@ -2768,6 +2773,15 @@ function runExam() {
   }
 
   show();
+  // Running clock of the quiz; it stops by itself once the quiz screen is gone.
+  const clockTimer = setInterval(() => {
+    const clock = document.getElementById("qq-clock");
+    if (!clock) {
+      clearInterval(clockTimer);
+      return;
+    }
+    clock.textContent = courseClock(secondsUsed());
+  }, 1000);
 }
 
 // ---------- Stats & calibration ----------

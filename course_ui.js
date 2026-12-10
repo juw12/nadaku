@@ -102,6 +102,11 @@ const COURSE_TEXT = {
     partWrite: "Menulis",
     partLink: "Pelajaran + contoh",
     exam: "Ujian",
+    pace: "Sisa waktu menurut tempo ujian",
+    timeUsed: "Waktu",
+    examPace: "tempo ujian",
+    overTime: "soal melewati tempo ujian",
+    onPace: "semua soal dalam tempo ujian",
   },
   en: {
     title: "HSK 6 strategy course",
@@ -198,6 +203,11 @@ const COURSE_TEXT = {
     partWrite: "Writing",
     partLink: "Lesson + examples",
     exam: "Exam",
+    pace: "Time left at exam pace",
+    timeUsed: "Time",
+    examPace: "exam pace",
+    overTime: "questions over exam pace",
+    onPace: "every question inside exam pace",
   },
 };
 
@@ -360,6 +370,44 @@ function courseStopTimer() {
   }
 }
 
+// Pace clock: the seconds the real HSK 6 paper leaves for one item of this kind (the figures of the lesson notes).
+// It only shows the pace: at zero it turns red and counts up, it never ends the question.
+function courseItemSeconds(item) {
+  if (item.k === "summary") {
+    return Math.round(item.max * 5.25); // writing: 35 minutes for 400 characters
+  }
+  if (item.k === "insert") {
+    return item.a.length * 48; // 4 minutes for five blanks
+  }
+  if (item.k === "judge" || item.audio) {
+    return 15; // one sentence; or the pause after a recording
+  }
+  if (item.passage) {
+    return 75; // 20 questions in 25 minutes, reading included
+  }
+  if (item.ask === ASK_FLAW) {
+    return 40;
+  }
+  const blanks = item.stem ? (item.stem.match(/_{2,}/g) || []).length : 0;
+  return blanks > 1 ? 45 : blanks === 1 ? 20 : 30;
+}
+
+// "0:12" while time is left, "+0:07" once the exam pace is passed.
+function coursePaceText(budget, spent) {
+  return spent <= budget ? courseClock(budget - spent) : `+${courseClock(spent - budget)}`;
+}
+
+// Time of a finished run: seconds used, seconds the exam would give, and how many items went over.
+function courseTimeTotals(times) {
+  const rows = times.filter(Boolean);
+  return {
+    count: rows.length,
+    used: rows.reduce((sum, row) => sum + row.used, 0),
+    budget: rows.reduce((sum, row) => sum + row.budget, 0),
+    over: rows.filter((row) => row.used > row.budget).length,
+  };
+}
+
 // Fills a "new every round" drill. fresh: build new items (course_gen.js) and keep how they were built in
 // state.course.genRun, so "retry the missed ones" and a restart show that same round. Otherwise rebuild the kept round.
 function courseGenFill(drill, fresh) {
@@ -426,6 +474,9 @@ function courseStartRun(lesson, drill, retry) {
     checked: false,
     phase: null,
     readLeft: 0,
+    spent: 0,
+    paceOn: false,
+    times: {},
     done: false,
     pct: 0,
   };
@@ -870,9 +921,11 @@ function renderCourseRun() {
   const audioOf = (position) => (position >= 0 && position < run.order.length ? drill.items[run.order[position]].audio : null);
   run.sameAudio = Boolean(item.audio) && audioOf(run.pos - 1) === item.audio;
   const holdTranscript = Boolean(item.audio) && audioOf(run.pos + 1) === item.audio;
+  const budget = courseItemSeconds(item);
   view.innerHTML = `
     <div class="cr-bar"><a class="back-link" href="#course/${lesson.id}">${icon("back", 16)} ${cz(lesson.title)}</a>
-      <span class="pill">${run.pos + 1} / ${run.order.length}</span></div>
+      <span class="cr-bar-right">${reading ? "" : `<span class="cr-pace" id="cr-pace" role="timer" aria-label="${kt("pace")}"></span>`}
+        <span class="pill">${run.pos + 1} / ${run.order.length}</span></span></div>
     <h1 class="sr-only">${cz(drill.title)}</h1>
     <div class="cr-progress" aria-hidden="true"><span style="width:${Math.round((run.pos / run.order.length) * 100)}%"></span></div>
     <div id="cr-item">${courseItemHtml(item, run)}</div>
@@ -902,6 +955,8 @@ function renderCourseRun() {
       return;
     }
     run.checked = true;
+    courseStopTimer();
+    run.times[itemIndex] = { used: run.spent, budget };
     const score = courseScoreItem(item, run.response);
     run.scores[itemIndex] = score;
     view.querySelectorAll("#cr-item .ex-choice").forEach((button) => {
@@ -945,6 +1000,8 @@ function renderCourseRun() {
     run.response = null;
     run.checked = false;
     run.phase = null;
+    run.spent = 0;
+    run.paceOn = false;
     if (run.pos >= run.order.length) {
       courseFinishRun();
     }
@@ -1003,8 +1060,31 @@ function renderCourseRun() {
         stateLabel.textContent = "";
         playButton.disabled = false;
         playButton.innerHTML = `${icon("play", 16)} ${kt("playAgain")}`;
+        run.paceOn = true;
       });
     };
+  }
+
+  // Pace clock. With a new recording the answer time starts when the recording ends.
+  const paceClock = document.getElementById("cr-pace");
+  if (paceClock) {
+    run.paceOn = run.paceOn || !item.audio || run.sameAudio;
+    const paint = () => {
+      paceClock.textContent = coursePaceText(budget, run.spent);
+      paceClock.classList.toggle("over", run.spent > budget);
+      paceClock.classList.toggle("wait", !run.paceOn);
+    };
+    paint();
+    courseTimer = setInterval(() => {
+      if (!location.hash.startsWith(`#course/${drill.id}`) || courseRun !== run || run.checked) {
+        courseStopTimer();
+        return;
+      }
+      if (run.paceOn) {
+        run.spent += 1;
+        paint();
+      }
+    }, 1000);
   }
 
   if (item.k === "summary" && run.phase === "read") {
@@ -1078,6 +1158,8 @@ function renderCourseResult(lesson, drill) {
   const nextDrill = endless ? null : lesson.drills.slice(lesson.drills.indexOf(drill) + 1).find((later) => !later.optional);
   const following = COURSE.lessons[courseLessonNumber(lesson) + 1];
   const verdict = lesson.id === "l0" ? "" : run.pct >= 80 ? kt("resultGood") : run.pct >= 60 ? kt("resultMid") : kt("resultLow");
+  const time = courseTimeTotals(run.order.map((index) => run.times[index]));
+  const timeLine = `${kt("timeUsed")} ${courseClock(time.used)} · ${kt("examPace")} ${courseClock(time.budget)} · ${time.over ? `${time.over} ${kt("of")} ${time.count} ${kt("overTime")}` : kt("onPace")}`;
 
   // Starting test: break the result down by part and point at the weakest lesson.
   let breakdown = "";
@@ -1119,6 +1201,7 @@ function renderCourseResult(lesson, drill) {
     <section class="card cr-result" role="status">
       <div class="cr-score">${run.pct}%</div>
       <p class="muted tight">${cz(drill.title)} · ${Math.round(got * 10) / 10} / ${total} ${kt("scoreLine")}${run.retry || endless ? "" : ` · ${kt("best")} ${store.best[drill.id]}%`}</p>
+      <p class="small muted tight cr-time">${timeLine}</p>
       ${verdict ? `<p class="tight">${verdict}</p>` : ""}
     </section>
     ${breakdown}

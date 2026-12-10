@@ -2,6 +2,23 @@
   "note": "Built from the commit subjects and pull request titles of juw12/nadaku. It starts at v4, the first commit in the repository.",
   "releases": [
     {
+      "version": "39",
+      "date": "2026-12-10",
+      "title": "A strategy course for HSK 3.0 at every level, and a forecast of your real exam result",
+      "changes": [
+        "Asked for: HSK 3.0 must have a strategy course too, and from it a simulation of the end result in a real mock or the real test.",
+        "New 'HSK 3.0 strategy course' (Exam page, 3.0 format, or the jump 'Kursus 3.0'), for HSK 1 to HSK 7–9: one lesson for every part of the 3.0 paper, 7 to 9 lessons per level.",
+        "A lesson has three steps. The method: what the part asks, the steps, the traps and the pace. One or two worked examples from the paper, with the answer, the transcript and the reason folded shut until you tap. Then a drill of exactly that part.",
+        "A drill uses new questions from the bank where the bank is bigger than the fixed paper (HSK 1 to 6), so the fixed paper stays unseen for a mock. 60 % or more passes the lesson. The course keeps your runs, best and last mark per lesson.",
+        "New card 'Forecast of the real exam' on the Exam page (3.0 format) and in the course: the score you would most likely get if you sat the real paper today, the range it falls in 8 times out of 10, the chance of reaching the 60 % line, a bar per section, and the three lessons that cost you the most marks.",
+        "How it is worked out: the exam is sat 2,000 times with your rate of right answers in each part. Only your first answer to a question counts. Practice counts half, because its answers are shown as you go. A question left blank under the clock is a lost mark.",
+        "The forecast gives a total only when it has answers from every section (5 or more first answers; in writing, two written tasks). Until then it shows the sections it knows and a drill button for the others.",
+        "Drills no longer push mocks out of your history: the app keeps the last 20 attempts of any kind and the last 6 full mocks.",
+        "Limits: the forecast is an estimate from your answers in Nadaku, not a promise. Writing is marked by rules (length and points), so a human marker can give less. The recordings are text-to-speech, the real ones are faster and less clear. No pass marks are published for 3.0; 60 % stays a working line. Results in the 2.0 format are not counted. The lessons reuse the method text of the guide; they are shorter than the hand-written HSK 6 course of the 2.0 format.",
+        "6 new checks (254 in all)."
+      ]
+    },
+    {
       "version": "38",
       "date": "2026-12-10",
       "title": "Pick or skip parts of a mock, a bigger 3.0 question bank, a guide to passing HSK 3.0",

@@ -35,7 +35,7 @@ SEED = """
   state.examDate = `${day.getFullYear()}-${String(day.getMonth() + 1).padStart(2, "0")}-${String(day.getDate()).padStart(2, "0")}`;
 }
 """
-PAGES = ["home", "exam", "exam/guide", "exam/mistakes", "practice", "me", "course", "course/l1", "course/l4", "course/l5", "course/l7b"]
+PAGES = ["home", "exam", "exam/guide", "exam/course", "exam/course/4", "exam/mistakes", "practice", "me", "course", "course/l1", "course/l4", "course/l5", "course/l7b"]
 
 
 def serve():

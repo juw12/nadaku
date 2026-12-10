@@ -4005,6 +4005,255 @@
     await settle38();
   }
 
+  // ---------- v39: a strategy course for HSK 3.0 at every level, a forecast of the real exam result ----------
+  if (typeof renderCourse3 === "function" && typeof examForecast === "function" && typeof keepExamAttempts === "function") {
+    const settle39 = () => new Promise((resolve) => setTimeout(resolve, 40));
+    const keep39 = JSON.stringify(state);
+    const keepProgress39 = localStorage.getItem(EXAM_PROGRESS_KEY);
+    const keepLang39 = state.lang;
+    saveExamProgress(null);
+    state.examAttempts = [];
+    state.course3 = {};
+    state.examFormat = "3";
+    state.examMix = false;
+
+    // Answers to a list of questions: `share` of them right (written tasks: that share of the sample text).
+    const rightAnswer = (q) => (EXAM_SUBJECTIVE.has(q.kind) ? q.item.sample || (q.item.samples || [])[0] || (q.item.accept || [])[0] || "" : examKey(q));
+    const wrongAnswer = (q) => {
+      const key = examKey(q);
+      return typeof key === "number" ? (key + 1) % 3 : "x";
+    };
+    const answersTo = (questions, share) => {
+      const responses = {};
+      questions.forEach((q, i) => {
+        if (EXAM_SUBJECTIVE.has(q.kind)) {
+          const sample = String(rightAnswer(q));
+          responses[q.key] = sample.slice(0, Math.round(sample.length * share));
+        } else {
+          responses[q.key] = ((i + 1) * 7) % 100 < share * 100 ? rightAnswer(q) : wrongAnswer(q);
+        }
+      });
+      return responses;
+    };
+    const attemptOf = (level, share, mode, date, parts = null) => {
+      const paper = cutPaper(flattenPaper(level, EXAM_H3), parts);
+      const responses = share === null ? {} : answersTo(paper.sections.flatMap((s) => s.questions), share);
+      const totals = examTotals(paper, responses);
+      return {
+        level, set: EXAM_H3, mode, sections: paper.sections.map((s) => s.id), date, scores: totals.bySection, total: totals.total, passed: false, seconds: 100, responses,
+        ...(parts ? { parts } : {}),
+      };
+    };
+
+    // --- the course pages ---
+    const courseIssues = [];
+    const courseSeen = [];
+    for (const lang of ["id", "en"]) {
+      state.lang = lang;
+      for (const level of guideLevels()) {
+        state.examLevel = level;
+        const want = guideLessons(level).length;
+        renderCourse3("course");
+        const rows = view.querySelectorAll(".c3-row[data-lesson-id]").length;
+        if (!want || rows !== want || !document.getElementById("c3-continue") || !view.querySelector(".forecast-card #fc-none") || /undefined|\{[a-zA-Z]+\}/.test(view.textContent)) {
+          courseIssues.push(`${lang} HSK${level} list rows ${rows}/${want}`);
+        }
+        for (let i = 0; i < want; i += 1) {
+          renderCourse3(`course/${i + 1}`);
+          const steps = view.querySelectorAll(".c3-method ol li").length;
+          const traps = view.querySelectorAll(".c3-method ul li").length;
+          const examples = view.querySelectorAll(".c3-examples .c3-example").length;
+          const answers = [...view.querySelectorAll(".c3-example details.c3-answer")];
+          const fine = steps >= 3 && traps >= 2 && examples >= 1 && answers.length === examples && answers.every((box) => !box.open && box.textContent.trim().length > 10)
+            && !!document.getElementById("c3-start") && !/undefined|\{[a-zA-Z]+\}/.test(view.textContent);
+          if (!fine) {
+            courseIssues.push(`${lang} HSK${level} lesson ${i + 1}: steps ${steps} traps ${traps} examples ${examples}/${answers.length}`);
+          }
+        }
+        if (lang === "en") {
+          courseSeen.push(`${level}:${want}`);
+        }
+      }
+    }
+    renderCourse3("course/99");
+    const noLesson = !document.getElementById("c3-start") && !!view.querySelector('a[href="#exam/course"]');
+    check("3.0 course: every level from HSK 1 to HSK 7-9 has, in both languages, a course with one lesson per part of its 3.0 paper; a lesson page shows the method (three or more steps, two or more traps, the pace), one or two worked examples from the paper with the answer, the transcript and the reason folded shut, and a drill button; a lesson number that does not exist says so",
+      courseIssues.length === 0 && courseSeen.length === 7 && noLesson,
+      `${courseIssues.slice(0, 4).join(" | ")} lessons ${courseSeen.join(" ")} | none ${noLesson}`);
+
+    // --- a lesson drill and its mark ---
+    state.lang = "en";
+    state.examLevel = 6;
+    const lesson4 = course3Lessons(6)[3];
+    renderCourse3("course/4");
+    document.getElementById("c3-start").click();
+    const drill = loadExamProgress();
+    saveExamProgress(null);
+    document.body.classList.remove("exam-focus");
+    const fixedCount = flattenPaper(6, EXAM_H3).sections.reduce((sum, s) => sum + s.questions.length, 0);
+    const drillFresh = mixBankSize(6).total > fixedCount;
+    const halfMark = { ...course3Note(6, lesson4.id, lesson4.questions, answersTo(lesson4.questions, 0.4), 1000) };
+    renderCourse3("course");
+    const retryPill = Boolean(view.querySelector(`.c3-row[data-lesson-id="${lesson4.id}"] .pill.red`));
+    const countBefore = document.getElementById("c3-count").textContent;
+    const fullMark = { ...course3Note(6, lesson4.id, lesson4.questions, answersTo(lesson4.questions, 1), 2000) };
+    renderCourse3("course");
+    const passPill = Boolean(view.querySelector(`.c3-row[data-lesson-id="${lesson4.id}"] .pill.green`));
+    const countAfter = document.getElementById("c3-count").textContent;
+    const newPills = view.querySelectorAll(".c3-row .pill.c3-new").length;
+    renderCourse3("course/4");
+    const markLine = (document.getElementById("c3-mark") || {}).textContent || "";
+    const lessonAttempt = (share, date) => ({ ...attemptOf(6, share, "practice", date, { [lesson4.sec]: lesson4.parts }), lesson: lesson4.id });
+    state.examAttempts = [lessonAttempt(1, 3000)];
+    renderExamResult();
+    const resultPass = { card: Boolean(view.querySelector(".course3-result")), next: (document.getElementById("c3-next") || {}).hash, back: (document.getElementById("c3-back") || {}).hash };
+    state.examAttempts = [lessonAttempt(0.2, 4000)];
+    renderExamResult();
+    const resultRetry = { card: Boolean(view.querySelector(".course3-result")), next: Boolean(document.getElementById("c3-next")), back: (document.getElementById("c3-back") || {}).hash };
+    state.examAttempts = [attemptOf(6, 1, "practice", 5000, { R: [1] })];
+    renderExamResult();
+    const resultPlain = Boolean(view.querySelector(".course3-result"));
+    check("3.0 course: the drill of a lesson opens practice of exactly its part of the 3.0 paper (HSK 6 lesson 4 is reading part 1), with new questions from the bank when the bank holds more than the fixed paper; a finished drill keeps runs, best and last mark, 60% or more marks the lesson as passed, less asks for another run; the result page of a drill links to the next lesson after a pass and back to the lesson otherwise, and a plain practice run shows no course card",
+      lesson4.id === "R1" && !!drill && drill.mode === "practice" && drill.set === EXAM_H3 && JSON.stringify(drill.parts) === '{"R":[1]}' && drill.lesson === "R1" && Boolean(drill.mix) === drillFresh
+        && halfMark.n === 1 && halfMark.best < COURSE3_PASS && retryPill && fullMark.n === 2 && fullMark.best === 100 && fullMark.last === 100 && passPill
+        && countBefore !== countAfter && newPills === course3Lessons(6).length - 1 && markLine.includes("100")
+        && resultPass.card && resultPass.next === "#exam/course/5" && resultPass.back === "#exam/course/4" && resultRetry.card && !resultRetry.next && !resultPlain,
+      `${lesson4.id} drill ${drill && `${drill.mode} ${drill.set} ${JSON.stringify(drill.parts)} ${drill.lesson} mix ${Boolean(drill.mix)}/${drillFresh}`} | half ${JSON.stringify(halfMark)} ${retryPill} full ${JSON.stringify(fullMark)} ${passPill} | ${countBefore} -> ${countAfter} new ${newPills} | result ${JSON.stringify(resultPass)} ${JSON.stringify(resultRetry)} plain ${resultPlain}`);
+
+    // --- the forecast ---
+    state.course3 = {};
+    state.examAttempts = [];
+    const none39 = examForecast(6);
+    state.examAttempts = [{ ...attemptOf(6, 1, "full", 1), set: "A" }];
+    const oldFormat = examForecast(6);
+    const paper70 = attemptOf(6, 0.7, "full", 10);
+    state.examAttempts = [paper70];
+    const f70 = examForecast(6);
+    const f70again = examForecast(6);
+    const brief = (f) => f && JSON.stringify([f.total, f.chance, f.sections.map((s) => [s.id, s.known, s.low, s.mid, s.high])]);
+    const ordered = (f) => f.total.low <= f.total.mid && f.total.mid <= f.total.high && f.total.high <= f.max && f.sections.every((s) => 0 <= s.low && s.low <= s.mid && s.mid <= s.high && s.high <= 100);
+    renderExamHome();
+    const card70 = {
+      total: (document.getElementById("fc-total") || {}).textContent, chance: Boolean(document.getElementById("fc-chance")), range: Boolean(document.getElementById("fc-range")),
+      rows: view.querySelectorAll(".forecast-card .fc-row").length, need: view.querySelectorAll("[data-forecast-need]").length, how: Boolean(view.querySelector(".forecast-card details.fc-how:not([open])")),
+      bad: /undefined|\{[a-zA-Z]+\}/.test(view.querySelector(".forecast-card").textContent),
+    };
+    state.examAttempts = [attemptOf(6, 1, "full", 10)];
+    const f100 = examForecast(6);
+    state.examAttempts = [attemptOf(6, 0.2, "full", 10)];
+    const f20 = examForecast(6);
+    const everyLevel = [];
+    for (const level of guideLevels()) {
+      state.examAttempts = [attemptOf(level, 1, "full", 10)];
+      const f = examForecast(level);
+      everyLevel.push(f && f.known && ordered(f) && f.total.mid >= f.pass && f.chance >= 0.9 ? "ok" : `HSK${level} ${brief(f)}`);
+    }
+    check("forecast: no answer in the 3.0 format gives no forecast, and a 2.0 paper is not counted; a whole timed HSK 6 3.0 paper with about 70% right gives all three sections and a total whose middle is close to the score of that paper, a range around it and a high chance of 180; the same answers give the same forecast every time; an all-right paper forecasts above the 70% one and a 20% paper far below with next to no chance; every level from HSK 1 to HSK 7-9 gets a forecast",
+      none39 === null && oldFormat === null && !!f70 && f70.known && f70.sections.length === 3 && f70.sections.every((s) => s.known) && ordered(f70)
+        && Math.abs(f70.total.mid - paper70.total) <= 30 && f70.total.high - f70.total.low >= 10 && f70.chance >= 0.8 && f70.pass === 180 && f70.max === 300 && f70.strength === "good" && f70.timed === f70.answers
+        && brief(f70) === brief(f70again) && card70.total === String(f70.total.mid) && card70.chance && card70.range && card70.rows === 3 && card70.need === 0 && card70.how && !card70.bad
+        && f100.total.mid > f70.total.mid && f100.chance >= 0.99 && f20.total.mid < 120 && f20.chance <= 0.01 && everyLevel.every((row) => row === "ok"),
+      `none ${none39} old ${oldFormat} | 70%: paper ${paper70.total} forecast ${f70 && JSON.stringify(f70.total)} chance ${f70 && f70.chance} ${f70 && f70.strength} ${f70 && f70.sections.map((s) => `${s.id} ${s.low}-${s.mid}-${s.high}`).join(" ")} | same ${brief(f70) === brief(f70again)} | card ${JSON.stringify(card70)} | 100% ${f100 && f100.total.mid}/${f100 && f100.chance} 20% ${f20 && f20.total.mid}/${f20 && f20.chance} | levels ${everyLevel.join(" ")}`);
+
+    // --- what counts as evidence ---
+    const rowsOf = (level) => {
+      const evidence = forecastEvidence(level);
+      return { ...evidence, text: (ids) => JSON.stringify(ids.map((id) => [id, evidence.rows[id] && evidence.rows[id].score, evidence.rows[id] && evidence.rows[id].count])) };
+    };
+    const objectiveIds = course3Lessons(6).filter((lesson) => lesson.sec !== "W").map((lesson) => lesson.id);
+    const writingIds = course3Lessons(6).filter((lesson) => lesson.sec === "W").map((lesson) => lesson.id);
+    const writingCount = (evidence) => writingIds.reduce((sum, id) => sum + ((evidence.rows[id] || {}).count || 0), 0);
+    state.examAttempts = [paper70];
+    const once = rowsOf(6);
+    state.examAttempts = [paper70, attemptOf(6, 1, "full", 20)];
+    const twice = rowsOf(6);
+    state.examAttempts = [attemptOf(6, 1, "full", 20), paper70];
+    const twiceShuffled = rowsOf(6);
+    state.examAttempts = [attemptOf(6, null, "full", 10)];
+    const blankTimed = forecastEvidence(6);
+    const blankScore = Object.values(blankTimed.rows).reduce((sum, row) => sum + row.score, 0);
+    state.examAttempts = [attemptOf(6, null, "practice", 10)];
+    const blankPractice = examForecast(6);
+    state.examAttempts = [attemptOf(6, 0.7, "practice", 10, { L: [1, 2, 3] })];
+    const practice = forecastEvidence(6);
+    const practiceCount = Object.values(practice.rows).reduce((sum, row) => sum + row.count, 0);
+    const partial = examForecast(6);
+    renderExamHome();
+    const partialCard = {
+      total: Boolean(document.getElementById("fc-total")), partial: Boolean(document.getElementById("fc-partial")),
+      need: [...view.querySelectorAll("[data-forecast-need]")].map((el) => `${el.dataset.forecastNeed}${el.hash}`).join(" "), rows: view.querySelectorAll(".forecast-card .fc-row").length,
+    };
+    const firstOf = (sec) => course3Lessons(6).find((lesson) => lesson.sec === sec).index + 1;
+    check("forecast: only the first answer to an objective question counts (a second paper with the same questions leaves listening and reading as they were, whatever the order the attempts are stored in), a written task counts every time, a question left blank under the clock is a lost mark and one left blank in practice is not counted, and practice counts half; with one section answered there is no total yet: the card shows that section and a drill button for each section without data",
+      once.answers === fixedCount && once.text(objectiveIds) === twice.text(objectiveIds) && once.text(objectiveIds) === twiceShuffled.text(objectiveIds)
+        && writingCount(twice) === 2 * writingCount(once) && twice.answers === once.answers + writingIds.length
+        && blankTimed.answers === fixedCount && blankTimed.timed === fixedCount && blankScore === 0 && blankPractice === null
+        && practice.answers === 40 && practice.timed === 0 && practiceCount === practice.answers * FORECAST_OPEN_WEIGHT
+        && !!partial && partial.total === null && partial.chance === null && partial.sections.map((s) => s.known).join() === "true,false,false" && partial.strength === "rough"
+        && !partialCard.total && partialCard.partial && partialCard.rows === 1 && partialCard.need === `R#exam/course/${firstOf("R")} W#exam/course/${firstOf("W")}`,
+      `once ${once.answers} same ${once.text(objectiveIds) === twice.text(objectiveIds)}/${once.text(objectiveIds) === twiceShuffled.text(objectiveIds)} writing ${writingCount(once)}->${writingCount(twice)} answers ${twice.answers} | blank timed ${blankTimed.answers}/${blankScore} practice ${blankPractice} | practice ${practice.answers} weight ${practiceCount} | partial ${partial && JSON.stringify([partial.total, partial.sections.map((s) => s.known), partial.strength])} card ${JSON.stringify(partialCard)}`);
+
+    // --- where the course and the forecast show ---
+    state.examAttempts = [paper70];
+    state.examFormat = "3";
+    renderExamHome();
+    const home3 = {
+      forecast: view.querySelectorAll(".forecast-card").length, course: view.querySelectorAll(".course3-card").length, jump: (document.getElementById("jump-course3") || {}).hash,
+      parts: [...view.querySelectorAll("[data-course3-part]")].map((el) => el.dataset.course3Part).join(""), open: (document.getElementById("course3-open") || {}).hash,
+      gains: view.querySelectorAll(".fc-gains li a").length,
+    };
+    state.examFormat = "2";
+    renderExamHome();
+    const home2 = view.querySelectorAll(".forecast-card, .course3-card, #jump-course3").length;
+    state.examFormat = "3";
+    location.hash = "exam/course";
+    route();
+    await settle39();
+    const routeList = view.querySelectorAll(".c3-row").length;
+    location.hash = "exam/course/2";
+    route();
+    await settle39();
+    const routeLesson = Boolean(document.getElementById("c3-start")) && view.querySelectorAll(".c3-example").length >= 1;
+    check("3.0 course and forecast on the Exam page: in the 3.0 format the page shows the forecast card, the course card with one link per section and a jump to the course, and the forecast names the lessons that cost the most marks with a link to each; the 2.0 format shows none of them; the addresses #exam/course and #exam/course/2 open the course and its second lesson",
+      home3.forecast === 1 && home3.course === 1 && home3.jump === "#exam/course" && home3.parts === "LRW" && home3.open === "#exam/course" && home3.gains >= 1 && home3.gains <= 3
+        && home2 === 0 && routeList === course3Lessons(6).length && routeLesson,
+      `3.0 ${JSON.stringify(home3)} | 2.0 ${home2} | route ${routeList} ${routeLesson}`);
+
+    // --- what is kept and how two devices merge ---
+    const run = (mode, date) => ({ level: 6, set: EXAM_H3, mode, sections: ["L"], date, scores: { L: 50 }, total: date, passed: false, seconds: 1, responses: {} });
+    const mocks3 = [1, 2, 3].map((date) => run("full", date));
+    const drills25 = Array.from({ length: 25 }, (unused, i) => run("practice", 100 + i));
+    const kept3 = keepExamAttempts([...mocks3, ...drills25]);
+    const mocks8 = Array.from({ length: 8 }, (unused, i) => run("full", 1 + i));
+    const kept8 = keepExamAttempts([...mocks8, ...drills25]);
+    const keptFew = keepExamAttempts([...mocks3, ...drills25.slice(0, 5)]);
+    const mergedAttempts = accountMergeAttempts([...mocks3, ...drills25.slice(0, 12)], [...mocks3.slice(0, 2), ...drills25.slice(10)]);
+    const mergedCourse = accountMergeCourse3(
+      { 6: { R1: { n: 2, best: 80, last: 40, at: 5 } }, 3: { L1: { n: 1, best: 70, last: 70, at: 1 } } },
+      { 6: { R1: { n: 1, best: 60, last: 60, at: 9 }, L1: { n: 1, best: 90, last: 90, at: 2 } } });
+    const sortedDates = (list) => list.every((a, i) => i === 0 || list[i - 1].date < a.date);
+    check("kept attempts: the last 20 attempts of any kind are kept together with the last 6 full mocks, so drills do not push the mocks out of the history (3 mocks then 25 drills keeps 23, 8 mocks then 25 drills keeps 26), in the order they were taken; two devices merge to the same set; the marks of the 3.0 course merge per lesson to the better mark, the higher count of runs and the later last run",
+      kept3.length === 23 && kept3.filter((a) => a.mode === "full").length === 3 && kept8.length === 26 && kept8.filter((a) => a.mode === "full").map((a) => a.date).join() === "3,4,5,6,7,8"
+        && keptFew.length === 8 && sortedDates(kept3) && sortedDates(kept8)
+        && mergedAttempts.length === 23 && mergedAttempts.filter((a) => a.mode === "full").length === 3 && sortedDates(mergedAttempts)
+        && JSON.stringify(mergedCourse[6].R1) === '{"n":2,"best":80,"last":60,"at":9}' && mergedCourse[6].L1.best === 90 && mergedCourse[3].L1.best === 70,
+      `kept ${kept3.length}/${kept8.length}/${keptFew.length} mocks ${kept8.filter((a) => a.mode === "full").map((a) => a.date).join()} | merged ${mergedAttempts.length} | course ${JSON.stringify(mergedCourse)}`);
+
+    document.body.classList.remove("exam-focus");
+    document.querySelectorAll(".ex-dialog").forEach((dialog) => dialog.remove());
+    stopAudio();
+    state = JSON.parse(keep39);
+    state.lang = keepLang39;
+    if (keepProgress39 === null) {
+      localStorage.removeItem(EXAM_PROGRESS_KEY);
+    } else {
+      localStorage.setItem(EXAM_PROGRESS_KEY, keepProgress39);
+    }
+    location.hash = "exam";
+    route();
+    await settle39();
+  }
+
   state = JSON.parse(saved);
 
   const failed = results.filter((r) => !r.pass);

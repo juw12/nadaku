@@ -248,7 +248,25 @@ function accountMergeAttempts(left = [], right = []) {
   for (const attempt of [...(left || []), ...(right || [])]) {
     seen.set(`${attempt.date}:${attempt.level}:${attempt.total}`, attempt);
   }
-  return [...seen.values()].sort((a, b) => a.date - b.date).slice(-ACCOUNT_ATTEMPTS_MAX);
+  const sorted = [...seen.values()].sort((a, b) => a.date - b.date);
+  // The exam page keeps its last full mocks next to the last 20 attempts; the merge keeps the same ones.
+  return typeof keepExamAttempts === "function" ? keepExamAttempts(sorted) : sorted.slice(-ACCOUNT_ATTEMPTS_MAX);
+}
+
+// The 3.0 course: per lesson the better mark, and the later run as the last one.
+function accountMergeCourse3(left = {}, right = {}) {
+  const merged = {};
+  for (const level of new Set([...Object.keys(left || {}), ...Object.keys(right || {})])) {
+    merged[level] = { ...((left || {})[level] || {}) };
+    for (const [id, mark] of Object.entries((right || {})[level] || {})) {
+      const mine = merged[level][id];
+      merged[level][id] = !mine ? mark : {
+        ...((mark.at || 0) >= (mine.at || 0) ? mark : mine),
+        n: Math.max(mine.n || 0, mark.n || 0), best: Math.max(mine.best || 0, mark.best || 0),
+      };
+    }
+  }
+  return merged;
 }
 
 // Per word, the copy that was reviewed last is the true one.
@@ -336,6 +354,9 @@ function mergeStates(local, remote, base = null) {
       merged.course.gen = accountMaxMap((older.course || {}).gen, (newer.course || {}).gen);
     }
     merged.course.texts = { ...((older.course || {}).texts || {}), ...((newer.course || {}).texts || {}) };
+  }
+  if (local.course3 || remote.course3) {
+    merged.course3 = accountMergeCourse3(local.course3, remote.course3);
   }
   merged.onboarded = Boolean(local.onboarded || remote.onboarded);
   merged.touched = Math.max(local.touched || 0, remote.touched || 0);

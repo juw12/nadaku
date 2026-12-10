@@ -1357,3 +1357,31 @@ button.cr-pace { min-height: 32px; }
 .lesson > p, .lesson > ol, .lesson > ul { margin-left: 28px; }
 .lesson > .btn { margin: 6px 0 14px; }
 .guide-facts .papers-list li { padding: 10px 0; }
+
+/* v39: the HSK 3.0 strategy course and the forecast of the real result */
+.forecast-card { border-left: 3px solid var(--ink); }
+.fc-sections { margin: 10px 0; }
+.fc-row { grid-template-columns: 96px 1fr 96px; }
+.fc-span { font-weight: 400; font-size: 0.8rem; }
+.fc-missing { border-bottom: 1px solid var(--line); }
+.fc-gains { margin: 4px 0 10px; padding-left: 20px; }
+.fc-gains li { margin: 0 0 4px; }
+.fc-gains a, .course3-result a:not(.btn) { color: var(--ink); text-underline-offset: 3px; }
+.fc-gains a { display: inline-flex; align-items: center; min-height: 44px; }
+.fc-how { margin-top: 8px; }
+.fc-how > summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; color: var(--muted); }
+.c3-row { display: flex; align-items: center; gap: 10px; min-height: 56px; padding: 10px 0; border-top: 1px solid var(--line); color: var(--ink); text-decoration: none; }
+.c3-row:hover .c3-name > span:first-of-type { text-decoration: underline; text-underline-offset: 3px; }
+.c3-num { flex: none; width: 24px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.c3-name { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.c3-row .pill { flex: none; }
+.pill.c3-new { background: var(--soft2); color: var(--muted); }
+.c3-example { border-top: 1px solid var(--line); padding: 12px 0 4px; }
+.c3-example .btn { margin: 6px 0; }
+.c3-opts { margin: 8px 0; padding-left: 26px; font-size: 16px; }
+.c3-opts li { margin: 0 0 4px; overflow-wrap: anywhere; }
+.c3-answer { margin: 6px 0 10px; }
+.c3-answer > summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; color: var(--red-dark); font-weight: 600; }
+.c3-answer p { margin: 6px 0; }
+.c3-nav { margin: 14px 0; }
+.c3-progress .btn { margin-top: 10px; }

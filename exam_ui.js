@@ -348,6 +348,8 @@ function loadExamData() {
       // The question bank of the mixed 3.0 paper and the guide to passing: only the Exam pages need them.
       loadScriptOnce("exam_bank.js", "mixPaperData").catch(() => null),
       loadScriptOnce("exam_guide.js", "renderExamGuide").catch(() => null),
+      // The 3.0 strategy course and the forecast of the real result.
+      loadScriptOnce("exam_course3.js", "renderCourse3").catch(() => null),
     ]);
   }
   return examLoading;
@@ -481,6 +483,14 @@ function cutPaper(paper, parts) {
 }
 
 // "Simulation", "Partial mock", "Practice" or "Redo": what a run is called.
+// The attempts that are kept: the last 20 of any kind, and the last 6 full mocks even when drills came after them
+// (the history and the readiness estimate are read from the full mocks).
+function keepExamAttempts(attempts) {
+  const recent = new Set(attempts.slice(-20));
+  const mocks = new Set(attempts.filter((a) => a.mode === "full").slice(-6));
+  return attempts.filter((a) => recent.has(a) || mocks.has(a));
+}
+
 function examModeLabel(run) {
   return run.only ? et("mbRedoMode") : run.mode === "practice" ? et("practiceMode") : run.mode === "custom" ? et("partialMode") : et("simMode");
 }
@@ -1221,6 +1231,9 @@ function renderExamScreen(arg) {
         renderMistakes();
       } else if (arg === "guide" && typeof renderExamGuide === "function") {
         renderExamGuide();
+      } else if (arg && arg.startsWith("course") && typeof renderCourse3 === "function" && typeof renderExamGuide === "function") {
+        // The router hands over the first part of the address only; a lesson has its number after it.
+        renderCourse3(location.hash.slice("#exam/".length));
       } else {
         renderExamHome();
       }
@@ -1276,6 +1289,7 @@ function renderExamHome() {
       <button class="jump" type="button" data-jump=".practice-card">${et("jumpPractice")}</button>
       ${typeof hskkHomeCardHtml === "function" ? `<button class="jump" type="button" data-jump=".hskk-card">${et("jumpSpeak")}</button>` : ""}
       ${level === 6 && !h3 && typeof COURSE !== "undefined" ? `<a class="jump go" href="#course">${et("jumpCourse")} ${icon("arrow", 16)}</a>` : ""}
+      ${h3 && typeof renderCourse3 === "function" && typeof renderExamGuide === "function" ? `<a class="jump go" id="jump-course3" href="#exam/course">${c3t("jump")} ${icon("arrow", 16)}</a>` : ""}
       ${h3 && typeof renderExamGuide === "function" ? `<a class="jump go" id="jump-guide" href="#exam/guide">${et("jumpGuide")} ${icon("arrow", 16)}</a>` : ""}
       ${mistakeCounts().open ? `<a class="jump go" href="#exam/mistakes">${et("mbTitle")} (${mistakeCounts().open}) ${icon("arrow", 16)}</a>` : ""}
     </nav>
@@ -1290,6 +1304,7 @@ function renderExamHome() {
       </div>
       <p class="small muted tight">${et("fmt3Sub")}</p>` : ""}
     ${readinessCardHtml(level, paper, nadaBook)}
+    ${h3 && typeof forecastCardHtml === "function" && typeof renderExamGuide === "function" ? forecastCardHtml(level) : ""}
     ${h3 ? `<section class="card h3-card">
       <details open>
         <summary><h2 class="h3">${level === EXAM_HIGH ? et("h3Title7") : et("h3Title").replace("{n}", level)}</h2></summary>
@@ -1298,6 +1313,7 @@ function renderExamHome() {
         ${level === 6 && typeof COURSE !== "undefined" ? `<a class="small" href="#course">${et("h3Course")}</a>` : ""}
       </details>
     </section>` : typeof courseHomeCardHtml === "function" ? courseHomeCardHtml(level, nadaLesson ? nadaNext.href : "") : ""}
+    ${h3 && typeof course3CardHtml === "function" && typeof renderExamGuide === "function" ? course3CardHtml(level) : ""}
     <section class="card paper-card" aria-label="${hskName(level)} ${et("paper")}">
       <div class="paper-head"><h2>${hskName(level)} <span class="muted">· ${examSetLabel(paper.set)}</span></h2>
         <span class="pill">${totalItems} ${et("items")} · ${totalMinutes} ${et("min")}</span></div>
@@ -1459,6 +1475,8 @@ function startExam(level, mode, sectionIds, set = examSetFor(level), only = null
     ...(only ? { only } : {}),
     ...(extra.parts ? { parts: extra.parts } : {}),
     ...(extra.mix ? { mix: extra.mix } : {}),
+    // A drill started from a lesson of the 3.0 course carries the lesson it belongs to.
+    ...(extra.lesson ? { lesson: extra.lesson } : {}),
   });
   if (location.hash === "#exam/go") {
     runExamSession();
@@ -2257,8 +2275,12 @@ function runExamSession() {
       responses: progress.responses,
       ...(progress.parts && !partsAreAll(whole, progress.parts) ? { parts: progress.parts } : {}),
       ...(progress.mix ? { mix: progress.mix } : {}),
+      ...(progress.lesson ? { lesson: progress.lesson } : {}),
     };
-    state.examAttempts = [...(state.examAttempts || []), attempt].slice(-20);
+    if (progress.lesson && typeof course3Note === "function") {
+      course3Note(progress.level, progress.lesson, asked, progress.responses, attempt.date);
+    }
+    state.examAttempts = keepExamAttempts([...(state.examAttempts || []), attempt]);
     state.examBest[progress.level] = Math.max(state.examBest[progress.level] || 0, mode === "full" ? totals.total : 0);
     addXP(Math.round(totals.total / 10));
     saveState();
@@ -2335,6 +2357,7 @@ function renderExamResult() {
         <div class="rs-row"><span>${sectionName(s.id)}</span><span class="rs-bar"><span style="width:${attempt.scores[s.id]}%"></span></span><b>${attempt.scores[s.id]}</b></div>`).join("")}</div>
       ${hasWriting ? `<p class="small muted">${et(full.set === EXAM_H3 ? "estimated3" : "estimated")}</p>` : ""}
     </section>
+    ${attempt.lesson && typeof course3ResultHtml === "function" && typeof renderExamGuide === "function" ? course3ResultHtml(attempt) : ""}
     ${typeof guideNextHtml === "function" ? guideNextHtml() : ""}
     <section class="card">
       <h2 class="h3">${et("perPart")}</h2>

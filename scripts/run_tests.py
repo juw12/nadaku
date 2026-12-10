@@ -35,7 +35,7 @@ SEED = """
   state.examDate = `${day.getFullYear()}-${String(day.getMonth() + 1).padStart(2, "0")}-${String(day.getDate()).padStart(2, "0")}`;
 }
 """
-PAGES = ["home", "exam", "exam/mistakes", "practice", "me", "course", "course/l1", "course/l4", "course/l5", "course/l7b"]
+PAGES = ["home", "exam", "exam/guide", "exam/mistakes", "practice", "me", "course", "course/l1", "course/l4", "course/l5", "course/l7b"]
 
 
 def serve():
@@ -64,8 +64,9 @@ def main():
         browser = playwright.chromium.launch()
         page = browser.new_page()
         page.on("pageerror", lambda error: problems.append(f"PAGE ERROR in the tests: {error}"))
-        page.goto(base_url + "index.html?test=1")
-        page.wait_for_function("document.title.startsWith('TESTS ')", timeout=300000)
+        # The checks start while the page is still fetching audio; the title, not the load event, says they are done.
+        page.goto(base_url + "index.html?test=1", wait_until="domcontentloaded")
+        page.wait_for_function("document.title.startsWith('TESTS ')", timeout=900000)
         title = page.title()
         print(title)
         for line in page.inner_text("#test-results").splitlines():

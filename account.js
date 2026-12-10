@@ -332,7 +332,9 @@ function mergeStates(local, remote, base = null) {
   if (older.course || newer.course) {
     merged.course = { ...(older.course || {}), ...(newer.course || {}) };
     merged.course.best = accountMaxMap((older.course || {}).best, (newer.course || {}).best);
-    merged.course.gen = accountMaxMap((older.course || {}).gen, (newer.course || {}).gen);
+    if ((older.course || {}).gen || (newer.course || {}).gen) {
+      merged.course.gen = accountMaxMap((older.course || {}).gen, (newer.course || {}).gen);
+    }
     merged.course.texts = { ...((older.course || {}).texts || {}), ...((newer.course || {}).texts || {}) };
   }
   merged.onboarded = Boolean(local.onboarded || remote.onboarded);

@@ -884,7 +884,7 @@
     renderExamHome();
     const papersLinks = [...view.querySelectorAll(".papers-card a")];
     check("Exam: official sample papers are linked (not copied) for the chosen level, plus audio/HSKK portals and the shared collection",
-      papersLinks.length === 5 && papersLinks[0].href.endsWith("/HSK4_yj.pdf")
+      papersLinks.length === 6 && papersLinks[0].href.endsWith("/HSK4_yj.pdf") && papersLinks[1].href === driveFolder(H3_DRIVE[4].folder)
       && papersLinks.every((a) => a.target === "_blank" && a.rel.includes("noopener"))
       && papersLinks.some((a) => a.href.includes("bit.ly/ContohSoalHSKdanHSKK")),
       papersLinks.map((a) => a.href).join(" "));

@@ -1033,9 +1033,9 @@
     saveExamProgress(null);
     renderExamHome();
     const formatButtons = [...view.querySelectorAll(".format-seg [data-format]")];
-    const before = { head: view.querySelector(".paper-head h2").textContent, pill: view.querySelector(".paper-head .pill").textContent, sets: view.querySelectorAll(".set-seg [data-set]").length, history: view.querySelectorAll(".history li").length, guide: Boolean(view.querySelector(".h3-card")), ready: Boolean(view.querySelector(".ready-score")) };
+    const before = { head: view.querySelector(".paper-card .paper-head h2").textContent, pill: view.querySelector(".paper-card .paper-head .pill").textContent, sets: view.querySelectorAll(".set-seg [data-set]").length, history: view.querySelectorAll(".history li").length, guide: Boolean(view.querySelector(".h3-card")), ready: Boolean(view.querySelector(".ready-score")) };
     formatButtons.find((btn) => btn.dataset.format === "3").click();
-    const picked = { head: view.querySelector(".paper-head h2").textContent, pill: view.querySelector(".paper-head .pill").textContent, sets: view.querySelectorAll(".set-seg [data-set]").length, history: view.querySelectorAll(".history li").length, guide: Boolean(view.querySelector(".h3-card")), ready: Boolean(view.querySelector(".ready-score")),
+    const picked = { head: view.querySelector(".paper-card .paper-head h2").textContent, pill: view.querySelector(".paper-card .paper-head .pill").textContent, sets: view.querySelectorAll(".set-seg [data-set]").length, history: view.querySelectorAll(".history li").length, guide: Boolean(view.querySelector(".h3-card")), ready: Boolean(view.querySelector(".ready-score")),
       links: [...view.querySelectorAll(".papers-card a")].map((a) => a.href).join(" ") };
     startExam(6, "practice", ["W"]);
     const h3Progress = loadExamProgress();
@@ -1047,7 +1047,7 @@
     state.examLevel = 6;
     renderExamHome();
     view.querySelector('.format-seg [data-format="2"]').click();
-    const back = { head: view.querySelector(".paper-head h2").textContent, pill: view.querySelector(".paper-head .pill").textContent, sets: view.querySelectorAll(".set-seg [data-set]").length, history: view.querySelectorAll(".history li").length, guide: Boolean(view.querySelector(".h3-card")) };
+    const back = { head: view.querySelector(".paper-card .paper-head h2").textContent, pill: view.querySelector(".paper-card .paper-head .pill").textContent, sets: view.querySelectorAll(".set-seg [data-set]").length, history: view.querySelectorAll(".history li").length, guide: Boolean(view.querySelector(".h3-card")) };
     check("HSK 3.0: at HSK 6 the Exam page offers 2.0 and 3.0; 3.0 shows the 82-question paper, its guide and the official 3.0 links, keeps the 2.0 history and readiness out, and a session started there is saved as 3.0; other levels have no picker and stay on 2.0; switching back brings the 2.0 paper, its A/B sets and its history",
       formatButtons.length === 2 && before.pill.startsWith("101 ") && before.sets === 2 && before.history === 1 && !before.guide && before.ready
         && picked.pill.startsWith("82 ") && picked.pill.includes("115") && picked.head.includes("3.0") && picked.sets === 0 && picked.history === 0 && picked.guide && !picked.ready

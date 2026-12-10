@@ -498,6 +498,8 @@ const COURSE = {
       covers: ["R1"],
       part: B("Membaca bagian 1", "Reading part 1"),
       examples: EX_FLAW_TYPES,
+      // New sentences in every round, built by course_gen.js. It does not count towards finishing the lesson.
+      endless: { id: "l1.g1", gen: { kind: "judge", n: 8 }, title: B("Benar atau salah: 8 kalimat baru", "Right or wrong: 8 new sentences"), items: [] },
       zh: "语病（一）",
       title: B("Enam jenis kalimat salah", "The six sentence faults"),
       goal: B("Kenali enam jenis 语病 yang muncul di Membaca bagian 1.", "Recognise the six 语病 types that appear in Reading part 1."),
@@ -559,6 +561,7 @@ const COURSE = {
       covers: ["R1"],
       part: B("Membaca bagian 1", "Reading part 1"),
       examples: EX_FLAW_SCAN,
+      endless: { id: "l2.g1", gen: { kind: "mc", n: 5 }, title: B("Format ujian: 5 soal baru", "Exam format: 5 new questions"), items: [] },
       zh: "语病（二）",
       title: B("Pindai dalam tiga langkah", "A three-step scan"),
       goal: B("Temukan kalimat salah dalam 40 detik per soal.", "Find the faulty sentence in 40 seconds per question."),

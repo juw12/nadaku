@@ -1235,6 +1235,158 @@
       readPhase && storyHidden && liveCount && checklist && savedText && state.course.best["l5.d1"] >= 90 && typingAloneNotDone,
       `read ${readPhase} hidden ${storyHidden} count ${liveCount} checklist ${checklist} best ${state.course.best["l5.d1"]} notDone ${typingAloneNotDone}`);
 
+    // ---------- v30: new 语病 questions in every round (course_gen.js) ----------
+    {
+      // Every sentence every pattern can give, faulty and correct.
+      const genProblems = [];
+      const genSeen = new Map();
+      const genFixes = [];
+      const flawTypes = Object.keys(COURSE_FLAW_TYPES);
+      const fullStop = /[。！？]$/;
+      for (const pattern of GEN_FLAW_PATTERNS) {
+        for (const ok of [false, true]) {
+          const count = genSentenceCount(pattern, ok);
+          for (let use = 0; use < count; use += 1) {
+            const item = genJudgeItem({ p: pattern.id, u: use, ok: ok ? 1 : 0 });
+            const texts = item ? [item.zh, item.why.id, item.why.en].concat(ok ? [] : [item.fix]) : [];
+            if (!item || item.k !== "judge" || item.ok !== ok || texts.some((part) => typeof part !== "string" || !part.trim() || /[{}]|undefined/.test(part))
+              || !fullStop.test(item.zh) || (!ok && (item.fix === item.zh || !fullStop.test(item.fix) || !flawTypes.includes(item.type)))) {
+              genProblems.push(`${pattern.id} ${ok ? "ok" : "bad"} ${use}`);
+              continue;
+            }
+            if (genSeen.has(item.zh)) {
+              genProblems.push(`twice: ${item.zh}`);
+            }
+            genSeen.set(item.zh, ok);
+            if (!ok) {
+              genFixes.push(item.fix);
+            }
+          }
+        }
+      }
+      const fixIsFaulty = genFixes.filter((fix) => genSeen.get(fix) === false);
+      const genCount = genTotals();
+      check("course v30 generator: every sentence of every pattern is complete, no sentence comes twice or is both right and wrong, each faulty one has a fault type, a reason in both languages and a fix that is not itself a faulty sentence",
+        genProblems.length === 0 && fixIsFaulty.length === 0 && genCount.all === genSeen.size && genCount.bad === genFixes.length
+          && genCount.patterns >= 35 && genCount.bad >= 1900 && genCount.ok >= 2500,
+        `${genCount.patterns} patterns, ${genCount.bad} faulty + ${genCount.ok} correct = ${genSeen.size} sentences. ${genProblems.slice(0, 4).join("; ")} ${fixIsFaulty.slice(0, 2).join("; ")}`);
+
+      // 80 rounds in a row, the way the two lessons ask for them.
+      const counters = { bad: 0, ok: 0 };
+      const shownOnce = new Set();
+      const roundProblems = [];
+      const keyCounts = [0, 0, 0, 0];
+      let comeBack = 0;
+      for (let round = 0; round < 80; round += 1) {
+        const kind = round % 2 ? "mc" : "judge";
+        const size = kind === "mc" ? 5 : 8;
+        const before = { ...counters };
+        const specs = genRoundSpecs(kind, size, counters);
+        const made = specs.map(genItem);
+        const sameAgain = JSON.stringify(specs.map(genItem)) === JSON.stringify(made)
+          && JSON.stringify(genRoundSpecs(kind, size, before)) === JSON.stringify(specs);
+        if (made.includes(null) || made.length !== size || !sameAgain) {
+          roundProblems.push(`round ${round} not rebuilt the same`);
+          continue;
+        }
+        if (kind === "judge") {
+          const faulty = made.filter((item) => !item.ok).length;
+          if (made.some((item) => item.k !== "judge") || faulty < 3 || faulty > 5) {
+            roundProblems.push(`round ${round}: ${faulty} faulty of 8`);
+          }
+        } else if (made.some((item) => item.k !== "mc" || item.opts.length !== 4 || new Set(item.opts).size !== 4 || !item.fix || !pair(item.why)
+          || item.opts.filter((option) => genSeen.get(option) === false).length !== 1 || genSeen.get(item.opts[item.a]) !== false)) {
+          roundProblems.push(`round ${round}: a question without exactly one faulty sentence`);
+        }
+        for (const item of made) {
+          if (item.k === "mc") {
+            keyCounts[item.a] += 1;
+          }
+          for (const sentence of item.k === "mc" ? item.opts : [item.zh]) {
+            comeBack += shownOnce.has(sentence) ? 1 : 0;
+            shownOnce.add(sentence);
+          }
+        }
+      }
+      check("course v30 generator: 80 rounds in a row bring no sentence back, a round can be rebuilt exactly from what is saved, a right-or-wrong round has 3 to 5 faulty sentences of 8, an exam-format question has exactly one faulty sentence of four, and the answer letters are spread",
+        roundProblems.length === 0 && comeBack === 0 && shownOnce.size === 40 * 8 + 40 * 5 * 4 && Math.max(...keyCounts) <= 80 && Math.min(...keyCounts) >= 30,
+        `${shownOnce.size} sentences shown, ${comeBack} came back, keys ${keyCounts.join("/")}. ${roundProblems.slice(0, 3).join("; ")}`);
+
+      // UI: the card on the lesson page, a round, the retry, the next round.
+      const genUi = [];
+      const statusBefore = JSON.stringify([courseLessonStatus(courseLesson("l1")), courseLessonStatus(courseLesson("l2"))]);
+      const fixedBest = state.course.best["l1.d1"];
+      courseRun = null;
+      location.hash = "course";
+      route();
+      await settle();
+      const tagged = [...view.querySelectorAll(".cr-lesson")].filter((row) => row.textContent.includes(kt("endlessTag"))).length;
+      location.hash = "course/l1";
+      route();
+      await settle();
+      const card = view.querySelector(".cr-endless");
+      if (tagged !== 2 || !card || !card.querySelector('a[href="#course/l1.g1"]') || card.querySelector('a[href="#course/l1.g1.x"]')
+        || !card.textContent.includes(String(genCount.patterns)) || view.querySelectorAll(".cr-drills li").length !== 1) {
+        genUi.push(`lesson card (tagged ${tagged})`);
+      }
+      // Answers a round: the first `wrong` items with a wrong choice, the rest with the key. Gives back the sentences shown.
+      const playRound = async (hash, drillId, wrong) => {
+        const drill = courseDrill(drillId).drill;
+        const sentences = [];
+        courseRun = null;
+        location.hash = hash;
+        route();
+        await settle();
+        for (let step = 0; step < 20 && courseRun && !courseRun.done; step += 1) {
+          const item = drill.items[courseRun.order[courseRun.pos]];
+          const key = item.k === "mc" ? item.a : item.ok ? 0 : 1;
+          const choices = view.querySelectorAll("#cr-item .ex-choice");
+          choices[step < wrong ? (key + 1) % choices.length : key].click();
+          document.getElementById("cr-check").click();
+          const feedback = view.querySelector("#cr-feedback") ? view.querySelector("#cr-feedback").textContent : "";
+          if (choices.length !== (item.k === "mc" ? 4 : 2) || !feedback.includes(cl(item.why))
+            || (item.fix && !(feedback.includes(item.fix) && feedback.includes(COURSE_FLAW_TYPES[item.type].zh)))) {
+            genUi.push(`feedback ${drillId} step ${step}`);
+          }
+          sentences.push(...(item.k === "mc" ? item.opts : [item.zh]));
+          document.getElementById("cr-next").click();
+        }
+        return sentences;
+      };
+      const firstRound = await playRound("course/l1.g1", "l1.g1", 2);
+      const firstSaved = JSON.stringify([state.course.lastPct["l1.g1"], state.course.missed["l1.g1"].length, state.course.genRun["l1.g1"].length]);
+      const actions = [...view.querySelectorAll(".cr-actions a")].map((link) => link.getAttribute("href"));
+      const resultPage = view.querySelector(".cr-score") && view.querySelector(".cr-score").textContent === "75%"
+        && actions.filter((href) => href === "#course/l1.g1").length === 1 && actions.includes("#course/l1.g1.x")
+        && !view.querySelector(".cr-result").textContent.includes(` · ${kt("best")} `);
+      // After a restart the items are gone; "retry the missed ones" must build the same round again.
+      courseDrill("l1.g1").drill.items = [];
+      const retried = await playRound("course/l1.g1.x", "l1.g1", 0);
+      const retrySame = retried.length === 2 && retried.every((sentence) => firstRound.includes(sentence)) && state.course.missed["l1.g1"].length === 0;
+      const secondRound = await playRound("course/l1.g1", "l1.g1", 0);
+      const examRound = await playRound("course/l2.g1", "l2.g1", 0);
+      const allNew = new Set([...firstRound, ...secondRound, ...examRound]).size === 8 + 8 + 20;
+      const statusAfter = JSON.stringify([courseLessonStatus(courseLesson("l1")), courseLessonStatus(courseLesson("l2"))]);
+      // From a fixed drill of the lesson, the result page offers the new-questions drill once.
+      courseRun = null;
+      location.hash = "course/l1.d1";
+      route();
+      await settle();
+      await answerRun([]);
+      const offered = view.querySelectorAll('.cr-actions a[href="#course/l1.g1"]').length === 1;
+      state.course.best["l1.d1"] = fixedBest;
+      // Two devices: the one that has handed out more sentences wins, so a synced device does not start over.
+      const ahead = { ...defaultState(), touched: 2, course: { gen: { bad: 40, ok: 12 } } };
+      const behind = { ...defaultState(), touched: 3, course: { gen: { bad: 8, ok: 90 } } };
+      const syncedGen = JSON.stringify(mergeStates(ahead, behind).course.gen) === JSON.stringify({ bad: 40, ok: 90 })
+        && JSON.stringify(mergeStates(behind, ahead).course.gen) === JSON.stringify({ bad: 40, ok: 90 });
+      check("course v30 UI: lessons 1 and 2 have a 'new questions every round' card; a round shows the fault type, the fix and the reason, keeps its score and its missed items, the retry rebuilds the same round, the next round has only new sentences, the lesson status is untouched, and two devices keep the higher count",
+        genUi.length === 0 && firstSaved === JSON.stringify([75, 2, 8]) && resultPage && retrySame && secondRound.length === 8 && examRound.length === 20 && allNew
+          && state.course.lastPct["l1.g1"] === 100 && state.course.lastPct["l2.g1"] === 100 && statusAfter === statusBefore && offered && syncedGen
+          && state.course.gen.bad + state.course.gen.ok >= 36,
+        `${genUi.join(", ")} first ${firstSaved} result ${Boolean(resultPage)} retry ${retried.length} same ${retrySame} rounds ${secondRound.length}/${examRound.length} new ${allNew} status ${statusAfter === statusBefore} offered ${offered} synced ${syncedGen} handed out ${JSON.stringify(state.course.gen)}`);
+    }
+
     // ---------- v19: a lesson, worked examples with answers and a tap-only drill for every exam part ----------
     const partCodes = ["L1", "L2", "L3", "R1", "R2", "R3", "R4", "W"];
     const tapOnly = (drill) => !drill.optional && drill.items.every((item) => item.k !== "summary");
@@ -2620,14 +2772,14 @@
     // v29: each script before account.js notes when it had run, and a start keeps the one that took longest
     const stepNames = (window.NADAKU_STEPS || []).map((step) => step[0]);
     const stepTimes = (window.NADAKU_STEPS || []).map((step) => step[1]);
-    const stepsInOrder = stepNames.join(" ") === "words.js data.js sentences.js syllables.js indo.js tatoeba.js exam_ui.js hskk_ui.js guide.js course.js course_ui.js"
+    const stepsInOrder = stepNames.join(" ") === "words.js data.js sentences.js syllables.js indo.js tatoeba.js exam_ui.js hskk_ui.js guide.js course.js course_gen.js course_ui.js"
       && stepTimes.every((done, at) => typeof done === "number" && (at === 0 || done >= stepTimes[at - 1])) && stepTimes[stepTimes.length - 1] <= FIRST_READ_BEGAN + 1;
     const madeUp = [["a.js", 100], ["b.js", 5100], ["c.js", 5200]];
     const longestRun = slowestStep(madeUp, () => 0);
     const lateFile = slowestStep(madeUp, (name) => (name === "b.js" ? 5050 : 0));
     const slowKept = stepNames.includes(lastStart.slow) && typeof lastStart.slowMs === "number" && lastStart.slowMs >= 0
-      && Object.keys(lastStart.steps || {}).length === 11 && startRows.length > 0 && startRows[0].textContent.includes(`${ct("startsSlow")} ${lastStart.slow}`);
-    check("start: each script before the account file notes when it had run; a start keeps all eleven times and the file that took longest to run, counted from the moment that file had arrived and the one above it was done, and the list names it",
+      && Object.keys(lastStart.steps || {}).length === 12 && startRows.length > 0 && startRows[0].textContent.includes(`${ct("startsSlow")} ${lastStart.slow}`);
+    check("start: each script before the account file notes when it had run; a start keeps all twelve times and the file that took longest to run, counted from the moment that file had arrived and the one above it was done, and the list names it",
       stepsInOrder && longestRun.name === "b.js" && longestRun.ms === 5000 && lateFile.name === "a.js" && lateFile.ms === 100 && slowestStep([]) === null && slowKept,
       `steps "${stepNames.join(" ")}" in order ${stepsInOrder} longest ${JSON.stringify(longestRun)} late file ${JSON.stringify(lateFile)} kept ${lastStart.slow} ${lastStart.slowMs} row "${startRows[0] ? startRows[0].textContent.slice(0, 260) : ""}"`);
     if (keptStarts === null) {

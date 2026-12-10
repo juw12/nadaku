@@ -129,6 +129,32 @@ def shape(paper):
     return total, " ".join(out)
 
 
+def typed_right(item, response):
+    """The rule exam_ui.js uses for a typed answer: short enough, no rejected piece, every piece of one alternative."""
+    def norm(text):
+        return re.sub(r"[。！？，、；：\s.!?,;:]", "", str(text))
+
+    answer = norm(response)
+    if not answer or len(answer) > item.get("max", 10):
+        return False
+    if any(norm(piece) in answer for piece in item.get("reject", [])):
+        return False
+    return any(all(norm(piece) in answer for piece in pieces) for pieces in item["accept"])
+
+
+def typed_problem(item):
+    accept = item["accept"]
+    if not (isinstance(item.get("ans"), str) and item["ans"]):
+        return "a typed question needs its model answer as the key"
+    if not (isinstance(accept, list) and accept and all(isinstance(p, list) and p and all(isinstance(s, str) and s for s in p) for p in accept)):
+        return "accept must be a list of lists of text"
+    if not typed_right(item, item["ans"]):
+        return f'the model answer {item["ans"]!r} does not pass its own rule'
+    if typed_right(item, "不知道"):
+        return "the rule accepts a wrong answer"
+    return None
+
+
 def validate(level, paper, pictures):
     errors = []
 
@@ -166,6 +192,12 @@ def validate(level, paper, pictures):
         if not (translated.get("id") and translated.get("en")):
             bad(where, "no translation")
         ans = item.get("ans")
+        if "accept" in item:
+            # A typed answer (HSK 7-9): the key is the model answer, accept lists what a right answer must contain.
+            problem = typed_problem(item)
+            if problem:
+                bad(where, problem)
+            continue
         if kind == "char_write":
             if not (isinstance(ans, str) and len(ans) == 1 and re.search(r"（\s*）", item["zh"]) and item.get("py")):
                 bad(where, "char_write needs a one-character key, a blank and its pinyin")

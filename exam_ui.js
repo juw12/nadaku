@@ -52,7 +52,10 @@ const EXAM_TEXT = {
     papersTitle: "Contoh soal resmi", papersSub: "Kertas contoh dari penyelenggara HSK dan Institut Konfusius, untuk latihan setelah simulasi di sini. Perlu internet; dibuka di tab baru.",
     papersLevel: "Kertas contoh HSK {n} + kunci jawaban (PDF, CTI)", papersAudio: "Pusat unduhan resmi CTI: audio menyimak, HSK 1-6, HSK 7-9 dan HSKK",
     papersLse: "Institut Konfusius LSE: soal + audio HSK 1-6 dan HSKK", papersGroningen: "Institut Konfusius Groningen: HSK 2.0, HSK 3.0, HSKK, dengan audio",
-    papersShared: "Kumpulan contoh soal HSK dan HSKK (tautan dari komunitas)",
+    papersShared: "Semua contoh soal resmi HSK 3.0 dan ujian lisan 3.0, per level (Google Drive)",
+    papersH3Folder: "HSK {n} format baru 3.0: kertas contoh resmi, audio menyimak dan kunci (Google Drive)",
+    papersH3Paper: "Kertas contoh resmi HSK {n} format 3.0 (PDF, Google Drive)", papersH3Audio: "Audio menyimak kertas contoh itu: suara ujian asli (MP3)", papersH3Key: "Kunci jawaban kertas contoh itu (PDF)",
+    papersH3OralPaper: "Contoh ujian lisan HSK {n} format 3.0 (PDF)", papersH3OralAudio: "Audio contoh ujian lisan itu (MP3)",
     papersNote: "Soal resmi milik Chinese Testing International. Nadaku hanya menautkan dan tidak menyalin isinya.",
     loading: "Memuat soal…", part: "Bagian", question: "Soal", of: "dari", next: "Lanjut", prev: "Sebelumnya",
     flag: "Tandai", flagged: "Ditandai", sheet: "Lembar jawaban", finishSection: "Selesaikan bagian", finishExam: "Selesaikan ujian",
@@ -114,7 +117,10 @@ const EXAM_TEXT = {
     papersTitle: "Official sample papers", papersSub: "Sample papers from the HSK organiser and Confucius Institutes, to practise after the mocks here. Needs internet; opens in a new tab.",
     papersLevel: "HSK {n} sample paper + answer key (PDF, CTI)", papersAudio: "Official CTI download centre: listening audio, HSK 1-6, HSK 7-9 and HSKK",
     papersLse: "LSE Confucius Institute: HSK 1-6 and HSKK papers + audio", papersGroningen: "Groningen Confucius Institute: HSK 2.0, HSK 3.0, HSKK, with audio",
-    papersShared: "HSK and HSKK sample collection (community link)",
+    papersShared: "All official HSK 3.0 and speaking 3.0 samples, by level (Google Drive)",
+    papersH3Folder: "HSK {n} in the new 3.0 format: official sample paper, listening audio and key (Google Drive)",
+    papersH3Paper: "Official HSK {n} sample paper, 3.0 format (PDF, Google Drive)", papersH3Audio: "Listening audio of that sample paper: real exam voices (MP3)", papersH3Key: "Answer key of that sample paper (PDF)",
+    papersH3OralPaper: "HSK {n} speaking sample, 3.0 format (PDF)", papersH3OralAudio: "Audio of that speaking sample (MP3)",
     papersNote: "Official papers belong to Chinese Testing International. Nadaku only links to them and does not copy their content.",
     loading: "Loading the paper…", part: "Part", question: "Question", of: "of", next: "Next", prev: "Previous",
     flag: "Flag", flagged: "Flagged", sheet: "Answer sheet", finishSection: "Finish section", finishExam: "Finish exam",
@@ -152,15 +158,33 @@ const OFFICIAL_PAPERS = {
   h3mock: "https://chine.in/hsk/mock-test-hsk-6-1/",
 };
 
+// The official HSK 3.0 sample set, one folder per level, in the Google Drive folder behind bit.ly/ContohSoalHSKdanHSKK
+// (read on 2026-12-10: 26 files; the HSK 6 answer key there has the same 80 answers as the one in CTI's own package).
+// Per level: the sample paper, its listening audio and its key; levels 3-6 also have the speaking sample and its audio.
+const H3_DRIVE = {
+  1: { folder: "1WjzY_dEtEch4rO_t_e7o5UiKjUcw69jg", paper: "13sVij-6Oc5lITjiCAUd-F6WuplBJVz5M", audio: "1WMgo0eUHhFFNI_oI8GyY0Y7auOpkh_bA", key: "1n4O88sNx18vwfVYVlcsXxPGK1iTBLjL3" },
+  2: { folder: "1ko-vzU7ySCwQw42QLlPCEQ9saFLarDlw", paper: "1rHXBoQEipzzc8gpjxdzpPEawQLqpaOjr", audio: "1fWSpHakyMfD7UwoSi8oEaSxNleC1IxTc", key: "1uQAPVqppoKbq6KLhkt3Ntzzj1QjSoMbL" },
+  3: { folder: "1LNCLN_LXuvnaZmKpFZV1fkTHI7JbeMs0", paper: "1EaqFZatmbGFV9hebYGVJUyX44b7V_-wg", audio: "1RrG3TEm0Pfdt3DT0Gr5vyCnbto06e1vX", key: "1aWXrrEReaX1-EOffNCz15ok2yuua07uU", oralPaper: "1e3caKqRjSsyNyTxoWm1PW0bh73StvRuV", oralAudio: "1RGp92DVeoUIfuTRxejMK5rFVb7WFMZfi" },
+  4: { folder: "1SGqyNoBzuQd8trQYBPOPTJM1eUAGB3x7", paper: "1IL7fZjqSABGUbvI6NTG0ObtvbmqncCDT", audio: "1iU8Y_yCO0r8NCge8TgKZ6UIqHTS0lOoX", key: "1bBCT2ba861j8oEbUi6xn3FU8FPDubLYv", oralPaper: "1egDjE6GYKIJfAx5H6tvOM3G_GnsmGk6e", oralAudio: "1vFfDEdmXo_A01gKOMEQ1O1PJfkEpdAnv" },
+  5: { folder: "1NAYgvoGJ7zWRsalsvsc_OQKZebzccq4A", paper: "1TbeFpOSk0theXRHoqor_hgvP6qc6Bpk-", audio: "1k6twMuzD1xPNKHJ5g78x83a-I1BiE3Gh", key: "1_QUY5vJbjhgxLxCNzmNXnpkq_Z78ZZao", oralPaper: "1nhfHx1JWKu9rhUSAd5CsEL0FQOcZZttb", oralAudio: "1uyli1KAerUV9J-VHvzQCC0nLcF0hd3q7" },
+  6: { folder: "1p0itEL_1ZUSV4rl-dcNWphoC1a3dwE0b", paper: "1uqMuuHOyZgrUdUYnwL9JdjxSywiGGWUZ", audio: "1s7CsvMknfajIhPjKb9WH9G0OpTrpwCij", key: "1ZwHETVU8ZFR7vR_UO6_B8cmnkuLItdbY", oralPaper: "1tkKrdsb8BQecjzIsLcsfpLrrD0ywfRg-", oralAudio: "1Y6o4phftwGNayRPvvg4NU9UM0TYE2Ip9" },
+};
+const driveFile = (id) => `https://drive.google.com/file/d/${id}/view`;
+const driveFolder = (id) => `https://drive.google.com/drive/folders/${id}`;
+
 function officialPapersHtml(level, set = "A") {
   const link = (href, label) => `<li><a href="${href}" target="_blank" rel="noopener noreferrer">${label}</a></li>`;
+  const drive = H3_DRIVE[level];
+  // In the 3.0 format: the sample paper of this level file by file, so the audio opens without the 395 MB package.
+  const driveLinks = drive ? [["paper", "papersH3Paper"], ["audio", "papersH3Audio"], ["key", "papersH3Key"], ["oralPaper", "papersH3OralPaper"], ["oralAudio", "papersH3OralAudio"]]
+    .filter(([file]) => drive[file]).map(([file, key]) => link(driveFile(drive[file]), et(key).replace("{n}", level))).join("") : "";
   return `<section class="card papers-card">
     <details${set === EXAM_H3 ? " open" : ""}>
       <summary><h2 class="h3">${et("papersTitle")}</h2></summary>
       <p class="small muted tight">${et("papersSub")}</p>
       <ul class="papers-list">
-        ${set === EXAM_H3 ? link(OFFICIAL_PAPERS.h3trial, et("papersH3Trial")) + link(OFFICIAL_PAPERS.h3sample, et("papersH3Sample")) + link(OFFICIAL_PAPERS.h3mock, et("papersH3Mock"))
-    : link(OFFICIAL_PAPERS.level(level), et("papersLevel").replace("{n}", level))}
+        ${set === EXAM_H3 ? link(OFFICIAL_PAPERS.h3trial, et("papersH3Trial")) + driveLinks + link(OFFICIAL_PAPERS.h3sample, et("papersH3Sample")) + link(OFFICIAL_PAPERS.h3mock, et("papersH3Mock"))
+    : link(OFFICIAL_PAPERS.level(level), et("papersLevel").replace("{n}", level)) + (drive ? link(driveFolder(drive.folder), et("papersH3Folder").replace("{n}", level)) : "")}
         ${link(OFFICIAL_PAPERS.cti, et("papersAudio"))}
         ${link(OFFICIAL_PAPERS.lse, et("papersLse"))}
         ${link(OFFICIAL_PAPERS.groningen, et("papersGroningen"))}

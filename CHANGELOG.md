@@ -4,6 +4,16 @@ Generated from `versions.json` by `scripts/make_changelog.py`. Do not edit by ha
 
 Built from the commit subjects and pull request titles of juw12/nadaku. It starts at v4, the first commit in the repository.
 
+## v35 - 2026-12-10: The official HSK 3.0 samples, file by file
+
+- Asked for: see if bit.ly/ContohSoalHSKdanHSKK has anything to add.
+- That folder is the official HSK 3.0 sample set, sorted by level: for HSK 1 to 6 a sample paper, its listening audio and its answer key, and for HSK 3 to 6 a speaking sample with its audio (26 files). The HSK 6 key there has the same 80 answers as CTI's own.
+- Exam page, HSK 6 in the 3.0 format: 'Official sample papers' now opens five files directly: the HSK 6 sample paper, its listening audio with the real exam voices, the answer key, the HSK 6 speaking sample and its audio. No 395 MB download needed.
+- Every level, 2.0 format: one new link to that level's own 3.0 sample folder.
+- The link to the whole folder used to be called a 'community link'. It now says what it is.
+- The files are on Google Drive. Nadaku only links to them and copies nothing.
+- 1 new check (230 in all).
+
 ## v34 - 2026-12-10: HSK 3.0 format for HSK 6, next to the old one
 
 - Asked for: simulate how the new HSK 3.0 exam tests, keep the old format, and let me pick the mode.

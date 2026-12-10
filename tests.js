@@ -1096,6 +1096,137 @@
     route();
     await new Promise((resolve) => setTimeout(resolve, 40));
 
+    // ---------- v37: HSK 7-9 in the 3.0 format (written parts) ----------
+    const highIssues = [];
+    const highPaper = examSetAvailable(EXAM_HIGH, EXAM_H3) ? flattenPaper(EXAM_HIGH, EXAM_H3) : null;
+    const highQuestions = highPaper ? highPaper.sections.flatMap((s) => s.questions) : [];
+    const highShape = highPaper ? highPaper.sections.map((s) => `${s.id}:${s.minutes}:${[...new Set(s.questions.map((q) => q.part))].map((p) => s.questions.filter((q) => q.part === p).length).join("+")}`).join(" ") : "no paper";
+    for (const q of highQuestions) {
+      if (!((q.block.id && q.block.en) || (q.item.id && q.item.en))) {
+        highIssues.push(`q${q.n}: translation`);
+      }
+      if (EXAM_SUBJECTIVE.has(q.kind)) {
+        if (!q.item.sample || charCount(q.item.sample) < q.item.min || (q.sec === "T" && !(q.item.source_id && q.item.source_en))) {
+          highIssues.push(`q${q.n}: model answer or source text`);
+        }
+      } else if (q.item.accept) {
+        if (typeof q.item.ans !== "string" || !typedRight(q.item, q.item.ans) || typedRight(q.item, "不知道") || !q.item.q || !q.item.ex_id || !q.item.ex_en) {
+          highIssues.push(`q${q.n}: typed key`);
+        }
+      } else {
+        const choices = q.kind === "sentence_insert" ? q.block.sents : q.item.opts || [];
+        if (!Number.isInteger(q.item.ans) || q.item.ans < 0 || q.item.ans >= choices.length || new Set(choices).size !== choices.length || !q.item.ex_id || !q.item.ex_en) {
+          highIssues.push(`q${q.n}: key or explanation`);
+        }
+      }
+    }
+    const highKey = Object.fromEntries(highQuestions.map((q) => [q.key, q.kind === "compose" ? q.item.sample : q.item.ans]));
+    const highFull = highPaper ? examTotals(highPaper, highKey) : { total: -1 };
+    const highBlank = highPaper ? examTotals(highPaper, {}) : { total: -1 };
+    const highWriting = highPaper ? highPaper.sections.find((s) => s.id === "W") : null;
+    const highChartOnly = highWriting ? sectionScore(highWriting, { [highWriting.questions[0].key]: highWriting.questions[0].item.sample }) : -1;
+    check("HSK 7-9: the paper has the written parts of the official 3.0 sample (listening 10+12+18 in 33 minutes, reading 21+5+14 in 50, writing 2 in 55, translation 2 in 35: 84 questions, 400 points, 240 as the working line), a valid key, an explanation and a translation on every question, a source text in both languages for each translation; the key with the model answers scores 400, an empty paper 0, the chart text a quarter of the writing section",
+      highShape === "L:33:10+12+18 R:50:21+5+14 W:55:1+1 T:35:1+1" && highQuestions.length === 84 && highPaper.total === 400 && highPaper.pass === 240 && highPaper.set === EXAM_H3
+        && highIssues.length === 0 && highFull.total === 400 && highFull.passed && highBlank.total === 0 && !highBlank.passed && highChartOnly === 25,
+      `${highShape} ${highQuestions.length} | ${highIssues.slice(0, 4).join(" | ")} | key ${highFull.total}, empty ${highBlank.total}, chart only ${highChartOnly}`);
+
+    const highTyped = (text) => highQuestions.find((q) => q.item.accept && q.item.q.includes(text));
+    const highBuilder = highTyped("主持修建");
+    const highPrice = highTyped("每公斤");
+    const highOrange = highTyped("收购价");
+    const highMarks = !highBuilder || !highPrice || !highOrange ? [] : [
+      scoreExamQuestion(highBuilder, "李冰"), scoreExamQuestion(highBuilder, "是太守李冰。"), scoreExamQuestion(highBuilder, "秦始皇"),
+      scoreExamQuestion(highBuilder, "太守李冰主持修建的这个工程"), scoreExamQuestion(highPrice, "六十"), scoreExamQuestion(highPrice, "60"),
+      scoreExamQuestion(highPrice, "六十二"), scoreExamQuestion(highOrange, "0.8元"), scoreExamQuestion(highOrange, "八毛钱"), scoreExamQuestion(highOrange, ""),
+    ];
+    check("HSK 7-9: a typed answer is right when it holds the key words (with or without other words and punctuation), wrong when it holds other words, runs over ten characters or is empty; a price of 六十 does not accept 六十二, and 0.8元 counts as 八毛钱",
+      highMarks.join("") === "1100110110", highMarks.join(""));
+
+    const keepHigh = { format: state.examFormat, set: state.examSet, level: state.examLevel, progress: localStorage.getItem(EXAM_PROGRESS_KEY) };
+    saveExamProgress(null);
+    state.examFormat = "2";
+    state.examLevel = EXAM_HIGH;
+    renderExamHome();
+    const highHome = {
+      levels: [...view.querySelectorAll(".seg-btn[data-level]")].map((b) => b.textContent.trim()).join(","), on: (view.querySelector(".seg-btn[data-level].on") || {}).textContent,
+      picker: view.querySelectorAll(".format-seg [data-format]").length, title: view.querySelector(".paper-card h2").textContent, pill: view.querySelector(".paper-card .paper-head .pill").textContent,
+      rows: [...view.querySelectorAll(".paper-card .paper-table tbody tr td:first-child")].map((td) => td.textContent).join(","), pass: view.querySelector(".paper-card").textContent.includes("240"),
+      oral: Boolean(document.getElementById("note7")) && document.getElementById("note7").textContent.includes("91"), guide: view.querySelector(".h3-card h2") ? view.querySelector(".h3-card h2").textContent : "",
+      points: view.querySelectorAll(".h3-card li").length, note: view.querySelector(".note").textContent, practice: view.querySelectorAll("[data-practice]").length, hskk: Boolean(view.querySelector(".hskk-card")),
+    };
+    const highOthers = [1, 6].map((level) => {
+      state.examLevel = level;
+      renderExamHome();
+      return `${view.querySelectorAll(".format-seg [data-format]").length}${document.getElementById("note7") ? "+note7" : ""}${view.querySelector(".paper-card h2").textContent.includes(`HSK ${level}`) ? "" : "+title"}`;
+    });
+    check("HSK 7-9: the Exam page offers HSK 7-9 after HSK 6; it has no format picker (the paper exists in 3.0 only, even with 2.0 picked), shows 84 questions in four sections with the 240 line, says that the 7 oral questions of the 91 are not in the mock, gives the guide and the note under the name 7–9, a practice button per section and the speaking mock; HSK 1 and HSK 6 keep their format picker",
+      highHome.levels === "HSK 1,HSK 2,HSK 3,HSK 4,HSK 5,HSK 6,HSK 7–9" && highHome.on === "HSK 7–9" && highHome.picker === 0 && highHome.title.includes("HSK 7–9") && highHome.pill.startsWith("84 ")
+        && highHome.rows === ["L", "R", "W", "T"].map(sectionName).join(",") && highHome.pass && highHome.oral && highHome.guide.includes("7–9") && highHome.points >= 4
+        && highHome.note.includes("7–9") && highHome.note.includes("84 ") && !highHome.note.includes("{") && highHome.practice === 4 && highHome.hskk && highOthers.join(",") === "2,2",
+      `${JSON.stringify(highHome).slice(0, 420)} | others ${highOthers.join(",")}`);
+
+    const highSession = (sectionId, qIndex, mode = "practice") => {
+      saveExamProgress({ level: EXAM_HIGH, set: EXAM_H3, mode, sections: [sectionId], sectionIndex: 0, qIndex, responses: {}, flags: [],
+        started: Date.now(), sectionStarted: null, spent: {}, played: {}, intro: false, noted: [] });
+      runExamSession();
+    };
+    const highListening = highPaper ? highPaper.sections[0].questions : [];
+    const highHeard = highListening.find((q) => q.part === 2 && !q.item.accept && !q.first);
+    const highGap = highListening.find((q) => q.item.accept);
+    const highScripts = highListening.length ? {
+      first: listeningScript(highListening[0]).some((line) => line.startsWith("问：")) ? "asks" : listeningScript(highListening[0]).length > 0 ? "news" : "silent",
+      second: listeningScript(highListening[1]).length, heard: listeningScript(highHeard).join("").startsWith("问："), gap: listeningScript({ ...highGap, first: false }).length,
+    } : {};
+    highSession("L", 1);
+    const highNews = { head: view.querySelector(".ex-bar-left b").textContent, choices: [...view.querySelectorAll(".ex-choice .ex-choice-body")].map((b) => b.textContent.trim()).join("/"),
+      printed: view.querySelectorAll(".ex-printed li").length, here: view.querySelectorAll(".ex-printed li.here").length, hereText: (view.querySelector(".ex-printed li.here") || {}).textContent || "" };
+    highSession("L", highListening.indexOf(highGap));
+    const highGapBox = { input: Boolean(view.querySelector("input.ex-short")), choices: view.querySelectorAll(".ex-choice").length, printed: view.querySelectorAll(".ex-printed li").length,
+      wanted: highGap.block.items.filter((item) => item.accept).length, check: document.getElementById("ex-check").disabled };
+    document.getElementById("ex-input").value = `${highGap.item.ans}。`;
+    document.getElementById("ex-input").dispatchEvent(new Event("input", { bubbles: true }));
+    document.getElementById("ex-check").click();
+    const highGapFeedback = view.querySelector(".ex-feedback") ? `${view.querySelector(".ex-feedback").className} ${view.querySelector(".ex-feedback").textContent.includes(highGap.item.ans)}` : "";
+    highSession("R", 21);
+    const highOrder = { choices: view.querySelectorAll(".ex-choice").length, fixed: view.querySelector(".ex-passage").textContent.includes("G") };
+    highSession("R", 26);
+    const highShort = { input: Boolean(view.querySelector("input.ex-short")), ask: Boolean(view.querySelector(".ex-q")), choices: view.querySelectorAll(".ex-choice").length, max: view.querySelector(".ex-body").textContent.includes("/ 10") };
+    highSession("W", 0);
+    const highChart = { rows: view.querySelectorAll(".ex-chart-row").length, task: view.querySelector(".ex-body").textContent.includes("200") };
+    highSession("T", 0);
+    const highSource = { box: view.querySelector(".ex-source") ? view.querySelector(".ex-source").textContent.length : 0, name: view.querySelector(".ex-bar-left b").textContent.includes(sectionName("T")), area: Boolean(view.querySelector("textarea.ex-text")) };
+    check("HSK 7-9: a news statement is printed with its four neighbours and answered with √, × or 〇, and no statement is read aloud; a heard question is still asked aloud; a sentence with a gap shows a one-line box, not options, and marks its key right; paragraph order offers six paragraphs with G fixed; a short answer shows the question, a box and the ten-character limit; the chart task draws its six bars; the translation task shows its source text",
+      highScripts.first === "news" && highScripts.second === 0 && highScripts.heard && highScripts.gap === 0
+        && highNews.head.includes("HSK 7–9") && highNews.choices === "√ 符合原文/× 不符合原文/〇 原文没提到" && highNews.printed === 5 && highNews.here === 1 && highNews.hereText.includes(highListening[1].item.q)
+        && highGapBox.input && highGapBox.choices === 0 && highGapBox.printed === highGapBox.wanted && highGapBox.check && highGapFeedback === "ex-feedback ok true"
+        && highOrder.choices === 6 && highOrder.fixed && highShort.input && highShort.ask && highShort.choices === 0 && highShort.max && highChart.rows === 6 && highChart.task
+        && highSource.box > 200 && highSource.name && highSource.area,
+      `${JSON.stringify(highScripts)} | ${JSON.stringify(highNews)} | ${JSON.stringify(highGapBox)} ${highGapFeedback} | ${JSON.stringify(highOrder)} | ${JSON.stringify(highShort)} | ${JSON.stringify(highChart)} | ${JSON.stringify(highSource)}`);
+
+    highSession("L", 1, "full");
+    const highBackPrinted = !document.getElementById("ex-prev").disabled;
+    highSession("L", 10, "full");
+    const highBackNext = !document.getElementById("ex-prev").disabled;
+    saveExamProgress(null);
+    check("HSK 7-9: in the timed listening section the questions printed for one recording can be stepped through in both directions, as on the paper; the first question of the next recording has no way back",
+      highBackPrinted && !highBackNext, `within a recording ${highBackPrinted}, to the recording before ${highBackNext}`);
+    document.body.classList.remove("exam-focus");
+    if (keepHigh.progress === null) {
+      localStorage.removeItem(EXAM_PROGRESS_KEY);
+    } else {
+      localStorage.setItem(EXAM_PROGRESS_KEY, keepHigh.progress);
+    }
+    for (const [key, value] of [["examFormat", keepHigh.format], ["examSet", keepHigh.set], ["examLevel", keepHigh.level]]) {
+      if (value === undefined) {
+        delete state[key];
+      } else {
+        state[key] = value;
+      }
+    }
+    location.hash = "exam";
+    route();
+    await new Promise((resolve) => setTimeout(resolve, 40));
+
     // ---------- v36: HSK 3.0 format for levels 1-5 ----------
     const lowShapes = {
       1: "L:12:5+5+5+5 R:20:5+5+5+5",

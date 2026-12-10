@@ -1284,7 +1284,7 @@ function mascotSay(mood, text, size = 64) {
 
 // ---------- Continue: what is unfinished, one press away (Home and Practice) ----------
 // The version shown in Profile. The newest entry of versions.json must carry the same number (a self-test checks it).
-const APP_VERSION = "36";
+const APP_VERSION = "37";
 const CONTINUE_TEXT = {
   id: {
     title: "Lanjutkan dari terakhir", go: "Lanjutkan", course: "Kursus HSK 6",
@@ -1339,7 +1339,7 @@ function continueItems() {
     items.push({
       id: "exam",
       href: "#exam/go",
-      title: `${et("resume")}: HSK ${esc(String(progress.level))} · ${esc(examSetLabel(progress.set))}`,
+      title: `${et("resume")}: ${esc(hskName(progress.level))} · ${esc(examSetLabel(progress.set))}`,
       sub: `${progress.only ? et("mbRedoMode") : progress.mode === "full" ? et("simMode") : et("practiceMode")} · ${sectionName(section)} · ${et("question")} ${(progress.qIndex || 0) + 1}`,
     });
   }

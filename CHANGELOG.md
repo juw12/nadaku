@@ -4,6 +4,20 @@ Generated from `versions.json` by `scripts/make_changelog.py`. Do not edit by ha
 
 Built from the commit subjects and pull request titles of juw12/nadaku. It starts at v4, the first commit in the repository.
 
+## v37 - 2026-12-10: HSK 7 to 9 in the 3.0 format
+
+- Asked for: make the HSK 3.0 mode for all HSK, also levels 7 to 9.
+- Exam page: a new level, HSK 7–9, after HSK 6. It exists only in the 3.0 format, so there is no old paper and no format switch for it.
+- The paper has the written parts of the official sample paper, written new for Nadaku: 84 questions in 173 minutes. Listening 40, Reading 40, Writing 2, Translation 2.
+- Listening: news statements you mark √ (matches), × (does not match) or 〇 (not mentioned), then long recordings with heard questions and printed sentences where you type the missing words.
+- Reading: long texts, paragraphs to put in order (one does not belong, one is already placed), and short answers of at most 10 characters that you type.
+- Writing: describe a chart in 200 characters or more, then an essay of 600 or more. Translation: two texts from Indonesian or English into Chinese.
+- Not in this mock: the 7 oral questions of the real paper (oral translation and speaking). Use the advanced HSKK mock and the official sample for those.
+- Typed answers are marked by key words. Writing and translation get an estimate from length and frame, with a model answer to compare.
+- The score is out of 400 with 240 as a working line. The real test has five skills and gives level 7, 8 or 9 by score.
+- In section practice, 'Play again' on a question in the middle of a recording now replays the whole recording.
+- 5 new checks (239 in all).
+
 ## v36 - 2026-12-10: HSK 3.0 format for HSK 1 to 5
 
 - Asked for: make the HSK 3.0 mode for every HSK level, not only HSK 6.

@@ -4,6 +4,15 @@ Generated from `versions.json` by `scripts/make_changelog.py`. Do not edit by ha
 
 Built from the commit subjects and pull request titles of juw12/nadaku. It starts at v4, the first commit in the repository.
 
+## v33 - 2026-12-10: Switch the clock on or off
+
+- Asked for: make it possible to turn the timer on or off.
+- Tap the clock in a drill, in 'Practise one section' or in the vocabulary quiz to switch it off; it then reads 'Clock off'. Tap it again to switch it back on.
+- The same switch is in Profile under Learning: 'Clock in drills and practice tests'. The choice is saved with your progress, so it follows your account to the phone.
+- While the clock is off a drill counts no time, and its result has no time line.
+- The full mock exam and the HSKK speaking mock always keep their countdown, as in the real exam.
+- 2 new checks (225 in all).
+
 ## v32 - 2026-12-10: A clock in every drill and practice test
 
 - Asked for: add a timer in the practice and in all tests too.

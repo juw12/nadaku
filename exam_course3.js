@@ -18,6 +18,8 @@ const FORECAST_PRIOR = 4;
 const FORECAST_OPEN_WEIGHT = 0.5;
 // A section needs this many first answers before it gets a forecast (or all its questions, when it has fewer).
 const FORECAST_MIN_ANSWERS = 5;
+// The what-if rows: the score when every lesson is at least this many percent right.
+const FORECAST_TARGETS = [60, 70, 80, 90];
 
 const COURSE3_TEXT = {
   id: {
@@ -50,6 +52,10 @@ const COURSE3_TEXT = {
     fcNone: "Belum ada data. Kerjakan latihan satu pelajaran di tiap bagian, atau satu simulasi penuh, lalu angkanya muncul di sini.",
     fcPartial: "Total belum bisa dihitung: masih ada bagian tanpa data.",
     fcNoData: "belum ada data", fcDo: "Kerjakan pelajarannya",
+    fcIfTitle: "Kalau kursus selesai: perkiraan nilaimu", fcIfCol: "Tiap pelajaran minimal", fcIfScore: "Nilai", fcIfChance: "Peluang {pass}",
+    fcIfNow: "Sekarang", fcIfPass: "{pct} % (lulus kursus)", fcIfRow: "{pct} %", fcIfRaise: "{n} pelajaran masih di bawah angka ini",
+    fcIfSub: "Pelajaran yang masih di bawah angka itu dinaikkan ke angka itu; yang sudah di atasnya dihitung apa adanya. Rentang di sebelah nilai: 8 dari 10 kali ujian.",
+    fcIfNote: "Berlaku kalau persentase itu kamu capai di ujian asli: dengan waktu, tanpa jawaban terlihat. Nilai latihan dengan jawaban terlihat bisa lebih tinggi daripada di ujian.",
     fcLost: "Nilai paling banyak hilang di", fcLostRow: "sekitar {n} poin", fcHow: "Cara menghitung dan batasnya",
     fcHowList: [
       "Jawaban pertamamu pada tiap soal 3.0 dihitung sekali. Mengulang soal yang sama tidak menaikkan perkiraan.",
@@ -91,6 +97,10 @@ const COURSE3_TEXT = {
     fcNone: "No data yet. Do the drill of one lesson in every section, or one full mock, and the numbers appear here.",
     fcPartial: "No total yet: some sections have no data.",
     fcNoData: "no data yet", fcDo: "Do its lesson",
+    fcIfTitle: "If you finish the course: your likely score", fcIfCol: "Every lesson at least", fcIfScore: "Score", fcIfChance: "Chance of {pass}",
+    fcIfNow: "Now", fcIfPass: "{pct} % (course passed)", fcIfRow: "{pct} %", fcIfRaise: "{n} lessons are still below this figure",
+    fcIfSub: "Lessons still below the figure are raised to it; lessons already above it count as they are. The range next to a score: 8 sittings out of 10.",
+    fcIfNote: "This holds if you reach that rate in the real exam: under the clock, with no answers shown. A practice mark with the answers shown can be higher than the exam.",
     fcLost: "Most marks are lost in", fcLostRow: "about {n} points", fcHow: "How it is worked out, and its limits",
     fcHowList: [
       "Your first answer to each 3.0 question counts once. Repeating the same question does not raise the forecast.",
@@ -448,14 +458,12 @@ function forecastQuantile(sorted, share) {
   return sorted[Math.min(sorted.length - 1, Math.max(0, Math.round(share * (sorted.length - 1))))];
 }
 
-// The forecast of a level, or null when no 3.0 question of it was answered yet.
-function examForecast(level, runs = FORECAST_RUNS) {
+// What is known per lesson of a level: for every section its lessons with the two numbers (a, b) of the Beta
+// estimate of the rate of right answers.
+function forecastParts(level) {
   const paper = flattenPaper(level, EXAM_H3);
   const lessons = course3Lessons(level);
   const evidence = forecastEvidence(level);
-  if (!evidence.answers) {
-    return null;
-  }
   const sum = (values) => values.reduce((total, value) => total + value, 0);
   const sections = paper.sections.map((section) => {
     const own = lessons.filter((lesson) => lesson.sec === section.id);
@@ -475,7 +483,11 @@ function examForecast(level, runs = FORECAST_RUNS) {
       draws: [],
     };
   });
-  const random = forecastRandom(level * 7919 + evidence.answers * 31 + Math.round(sum(Object.values(evidence.rows).map((row) => row.score)) * 2));
+  return { paper, evidence, sections, seed: level * 7919 + evidence.answers * 31 + Math.round(sum(Object.values(evidence.rows).map((row) => row.score)) * 2) };
+}
+
+// Sits the paper `runs` times; returns the totals and fills the draws of every section.
+function forecastSit(sections, random, runs) {
   const totals = [];
   for (let run = 0; run < runs; run += 1) {
     let total = 0;
@@ -494,10 +506,23 @@ function examForecast(level, runs = FORECAST_RUNS) {
     }
     totals.push(total);
   }
-  const spread = (draws) => {
-    const sorted = [...draws].sort((x, y) => x - y);
-    return { mid: forecastQuantile(sorted, 0.5), low: forecastQuantile(sorted, 0.1), high: forecastQuantile(sorted, 0.9) };
-  };
+  return totals;
+}
+
+function forecastSpread(draws) {
+  const sorted = [...draws].sort((x, y) => x - y);
+  return { mid: forecastQuantile(sorted, 0.5), low: forecastQuantile(sorted, 0.1), high: forecastQuantile(sorted, 0.9) };
+}
+
+// The forecast of a level, or null when no 3.0 question of it was answered yet.
+function examForecast(level, runs = FORECAST_RUNS) {
+  const { paper, evidence, sections, seed } = forecastParts(level);
+  if (!evidence.answers) {
+    return null;
+  }
+  const sum = (values) => values.reduce((total, value) => total + value, 0);
+  const totals = forecastSit(sections, forecastRandom(seed), runs);
+  const spread = forecastSpread;
   const known = sections.every((section) => section.known);
   const count = paper.sections.reduce((total, section) => total + section.questions.length, 0);
   const gains = sections.filter((section) => section.known).flatMap((section) => section.lessons.map(({ lesson, a, b }) => ({
@@ -513,6 +538,61 @@ function examForecast(level, runs = FORECAST_RUNS) {
   };
 }
 
+// What if: the paper sat with every lesson at `target` percent right or more. A lesson that is below the target is
+// raised to it, with the weight of one drill of that lesson behind it; a lesson above the target stays as it is.
+// Without any answer yet every lesson sits at the target, so the rows show what the course is worth from the start.
+let forecastIfCache = { key: "", rows: null };
+
+function examScenarios(level, runs = FORECAST_RUNS / 2) {
+  const base = forecastParts(level);
+  const key = `${level}|${runs}|${JSON.stringify(base.evidence.rows)}`;
+  if (forecastIfCache.key === key) {
+    return forecastIfCache.rows;
+  }
+  const rows = FORECAST_TARGETS.map((target) => {
+    let raise = 0;
+    const sections = base.sections.map((section) => ({
+      ...section,
+      draws: [],
+      lessons: section.lessons.map(({ lesson, a, b }) => {
+        if (a / (a + b) >= target / 100) {
+          return { lesson, a, b };
+        }
+        raise += 1;
+        const size = Math.max(a + b, FORECAST_PRIOR + FORECAST_OPEN_WEIGHT * lesson.questions.length);
+        return { lesson, a: (size * target) / 100, b: size * (1 - target / 100) };
+      }),
+    }));
+    const totals = forecastSit(sections, forecastRandom(base.seed + target * 104729), runs);
+    return { target, raise, max: base.paper.total, pass: base.paper.pass, total: forecastSpread(totals), chance: totals.filter((total) => total >= base.paper.pass).length / runs };
+  });
+  forecastIfCache = { key, rows };
+  return rows;
+}
+
+function forecastPercent(chance) {
+  return chance > 0.99 ? "> 99" : chance < 0.01 ? "< 1" : String(Math.round(chance * 100));
+}
+
+// The what-if table of the forecast card: now (when there is a total) and one row per target.
+function forecastIfHtml(level, forecast) {
+  const rows = examScenarios(level);
+  const cells = (name, total, chance, note = "") => `<td>${name}${note}</td><td><b>${total.mid}</b> <span class="muted fc-span">${total.low}–${total.high}</span></td>
+    <td><span class="pill ${chance >= 0.5 ? "green" : "red"}">${forecastPercent(chance)} %</span></td>`;
+  return `<div class="fc-if">
+    <p class="small tight"><b id="fc-if-title">${c3t("fcIfTitle")}</b></p>
+    <table class="fc-table small">
+      <thead><tr><th>${c3t("fcIfCol")}</th><th>${c3t("fcIfScore")}</th><th>${c3t("fcIfChance", { pass: rows[0].pass })}</th></tr></thead>
+      <tbody>
+        ${forecast && forecast.total ? `<tr data-scenario="now">${cells(c3t("fcIfNow"), forecast.total, forecast.chance)}</tr>` : ""}
+        ${rows.map((row) => `<tr data-scenario="${row.target}">${cells(c3t(row.target === COURSE3_PASS ? "fcIfPass" : "fcIfRow", { pct: row.target }), row.total, row.chance,
+          forecast && row.raise ? `<span class="muted block fc-raise">${c3t("fcIfRaise", { n: row.raise })}</span>` : "")}</tr>`).join("")}
+      </tbody>
+    </table>
+    <p class="small muted tight">${c3t("fcIfSub")} ${c3t("fcIfNote")}</p>
+  </div>`;
+}
+
 function forecastCardHtml(level) {
   const forecast = examForecast(level);
   const how = `<details class="fc-how small"><summary>${c3t("fcHow")}</summary>
@@ -520,9 +600,9 @@ function forecastCardHtml(level) {
   if (!forecast) {
     return `<section class="card forecast-card" aria-labelledby="fc-title">
       <h2 class="h3" id="fc-title">${c3t("fcTitle")} · ${hskName(level)}</h2>
-      <p class="small muted tight" id="fc-none">${c3t("fcNone")}</p>${how}</section>`;
+      <p class="small muted tight" id="fc-none">${c3t("fcNone")}</p>${forecastIfHtml(level, null)}${how}</section>`;
   }
-  const percent = forecast.chance === null ? "" : forecast.chance > 0.99 ? "> 99" : forecast.chance < 0.01 ? "< 1" : String(Math.round(forecast.chance * 100));
+  const percent = forecast.chance === null ? "" : forecastPercent(forecast.chance);
   return `<section class="card forecast-card" aria-labelledby="fc-title">
     <h2 class="h3" id="fc-title">${c3t("fcTitle")} · ${hskName(level)}</h2>
     ${forecast.total ? `<p class="ready-score"><span class="big" id="fc-total">${forecast.total.mid}</span><span class="muted"> / ${forecast.max}</span>
@@ -535,6 +615,7 @@ function forecastCardHtml(level) {
           <a class="btn small ghost" data-forecast-need="${section.id}" href="#exam/course/${section.first.index + 1}">${c3t("fcDo")}</a></div>`)).join("")}</div>
     ${forecast.gains.length ? `<p class="small tight"><b>${c3t("fcLost")}</b></p>
       <ul class="fc-gains">${forecast.gains.map((gain) => `<li><a href="#exam/course/${gain.lesson.index + 1}">${course3LessonName(gain.lesson)}</a> <span class="muted small">${c3t("fcLostRow", { n: gain.lost })}</span></li>`).join("")}</ul>` : ""}
+    ${forecastIfHtml(level, forecast)}
     <p class="small muted tight" id="fc-from">${c3t("fcFrom", { answers: forecast.answers, timed: forecast.timed, runs: forecast.runs })} ${c3t(forecast.strength === "good" ? "fcGood" : forecast.strength === "fair" ? "fcFair" : "fcRough")}</p>
     ${how}
   </section>`;

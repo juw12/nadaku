@@ -4193,6 +4193,46 @@
         && !partialCard.total && partialCard.partial && partialCard.rows === 1 && partialCard.need === `R#exam/course/${firstOf("R")} W#exam/course/${firstOf("W")}`,
       `once ${once.answers} same ${once.text(objectiveIds) === twice.text(objectiveIds)}/${once.text(objectiveIds) === twiceShuffled.text(objectiveIds)} writing ${writingCount(once)}->${writingCount(twice)} answers ${twice.answers} | blank timed ${blankTimed.answers}/${blankScore} practice ${blankPractice} | practice ${practice.answers} weight ${practiceCount} | partial ${partial && JSON.stringify([partial.total, partial.sections.map((s) => s.known), partial.strength])} card ${JSON.stringify(partialCard)}`);
 
+    // --- what if the course is finished ---
+    state.course3 = {};
+    state.examAttempts = [];
+    state.examLevel = 6;
+    state.examFormat = "3";
+    const ifNone = examScenarios(6);
+    const ifNoneAgain = examScenarios(6);
+    const ifText = (rows) => rows.map((row) => `${row.target}:${row.total.low}-${row.total.mid}-${row.total.high}/${Math.round(row.chance * 100)}%/${row.raise}`).join(" ");
+    const rising = (rows) => rows.every((row, i) => row.total.low <= row.total.mid && row.total.mid <= row.total.high && row.total.high <= row.max && (i === 0 || (rows[i - 1].total.mid <= row.total.mid && rows[i - 1].chance <= row.chance)));
+    renderExamHome();
+    const ifCardNone = [...view.querySelectorAll(".forecast-card .fc-table [data-scenario]")].map((row) => row.dataset.scenario).join();
+    const ifLevels = guideLevels().map((level) => {
+      const rows = examScenarios(level);
+      const pass = flattenPaper(level, EXAM_H3).pass;
+      return rows.length === 4 && rising(rows) && Math.abs(rows[0].total.mid - pass) <= 0.05 * rows[0].max && rows[0].chance > 0.3 && rows[0].chance < 0.7 && rows[2].chance >= 0.97 ? "ok" : `HSK${level} ${ifText(rows)}`;
+    });
+    state.examAttempts = [attemptOf(6, 0.2, "full", 10)];
+    const ifLowNow = examForecast(6);
+    const ifLow = examScenarios(6);
+    state.examAttempts = [paper70];
+    const ifMidNow = examForecast(6);
+    const ifMid = examScenarios(6);
+    renderExamHome();
+    const ifCard = {
+      rows: [...view.querySelectorAll(".forecast-card .fc-table [data-scenario]")].map((row) => row.dataset.scenario).join(),
+      now: (view.querySelector('.fc-table [data-scenario="now"] b') || {}).textContent, raise: view.querySelectorAll(".fc-table .fc-raise").length,
+      bad: /undefined|NaN|\{[a-zA-Z]+\}/.test(view.querySelector(".fc-if").textContent),
+    };
+    state.examAttempts = [attemptOf(6, 1, "full", 10)];
+    const ifTopNow = examForecast(6);
+    const ifTop = examScenarios(6);
+    check("forecast, what if the course is finished: the card shows the score and the chance of the pass line when every lesson is at least 60, 70, 80 or 90% right, also before any answer is given (HSK 6 at 60%: about 180 of 300 and about an even chance; at 80% the line is all but certain), for every level; with answers there is a 'now' row first, a lesson below the figure is raised to it and one above it stays, so a weak paper gains the most, a 70% paper gains little at 60% and clearly at 90%, and an all-right paper is not pulled down; the same answers give the same rows",
+      ifNone.length === 4 && ifNone.map((row) => row.target).join() === "60,70,80,90" && ifNone.every((row) => row.raise === 8 && row.pass === 180 && row.max === 300) && rising(ifNone)
+        && Math.abs(ifNone[0].total.mid - 180) <= 12 && ifText(ifNone) === ifText(ifNoneAgain) && ifCardNone === "60,70,80,90" && ifLevels.every((row) => row === "ok")
+        && ifLow[0].total.mid >= 165 && ifLow[0].total.mid > ifLowNow.total.mid + 80 && ifLow[0].raise === 8
+        && Math.abs(ifMid[0].total.mid - ifMidNow.total.mid) <= 8 && ifMid[0].raise < 8 && ifMid[3].total.mid > ifMidNow.total.mid + 30 && rising(ifMid)
+        && ifCard.rows === "now,60,70,80,90" && ifCard.now === String(ifMidNow.total.mid) && ifCard.raise >= 1 && !ifCard.bad
+        && ifTop.every((row) => row.total.mid >= ifTopNow.total.mid - 6) && ifTop[0].raise === 0,
+      `none ${ifText(ifNone)} card ${ifCardNone} | levels ${ifLevels.join(" ")} | 20%: now ${ifLowNow.total.mid} -> ${ifText(ifLow)} | 70%: now ${ifMidNow.total.mid} -> ${ifText(ifMid)} card ${JSON.stringify(ifCard)} | 100%: now ${ifTopNow.total.mid} -> ${ifText(ifTop)}`);
+
     // --- where the course and the forecast show ---
     state.examAttempts = [paper70];
     state.examFormat = "3";

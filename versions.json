@@ -2,6 +2,19 @@
   "note": "Built from the commit subjects and pull request titles of juw12/nadaku. It starts at v4, the first commit in the repository.",
   "releases": [
     {
+      "version": "42",
+      "date": "2026-12-11",
+      "title": "The shortest and the complete way to your forecast, and listening without dead air",
+      "changes": [
+        "Asked for: make it 10/10, the shortest way and the complete way; speaking and listening should not lag.",
+        "The card 'Forecast of the real exam' now ends its to-do list with two ways. Shortest way: the lessons whose drills fill what each section still needs, with one button to the first of them (HSK 6 with no answers: lessons 1, 4, 7 and 8, 20 questions, 61 minutes). Complete way: the whole paper under the clock, with one button that starts it (HSK 6: 82 questions, 115 minutes). A finished way is ticked off, and the block goes away once a whole timed paper is in.",
+        "Listening and the spoken HSKK prompts: measured in the Windows app, the voice left 0.8 s of silence after every line, the app waited another 0.45 s and the next line needed 0.1 to 0.5 s to start, so two speakers were 1.5 to 2.2 s apart. A line is now stopped shortly after its last word and the next one starts at once: 0.7 to 1.4 s from last word to next line in the same test, and a six-line dialogue took 21.6 s instead of 26.2 s.",
+        "A recording starts 0.2 s after its question appears (was 0.5 s), and the Chinese voices are loaded silently on the first page of a listening section and of an HSKK paper, so the first line no longer waits about a second for its voice.",
+        "Limits: the cut only happens for a voice whose silence the app has measured on this device, never for a line that ends in figures or Latin letters, and it leaves at least 0.2 s after the longest last word measured. The 0.1 to 0.5 s a voice needs to start belongs to the system voice and stays. Measured on one Windows PC with the Microsoft Huihui and Kangkang voices; on other devices lines end as before until the app has measured their voice.",
+        "5 new checks (261 in all)."
+      ]
+    },
+    {
       "version": "41",
       "date": "2026-12-11",
       "title": "The forecast says what to answer to get your result",

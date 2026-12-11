@@ -52,6 +52,14 @@ const COURSE3_TEXT = {
     fcNone: "Belum ada data. Untuk mendapat perkiraan nilaimu, jawab ini di tiap bagian (latihan satu pelajaran sudah cukup), atau kerjakan satu simulasi penuh:",
     fcPartial: "Total belum bisa dihitung. Yang masih kurang:",
     fcNeed: "perlu {n} jawaban lagi", fcNeedTasks: "perlu {n} tugas menulis lagi", fcDo: "Kerjakan",
+    fcWays: "Dua jalur ke hasil simulasimu", fcStep: "Pelajaran {n}",
+    fcShort: "Jalur singkat", fcShortMeta: "{n} latihan · {q} soal · {min} menit",
+    fcShortGet: "Cukup untuk memunculkan angka total dan peluang lulus, dengan rentang lebar.",
+    fcShortGo: "Mulai: pelajaran {n}", fcShortDone: "Selesai: total dan peluangmu sudah muncul di atas.",
+    fcFull: "Jalur lengkap", fcFullMeta: "1 simulasi penuh dengan waktu · {q} soal · {min} menit",
+    fcFullGet: "Perkiraan paling tepat: seluruh kertas, dengan jam seperti di ujian asli.",
+    fcFullGo: "Mulai simulasi penuh", fcFullHave: "Jawaban dengan waktu sejauh ini: {n} dari {q}.",
+    fcFullDone: "Selesai: datamu sudah setara satu kertas penuh dengan waktu.",
     fcIfTitle: "Kalau kursus selesai: perkiraan nilaimu", fcIfCol: "Tiap pelajaran minimal", fcIfScore: "Nilai", fcIfChance: "Peluang {pass}",
     fcIfNow: "Sekarang", fcIfPass: "{pct} % (lulus kursus)", fcIfRow: "{pct} %", fcIfRaise: "{n} pelajaran masih di bawah angka ini",
     fcIfSub: "Pelajaran yang masih di bawah angka itu dinaikkan ke angka itu; yang sudah di atasnya dihitung apa adanya. Rentang di sebelah nilai: 8 dari 10 kali ujian.",
@@ -97,6 +105,14 @@ const COURSE3_TEXT = {
     fcNone: "No data yet. To get your forecast, answer this in every section (the drill of one lesson is enough), or sit one full mock:",
     fcPartial: "No total yet. Still missing:",
     fcNeed: "answers still needed: {n}", fcNeedTasks: "written tasks still needed: {n}", fcDo: "Do it",
+    fcWays: "Two ways to your simulated result", fcStep: "Lesson {n}",
+    fcShort: "Shortest way", fcShortMeta: "{n} drills · {q} questions · {min} minutes",
+    fcShortGet: "Enough for a total and a chance of passing to appear, with a wide range.",
+    fcShortGo: "Start: lesson {n}", fcShortDone: "Done: your total and chance are shown above.",
+    fcFull: "Complete way", fcFullMeta: "1 full timed mock · {q} questions · {min} minutes",
+    fcFullGet: "The closest forecast: the whole paper, under the clock as in the real exam.",
+    fcFullGo: "Start the full mock", fcFullHave: "Timed answers so far: {n} of {q}.",
+    fcFullDone: "Done: your data equals a whole paper sat under the clock.",
     fcIfTitle: "If you finish the course: your likely score", fcIfCol: "Every lesson at least", fcIfScore: "Score", fcIfChance: "Chance of {pass}",
     fcIfNow: "Now", fcIfPass: "{pct} % (course passed)", fcIfRow: "{pct} %", fcIfRaise: "{n} lessons are still below this figure",
     fcIfSub: "Lessons still below the figure are raised to it; lessons already above it count as they are. The range next to a score: 8 sittings out of 10.",
@@ -605,6 +621,74 @@ function forecastNeedHtml(section) {
     <a class="btn small ghost" data-forecast-need="${section.id}" href="#exam/course/${lesson.index + 1}">${c3t("fcDo")}</a></div>`;
 }
 
+// The two ways to a forecast. Shortest: per section that has too few answers, the lessons whose drills fill the
+// gap (the ones without an answer first). Complete: the whole 3.0 paper under the clock, which is what makes the
+// forecast "good" (every question answered with the time limit on).
+function forecastWays(level) {
+  const { paper, evidence, sections } = forecastParts(level);
+  const sum = (values) => values.reduce((total, value) => total + value, 0);
+  const lessons = [];
+  for (const section of sections) {
+    let need = section.need;
+    const own = section.lessons.map((entry) => entry.lesson);
+    for (const lesson of [...own.filter((l) => !evidence.rows[l.id]), ...own.filter((l) => evidence.rows[l.id])]) {
+      if (need <= 0) {
+        break;
+      }
+      lessons.push(lesson);
+      need -= lesson.questions.length;
+    }
+  }
+  const questions = sum(paper.sections.map((section) => section.questions.length));
+  return {
+    short: { lessons, questions: sum(lessons.map((lesson) => lesson.questions.length)), minutes: sum(lessons.map((lesson) => lesson.minutes)), done: sections.every((section) => section.known) },
+    full: { sections: paper.sections.map((section) => ({ id: section.id, questions: section.questions.length, minutes: section.minutes })),
+      questions, minutes: sum(paper.sections.map((section) => section.minutes)), timed: Math.min(evidence.timed, questions), done: evidence.timed >= questions },
+  };
+}
+
+function forecastWaysHtml(level) {
+  const { short, full } = forecastWays(level);
+  const first = short.lessons[0];
+  if (short.done && full.done) {
+    return ""; // both walked: the total above and the line under the table already say so
+  }
+  return `<div class="fc-ways" id="fc-ways">
+    <p class="small tight"><b>${c3t("fcWays")}</b></p>
+    <div class="fc-way" data-way="short">
+      <p class="tight"><b>${c3t("fcShort")}</b>${short.done ? "" : ` <span class="muted small">${c3t("fcShortMeta", { n: short.lessons.length, q: short.questions, min: short.minutes })}</span>`}</p>
+      ${short.done ? `<p class="small tight"><span class="pill green">${icon("check", 14)}</span> ${c3t("fcShortDone")}</p>`
+        : `<p class="small tight" data-way-steps="${short.lessons.map((lesson) => lesson.index + 1).join(",")}">${c3t("fcStep", { n: short.lessons.map((lesson) => lesson.index + 1).join(", ") })}</p>
+      <p class="small muted tight">${c3t("fcShortGet")}</p>
+      <a class="btn small" data-way-go="short" href="#exam/course/${first.index + 1}">${c3t("fcShortGo", { n: first.index + 1 })}</a>`}
+    </div>
+    <div class="fc-way" data-way="full">
+      <p class="tight"><b>${c3t("fcFull")}</b>${full.done ? "" : ` <span class="muted small">${c3t("fcFullMeta", { q: full.questions, min: full.minutes })}</span>`}</p>
+      ${full.done ? `<p class="small tight"><span class="pill green">${icon("check", 14)}</span> ${c3t("fcFullDone")}</p>`
+        : `<p class="small tight">${full.sections.map((section) => `${sectionName(section.id)} ${section.questions} ${gdt("items")} · ${section.minutes} ${gdt("min")}`).join(`<span class="muted" aria-hidden="true"> → </span>`)}</p>
+      <p class="small muted tight">${c3t("fcFullGet")} ${c3t("fcFullHave", { n: full.timed, q: full.questions })}</p>
+      <button class="btn small ghost" type="button" data-way-go="full" data-level="${level}">${c3t("fcFullGo")}</button>`}
+    </div>
+  </div>`;
+}
+
+// The whole 3.0 paper of a level under the clock, on the fixed paper (the drills draw from the rest of the bank).
+// An exam that is still open is not thrown away: the exam page shows it first.
+function forecastStartFull(level) {
+  if (loadExamProgress()) {
+    location.hash = "#exam";
+    return;
+  }
+  startExam(level, "full", flattenPaper(level, EXAM_H3).sections.map((section) => section.id), EXAM_H3);
+}
+
+document.addEventListener("click", (event) => {
+  const button = event.target.closest ? event.target.closest('[data-way-go="full"]') : null;
+  if (button) {
+    forecastStartFull(Number(button.dataset.level));
+  }
+});
+
 function forecastCardHtml(level) {
   const forecast = examForecast(level);
   const how = `<details class="fc-how small"><summary>${c3t("fcHow")}</summary>
@@ -614,6 +698,7 @@ function forecastCardHtml(level) {
       <h2 class="h3" id="fc-title">${c3t("fcTitle")} · ${hskName(level)}</h2>
       <p class="small tight" id="fc-none">${c3t("fcNone")}</p>
       <div class="result-sections fc-sections" id="fc-steps">${forecastParts(level).sections.map(forecastNeedHtml).join("")}</div>
+      ${forecastWaysHtml(level)}
       ${forecastIfHtml(level, null)}${how}</section>`;
   }
   const percent = forecast.chance === null ? "" : forecastPercent(forecast.chance);
@@ -628,6 +713,7 @@ function forecastCardHtml(level) {
       : forecastNeedHtml(section))).join("")}</div>
     ${forecast.gains.length ? `<p class="small tight"><b>${c3t("fcLost")}</b></p>
       <ul class="fc-gains">${forecast.gains.map((gain) => `<li><a href="#exam/course/${gain.lesson.index + 1}">${course3LessonName(gain.lesson)}</a> <span class="muted small">${c3t("fcLostRow", { n: gain.lost })}</span></li>`).join("")}</ul>` : ""}
+    ${forecastWaysHtml(level)}
     ${forecastIfHtml(level, forecast)}
     <p class="small muted tight" id="fc-from">${c3t("fcFrom", { answers: forecast.answers, timed: forecast.timed, runs: forecast.runs })} ${c3t(forecast.strength === "good" ? "fcGood" : forecast.strength === "fair" ? "fcFair" : "fcRough")}</p>
     ${how}

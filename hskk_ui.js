@@ -466,6 +466,7 @@ function hskkRun(levelId, opts = {}) {
         <p class="small muted">${hasMicApi ? ht("introMic") : ht("introNoMic")} ${ht("introStay")}</p>
         <button class="btn block" id="hk-begin">${icon("mic", 18)} ${ht("begin")}</button>
       </div>`;
+    warmExamVoices();
     document.getElementById("hk-begin").onclick = async () => {
       document.getElementById("hk-begin").disabled = true;
       session.mic = hasMicApi ? await hskkOpenMic() : null;

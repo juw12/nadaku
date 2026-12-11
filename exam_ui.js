@@ -1095,6 +1095,148 @@ function playClipElements(clips, token, onDone) {
   next();
 }
 
+// ---------- spoken lines without dead air ----------
+// Measured in the Windows app on 2026-12-11 (WebView2 158, Microsoft Huihui and Kangkang, 47 exam lines): the
+// voice adds 0.78 to 0.84 s of silence after the last word of every line, the app waited another 0.45 s, and the
+// next line needed 0.1 to 0.5 s to start, so two speakers were 1.5 to 2 s apart. The silence cannot be switched
+// off, but it can be skipped: the voice reports each word as it speaks it, so once the last word is out the line
+// is stopped and the next one starts. After the last word was reported, speech went on for 0.13 to 0.31 s per
+// one-character word and 0.35 to 0.53 s per two-character word; EXAM_WORD_MS and EXAM_TAIL_KEEP leave at least
+// 0.2 s on top of the longest of them.
+const EXAM_LINE_GAP = 20; // ms between two lines of one recording (was 450)
+const EXAM_QUESTION_GAP = 350; // ms before the question that follows a recording
+const EXAM_START_DELAY = 200; // ms from the question being shown to its recording (was 500)
+const EXAM_WORD_MS = 270; // per character of the last word, at rate 1
+const EXAM_TAIL_KEEP = 260; // ms kept after the last word before the line is stopped
+const EXAM_TAIL_MIN = 410; // a voice is only cut when it leaves at least this much silence...
+const EXAM_TAIL_MAX = 1300; // ...and no more than this: more means its word reports do not follow the sound
+const EXAM_TAIL_MARKS = 6; // word reports a line needs before its silence is taken as a measurement
+const EXAM_WARM_TEXT = "我们明天一起去看电影吧";
+const examVoiceTail = new Map(); // voice name -> ms of silence after its last word; 0 = never cut this voice
+
+// The last word of a line when `mark` (a word report: {index, length}) is that word and it is plain Chinese:
+// figures and Latin letters are spoken longer than they are written ("50%"), so those lines end by themselves.
+function examLastWord(text, mark) {
+  if (!mark || !mark.length) {
+    return "";
+  }
+  const word = text.slice(mark.index, mark.index + mark.length);
+  const rest = text.slice(mark.index + mark.length);
+  return /^[\u4e00-\u9fff]+$/.test(word) && !/[\p{L}\p{N}]/u.test(rest) ? word : "";
+}
+
+// How long the last word takes to say, in ms.
+function examWordMs(word, rate) {
+  return ([...word].length * EXAM_WORD_MS) / Math.max(0.5, rate || 1);
+}
+
+// ms after the last word was reported at which the line may be stopped, or null: let the voice finish by itself.
+// `tail` is the measured silence of the voice (undefined = not measured yet), `first` and `last` are word
+// reports {at, index, length}. Reports that came faster than speech (all at once) never lead to a cut.
+function examTailCut(text, rate, tail, first, last) {
+  const word = examLastWord(text, last);
+  if (!word || !(tail >= EXAM_TAIL_MIN)) {
+    return null;
+  }
+  const chars = last.index - first.index;
+  if (chars >= 3 && last.at - first.at < chars * 100) {
+    return null;
+  }
+  return Math.round(examWordMs(word, rate) + EXAM_TAIL_KEEP);
+}
+
+// Takes the silence of a voice from a line that ended by itself. A value outside the plausible range switches the
+// cut off for that voice for good (0), and the smallest value seen is the one that counts.
+function noteExamTail(name, text, rate, last, endAt, marks) {
+  const word = examLastWord(text, last);
+  if (!word || marks < EXAM_TAIL_MARKS || examVoiceTail.get(name) === 0) {
+    return;
+  }
+  const tail = Math.round(endAt - last.at - examWordMs(word, rate));
+  if (tail < EXAM_TAIL_MIN || tail > EXAM_TAIL_MAX) {
+    examVoiceTail.set(name, 0);
+    return;
+  }
+  examVoiceTail.set(name, Math.min(tail, examVoiceTail.get(name) || tail));
+}
+
+// Speaks one utterance and calls onDone once: when it ended, failed, or was stopped after its last word.
+function speakExamUtterance(utterance, token, onDone, cut = true) {
+  const text = utterance.text;
+  const name = utterance.voice ? utterance.voice.name : "";
+  let first = null;
+  let last = null;
+  let marks = 0;
+  let settled = false;
+  let cutTimer = null;
+  const settle = () => {
+    if (settled) {
+      return;
+    }
+    settled = true;
+    clearTimeout(cutTimer);
+    onDone();
+  };
+  utterance.onboundary = (event) => {
+    if (event.name && event.name !== "word") {
+      return;
+    }
+    const mark = { at: performance.now(), index: event.charIndex, length: event.charLength || 0 };
+    first = first || mark;
+    last = mark;
+    marks += 1;
+    clearTimeout(cutTimer);
+    const wait = cut ? examTailCut(text, utterance.rate, examVoiceTail.get(name), first, last) : null;
+    if (wait !== null) {
+      cutTimer = setTimeout(() => {
+        if (settled || token !== examPlayToken) {
+          return;
+        }
+        // settled first: the stop below reports "interrupted" on this utterance, which must not count twice
+        settled = true;
+        speechSynthesis.cancel();
+        onDone();
+      }, wait);
+    }
+  };
+  utterance.onend = () => {
+    if (!settled && last) {
+      noteExamTail(name, text, utterance.rate, last, performance.now(), marks);
+    }
+    settle();
+  };
+  utterance.onerror = settle;
+  speechSynthesis.speak(utterance);
+}
+
+// Loads the Chinese voices before the first recording (the first line of a voice needed 1.1 to 1.3 s to start,
+// later ones 0.1 to 0.5 s) and measures their silence, with a sentence nobody hears (volume 0).
+let examVoicesWarm = false;
+let examWarmLeft = 0; // silent sentences still waiting in the voice's queue
+
+function warmExamVoices() {
+  if (examVoicesWarm || !("speechSynthesis" in window)) {
+    return;
+  }
+  whenVoicesReady(() => {
+    const voices = examVoices();
+    if (examVoicesWarm || !voices.any) {
+      return;
+    }
+    examVoicesWarm = true;
+    [...new Set([voices.female, voices.male].filter(Boolean))].forEach((voice) => {
+      const utterance = new SpeechSynthesisUtterance(EXAM_WARM_TEXT);
+      utterance.lang = "zh-CN";
+      utterance.voice = voice;
+      utterance.volume = 0;
+      examWarmLeft += 1;
+      speakExamUtterance(utterance, examPlayToken, () => {
+        examWarmLeft -= 1;
+      }, false);
+    });
+  });
+}
+
 // Speaks lines like "男：……" with different voices; calls onDone when finished (unless cancelled).
 function speakExamLines(lines, level, token, onDone) {
   const rate = level <= 2 ? 0.82 : level <= 4 ? 0.9 : 0.98;
@@ -1124,12 +1266,14 @@ function speakExamLines(lines, level, token, onDone) {
       utterance.voice = voices.female;
       utterance.pitch = who === "问" ? 0.95 : 1.05;
     }
-    utterance.onend = () => setTimeout(next, 450);
-    utterance.onerror = () => setTimeout(next, 100);
-    speechSynthesis.speak(utterance);
+    speakExamUtterance(utterance, token, () => setTimeout(next, index < lines.length && /^\s*问/.test(lines[index]) ? EXAM_QUESTION_GAP : EXAM_LINE_GAP));
   };
   whenVoicesReady(() => {
     voices = examVoices();
+    if (examWarmLeft > 0) {
+      // a real line never waits behind the silent warm-up sentences
+      speechSynthesis.cancel();
+    }
     next();
   });
 }
@@ -1624,6 +1768,9 @@ function runExamSession() {
     if (skipSection) {
       skipSection.onclick = () => confirmDialog(et("skipSectionAsk").replace("{name}", sectionName(sec.id)), () => dropSection(sec.id), et("skipYes"));
     }
+    if (sec.id === "L") {
+      warmExamVoices();
+    }
     document.getElementById("begin").onclick = () => {
       progress.intro = false;
       progress.sectionStarted = Date.now();
@@ -1930,7 +2077,7 @@ function runExamSession() {
         }
       });
     };
-    setTimeout(playRound, 500);
+    setTimeout(playRound, EXAM_START_DELAY);
   }
 
   function wireQuestion(q) {

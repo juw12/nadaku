@@ -1395,3 +1395,12 @@ button.cr-pace { min-height: 32px; }
 .fc-table td:nth-child(2) { white-space: nowrap; }
 .fc-table tr[data-scenario="now"] td { background: var(--paper-2, transparent); font-weight: 600; }
 .fc-raise { font-size: 0.8rem; }
+.fc-ways { margin: 12px 0 10px; padding-top: 10px; border-top: 1px solid var(--line); }
+.fc-way { padding: 8px 0 12px; border-bottom: 1px solid var(--line); }
+.fc-way:last-child { border-bottom: 0; padding-bottom: 0; }
+.fc-way .btn { margin-top: 8px; }
+@media (min-width: 640px) {
+  .fc-ways { display: grid; grid-template-columns: 1fr 1fr; column-gap: 24px; }
+  .fc-ways > p { grid-column: 1 / -1; }
+  .fc-way { border-bottom: 0; padding-bottom: 0; }
+}

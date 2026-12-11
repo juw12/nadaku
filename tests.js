@@ -4271,6 +4271,164 @@
         && stepsDone.need === "" && stepsDone.total && stepsDone.now && stepsDone.strength === "rough",
       `${stepIssues.slice(0, 4).join(" | ")} none ${stepsNone} | one task ${stepsOneTask} | listening ${stepsListening} | done ${JSON.stringify(stepsDone)}`);
 
+    // --- the two ways to a forecast ---
+    state.course3 = {};
+    state.examAttempts = [];
+    state.examFormat = "3";
+    const wayIssues = [];
+    for (const lang of ["id", "en"]) {
+      state.lang = lang;
+      for (const level of guideLevels()) {
+        state.examLevel = level;
+        renderExamHome();
+        const ways = forecastWays(level);
+        const block = document.getElementById("fc-ways");
+        const needs = forecastParts(level).sections;
+        const filled = needs.every((section) => ways.short.lessons.filter((lesson) => lesson.sec === section.id).reduce((sum, lesson) => sum + lesson.questions.length, 0) >= section.need);
+        const go = block ? block.querySelector('[data-way-go="short"]') : null;
+        if (!block || block.querySelectorAll(".fc-way").length !== 2 || !filled || ways.short.done || ways.full.done || !go
+          || go.hash !== `#exam/course/${ways.short.lessons[0].index + 1}` || !block.querySelector('[data-way-go="full"]')
+          || ways.short.minutes <= 0 || ways.short.minutes >= ways.full.minutes || /undefined|NaN|\{[a-zA-Z]+\}/.test(block.textContent)) {
+          wayIssues.push(`${lang} HSK${level}`);
+        }
+      }
+    }
+    state.lang = "en";
+    state.examLevel = 6;
+    const waysNone = forecastWays(6);
+    const wayText = (ways) => `${ways.short.lessons.map((lesson) => lesson.index + 1).join()} ${ways.short.questions}q ${ways.short.minutes}min ${ways.short.done} | ${ways.full.questions}q ${ways.full.minutes}min ${ways.full.timed} ${ways.full.done}`;
+    check("forecast, two ways: at every level and in both languages the card names the shortest way (the lessons whose drills fill what each section still needs, with a button to the first of them) and the complete way (the whole paper under the clock), and the shortest way is the shorter one; HSK 6: lessons 1, 4, 7 and 8, 20 questions, 61 minutes against 82 questions, 115 minutes",
+      wayIssues.length === 0 && wayText(waysNone) === "1,4,7,8 20q 61min false | 82q 115min 0 false", `${wayIssues.slice(0, 6).join(" | ")} ${wayText(waysNone)}`);
+
+    state.examAttempts = [practiceOf({ W: [1] }, 10), practiceOf({ L: [1] }, 20)];
+    renderExamHome();
+    const waysSome = { model: wayText(forecastWays(6)), steps: (view.querySelector("#fc-ways [data-way-steps]") || { dataset: {} }).dataset.waySteps, go: (view.querySelector('#fc-ways [data-way-go="short"]') || {}).hash };
+    state.examAttempts = [practiceOf({ W: [1] }, 10), practiceOf({ L: [1] }, 20), practiceOf({ R: [1] }, 30), practiceOf({ W: [2] }, 40)];
+    renderExamHome();
+    const waysShortDone = {
+      model: wayText(forecastWays(6)), go: Boolean(view.querySelector('#fc-ways [data-way-go="short"]')), full: Boolean(view.querySelector('#fc-ways [data-way-go="full"]')),
+      pill: view.querySelectorAll('#fc-ways [data-way="short"] .pill.green').length,
+    };
+    state.examAttempts = [paper70];
+    renderExamHome();
+    const waysAllDone = { model: wayText(forecastWays(6)), block: Boolean(document.getElementById("fc-ways")), strength: examForecast(6).strength };
+    check("forecast, two ways follow what was done: after one written task and one listening drill the shortest way is lessons 4 and 8; with every section filled it is ticked off while the complete way still offers the full mock (practice answers are not timed ones); after a whole paper under the clock both are walked and the block is gone",
+      waysSome.model === "4,8 11q 40min false | 82q 115min 0 false" && waysSome.steps === "4,8" && waysSome.go === "#exam/course/4"
+        && waysShortDone.model.startsWith(" 0q 0min true | 82q 115min 0 false") && !waysShortDone.go && waysShortDone.full && waysShortDone.pill === 1
+        && waysAllDone.model.endsWith("82q 115min 82 true") && !waysAllDone.block && waysAllDone.strength === "good",
+      `${JSON.stringify(waysSome)} | ${JSON.stringify(waysShortDone)} | ${JSON.stringify(waysAllDone)}`);
+
+    state.examAttempts = [];
+    saveExamProgress(null);
+    renderExamHome();
+    view.querySelector('#fc-ways [data-way-go="full"]').click();
+    await settle39();
+    const fullStarted = loadExamProgress() || {};
+    const fullShape = `${fullStarted.level} ${fullStarted.mode} ${fullStarted.set === EXAM_H3} ${(fullStarted.sections || []).join()} ${Boolean(fullStarted.parts)} ${Boolean(fullStarted.mix)} ${location.hash}`;
+    saveExamProgress({ ...fullStarted, level: 5, started: 123 });
+    location.hash = "#exam";
+    await settle39();
+    forecastStartFull(6);
+    await settle39();
+    const fullKept = loadExamProgress() || {};
+    saveExamProgress(null);
+    document.body.classList.remove("exam-focus");
+    check("forecast, complete way: its button starts the whole HSK 3.0 paper of the level under the clock, every section, on the fixed paper; an exam that is still open is kept, not replaced",
+      fullShape === "6 full true L,R,W false false #exam/go" && fullKept.level === 5 && fullKept.started === 123,
+      `${fullShape} | kept ${fullKept.level} ${fullKept.started}`);
+
+    // --- spoken lines without dead air ---
+    const mark = (at, index, length) => ({ at, index, length });
+    const lastWords = [examLastWord("好的，谢谢你。", mark(0, 5, 1)), examLastWord("好的，谢谢你。", mark(0, 3, 2)), examLastWord("销售额增长了50%", mark(0, 6, 3)),
+      examLastWord("这个软件叫WeChat", mark(0, 5, 6)), examLastWord("我们明天去看电影吧", mark(0, 8, 0)), examLastWord("他在大学学习中文。", mark(0, 6, 2))].join("|");
+    const cutOf = (text, rate, tail, first, last) => examTailCut(text, rate, tail, first, last);
+    const line = "你这盆花怎么养得这么好";
+    const cuts = {
+      unmeasured: cutOf(line, 1, undefined, mark(0, 0, 1), mark(2400, 10, 1)), never: cutOf(line, 1, 0, mark(0, 0, 1), mark(2400, 10, 1)),
+      noSilence: cutOf(line, 1, 300, mark(0, 0, 1), mark(2400, 10, 1)), one: cutOf(line, 1, 800, mark(0, 0, 1), mark(2400, 10, 1)),
+      slow: cutOf(line, 0.82, 800, mark(0, 0, 1), mark(2900, 10, 1)), atOnce: cutOf(line, 1, 800, mark(0, 0, 1), mark(40, 10, 1)),
+      notLast: cutOf(line, 1, 800, mark(0, 0, 1), mark(2000, 8, 2)), two: cutOf("他在大学学习中文。", 1, 800, mark(0, 0, 1), mark(2600, 6, 2)),
+    };
+    // Measured in the Windows app (Microsoft Huihui, rate 0.98): characters of the last word, ms the voice went on
+    // speaking after reporting it, ms until the line ended by itself.
+    const measuredTails = [[1, 312, 1101], [1, 128, 914], [1, 310, 1104], [2, 533, 1331], [2, 354, 1152], [2, 530, 1328], [3, 519, 1322], [4, 795, 1573], [4, 783, 1601]];
+    const tailMargins = measuredTails.map(([chars, spoken, natural]) => {
+      const cut = examTailCut("好".repeat(chars), 0.98, 780, mark(0, 0, chars), mark(0, 0, chars));
+      return cut >= spoken + 180 && cut <= natural - 150 ? "ok" : `${chars}:${cut}/${spoken}/${natural}`;
+    });
+    const tailName = "test voice 42";
+    noteExamTail(tailName, line, 1, mark(1000, 10, 1), 2100, 5);
+    const tailFew = examVoiceTail.get(tailName);
+    noteExamTail(tailName, line, 1, mark(1000, 10, 1), 2100, 9);
+    const tailFirst = examVoiceTail.get(tailName);
+    noteExamTail(tailName, line, 1, mark(1000, 10, 1), 2000, 9);
+    const tailLower = examVoiceTail.get(tailName);
+    noteExamTail(tailName, line, 1, mark(1000, 10, 1), 2200, 9);
+    const tailKept = examVoiceTail.get(tailName);
+    noteExamTail(tailName, line, 1, mark(1000, 10, 1), 9000, 9);
+    const tailOff = examVoiceTail.get(tailName);
+    noteExamTail(tailName, line, 1, mark(1000, 10, 1), 2100, 9);
+    const tailStaysOff = examVoiceTail.get(tailName);
+    examVoiceTail.delete(tailName);
+    check("audio, no dead air between lines: a line is stopped only after its last word, only when that word is plain Chinese (not figures or Latin letters), only for a voice whose silence was measured (0.41 to 1.3 s) and only when its word reports came at the pace of speech; the stop comes at least 0.18 s after the longest measured last word and at least 0.15 s before the line would have ended, a slower voice gets more time, and one implausible measurement switches the cut off for that voice",
+      lastWords === "你|||||中文" && cuts.unmeasured === null && cuts.never === null && cuts.noSilence === null && cuts.one === EXAM_WORD_MS + EXAM_TAIL_KEEP && cuts.slow > cuts.one
+        && cuts.atOnce === null && cuts.notLast === null && cuts.two === 2 * EXAM_WORD_MS + EXAM_TAIL_KEEP && tailMargins.every((row) => row === "ok")
+        && tailFew === undefined && tailFirst === 830 && tailLower === 730 && tailKept === 730 && tailOff === 0 && tailStaysOff === 0
+        && EXAM_LINE_GAP <= 100 && EXAM_QUESTION_GAP <= 400 && EXAM_START_DELAY <= 250,
+      `${lastWords} ${JSON.stringify(cuts)} ${tailMargins.join()} tails ${tailFew} ${tailFirst} ${tailLower} ${tailKept} ${tailOff} ${tailStaysOff}`);
+
+    if ("speechSynthesis" in window && typeof SpeechSynthesisUtterance === "function") {
+      const spoken = [];
+      let stops = 0;
+      speechSynthesis.speak = (utterance) => spoken.push(utterance);
+      speechSynthesis.cancel = () => {
+        stops += 1;
+      };
+      const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+      const say = (text, cut = true) => {
+        const utterance = new SpeechSynthesisUtterance(text);
+        utterance.rate = 10; // the last word then counts 27 ms per character, so the test stays short
+        const result = { done: 0, at: 0 };
+        const started = performance.now();
+        speakExamUtterance(utterance, examPlayToken, () => {
+          result.done += 1;
+          result.at = Math.round(performance.now() - started);
+        }, cut);
+        return { utterance, result };
+      };
+      examVoiceTail.set("", 800);
+      const cutLine = say("好的");
+      cutLine.utterance.onboundary({ name: "word", charIndex: 0, charLength: 2 });
+      await pause(EXAM_TAIL_KEEP + 54 + 250);
+      const cutStops = stops;
+      cutLine.utterance.onerror({ error: "interrupted" });
+      cutLine.utterance.onend({});
+      const natural = say("好的");
+      natural.utterance.onboundary({ name: "word", charIndex: 0, charLength: 2 });
+      natural.utterance.onend({});
+      await pause(EXAM_TAIL_KEEP + 54 + 250);
+      const naturalStops = stops - cutStops;
+      const stale = say("好的");
+      stale.utterance.onboundary({ name: "word", charIndex: 0, charLength: 2 });
+      examPlayToken += 1;
+      await pause(EXAM_TAIL_KEEP + 54 + 250);
+      const staleStops = stops - cutStops - naturalStops;
+      const warm = say("好的", false);
+      warm.utterance.onboundary({ name: "word", charIndex: 0, charLength: 2 });
+      await pause(EXAM_TAIL_KEEP + 54 + 250);
+      const warmStops = stops - cutStops - naturalStops - staleStops;
+      examVoiceTail.delete("");
+      delete speechSynthesis.speak;
+      delete speechSynthesis.cancel;
+      check("audio, stopping a line: once the last word was reported the line is stopped after the kept time and the next step runs exactly once (the 'interrupted' report of the stop does not run it again); a line that ends by itself is not stopped; a line of a recording that was left is not stopped and runs nothing; the silent warm-up sentence is never stopped",
+        spoken.length === 4 && cutLine.result.done === 1 && cutStops === 1 && cutLine.result.at >= EXAM_TAIL_KEEP + 40 && natural.result.done === 1 && naturalStops === 0
+          && stale.result.done === 0 && staleStops === 0 && warm.result.done === 0 && warmStops === 0,
+        `spoken ${spoken.length} cut ${JSON.stringify(cutLine.result)} stops ${cutStops} natural ${JSON.stringify(natural.result)} ${naturalStops} stale ${JSON.stringify(stale.result)} ${staleStops} warm ${JSON.stringify(warm.result)} ${warmStops}`);
+    } else {
+      check("audio, stopping a line: once the last word was reported the line is stopped after the kept time and the next step runs exactly once (the 'interrupted' report of the stop does not run it again); a line that ends by itself is not stopped; a line of a recording that was left is not stopped and runs nothing; the silent warm-up sentence is never stopped",
+        typeof speakExamUtterance === "function", "this browser has no speech synthesis: only the function is checked");
+    }
+
     // --- where the course and the forecast show ---
     state.examAttempts = [paper70];
     state.examFormat = "3";

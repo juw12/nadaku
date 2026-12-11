@@ -2,6 +2,20 @@
   "note": "Built from the commit subjects and pull request titles of juw12/nadaku. It starts at v4, the first commit in the repository.",
   "releases": [
     {
+      "version": "40",
+      "date": "2026-12-11",
+      "title": "What you would score if you finish the HSK 3.0 strategy course",
+      "changes": [
+        "Asked for: show the result of how I would score too if I complete the strategy course.",
+        "The card 'Forecast of the real exam' (Exam page in the 3.0 format, and the course page) has a new table 'If you finish the course: your likely score'. It shows the score, the range 8 sittings of 10 fall in, and the chance of the 60 % line when every lesson is at least 60 %, 70 %, 80 % or 90 % right.",
+        "The table is there before you answer anything. HSK 6 as an example: every lesson at 60 % (the course pass mark) gives about 181 of 300 and about an even chance of 180. At 70 % it is about 211 with a 9 in 10 chance, at 80 % about 243, at 90 % about 273.",
+        "Once you have answers, the first row is 'Now'. A lesson that is below the figure is raised to it and a lesson already above it stays as it is, and each row says how many lessons are still below.",
+        "So passing every drill at just 60 % is not a safe pass. Aim for 70 % or more in each lesson.",
+        "Limits: the rows hold only if you reach that rate in the real exam, under the clock with no answers shown. A practice mark with the answers shown can be higher than the exam. The other limits of the forecast stay as they were.",
+        "1 new check (255 in all)."
+      ]
+    },
+    {
       "version": "39",
       "date": "2026-12-10",
       "title": "A strategy course for HSK 3.0 at every level, and a forecast of your real exam result",

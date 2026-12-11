@@ -1385,3 +1385,13 @@ button.cr-pace { min-height: 32px; }
 .c3-answer p { margin: 6px 0; }
 .c3-nav { margin: 14px 0; }
 .c3-progress .btn { margin-top: 10px; }
+
+/* v40: the what-if table of the forecast (the score when the course is finished) */
+.fc-if { margin: 12px 0 10px; padding-top: 10px; border-top: 1px solid var(--line); }
+.fc-table { width: 100%; border-collapse: collapse; margin: 6px 0 8px; font-variant-numeric: tabular-nums; }
+.fc-table th { text-align: left; font-weight: 600; color: var(--muted); padding: 6px 6px 6px 0; border-bottom: 1px solid var(--line); vertical-align: bottom; }
+.fc-table td { padding: 8px 6px 8px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+.fc-table th:last-child, .fc-table td:last-child { text-align: right; padding-right: 0; white-space: nowrap; }
+.fc-table td:nth-child(2) { white-space: nowrap; }
+.fc-table tr[data-scenario="now"] td { background: var(--paper-2, transparent); font-weight: 600; }
+.fc-raise { font-size: 0.8rem; }

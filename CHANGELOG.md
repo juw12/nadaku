@@ -4,6 +4,15 @@ Generated from `versions.json` by `scripts/make_changelog.py`. Do not edit by ha
 
 Built from the commit subjects and pull request titles of juw12/nadaku. It starts at v4, the first commit in the repository.
 
+## v41 - 2026-12-11: The forecast says what to answer to get your result
+
+- Asked for: show me what I need to learn and answer to get my simulated result.
+- The card 'Forecast of the real exam' now lists, for every section without enough answers, how many answers a total still needs and the lesson whose drill gives them, with a button that opens that lesson.
+- HSK 6 with no answers yet: 5 answers in Listening (lesson 1, 8 questions, 6 minutes), 5 in Reading (lesson 4, 10 questions, 10 minutes) and 2 written tasks (lessons 7 and 8, 15 and 30 minutes). After that the card shows your total, the range and the 'Now' row.
+- After one written task the button leads to the other task. A section drops off the list as soon as it has enough answers.
+- Limits: four drills give a rough forecast only. A whole paper under the clock gives a much tighter one.
+- 1 new check (256 in all).
+
 ## v40 - 2026-12-11: What you would score if you finish the HSK 3.0 strategy course
 
 - Asked for: show the result of how I would score too if I complete the strategy course.

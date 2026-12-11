@@ -49,9 +49,9 @@ const COURSE3_TEXT = {
     fcFrom: "Dihitung dari {answers} jawaban pertamamu pada soal 3.0 ({timed} dengan waktu); kertasnya disimulasikan {runs} kali.",
     fcRough: "Datanya masih sedikit, jadi rentangnya lebar.", fcFair: "Datanya cukup untuk gambaran kasar.",
     fcGood: "Datanya sudah setara satu kertas penuh dengan waktu.",
-    fcNone: "Belum ada data. Kerjakan latihan satu pelajaran di tiap bagian, atau satu simulasi penuh, lalu angkanya muncul di sini.",
-    fcPartial: "Total belum bisa dihitung: masih ada bagian tanpa data.",
-    fcNoData: "belum ada data", fcDo: "Kerjakan pelajarannya",
+    fcNone: "Belum ada data. Untuk mendapat perkiraan nilaimu, jawab ini di tiap bagian (latihan satu pelajaran sudah cukup), atau kerjakan satu simulasi penuh:",
+    fcPartial: "Total belum bisa dihitung. Yang masih kurang:",
+    fcNeed: "perlu {n} jawaban lagi", fcNeedTasks: "perlu {n} tugas menulis lagi", fcDo: "Kerjakan",
     fcIfTitle: "Kalau kursus selesai: perkiraan nilaimu", fcIfCol: "Tiap pelajaran minimal", fcIfScore: "Nilai", fcIfChance: "Peluang {pass}",
     fcIfNow: "Sekarang", fcIfPass: "{pct} % (lulus kursus)", fcIfRow: "{pct} %", fcIfRaise: "{n} pelajaran masih di bawah angka ini",
     fcIfSub: "Pelajaran yang masih di bawah angka itu dinaikkan ke angka itu; yang sudah di atasnya dihitung apa adanya. Rentang di sebelah nilai: 8 dari 10 kali ujian.",
@@ -94,9 +94,9 @@ const COURSE3_TEXT = {
     fcFrom: "From {answers} first answers of yours to 3.0 questions ({timed} under the clock); the paper was simulated {runs} times.",
     fcRough: "There is little data yet, so the range is wide.", fcFair: "Enough data for a rough picture.",
     fcGood: "The data equals a whole paper sat under the clock.",
-    fcNone: "No data yet. Do the drill of one lesson in every section, or one full mock, and the numbers appear here.",
-    fcPartial: "No total yet: some sections have no data.",
-    fcNoData: "no data yet", fcDo: "Do its lesson",
+    fcNone: "No data yet. To get your forecast, answer this in every section (the drill of one lesson is enough), or sit one full mock:",
+    fcPartial: "No total yet. Still missing:",
+    fcNeed: "answers still needed: {n}", fcNeedTasks: "written tasks still needed: {n}", fcDo: "Do it",
     fcIfTitle: "If you finish the course: your likely score", fcIfCol: "Every lesson at least", fcIfScore: "Score", fcIfChance: "Chance of {pass}",
     fcIfNow: "Now", fcIfPass: "{pct} % (course passed)", fcIfRow: "{pct} %", fcIfRaise: "{n} lessons are still below this figure",
     fcIfSub: "Lessons still below the figure are raised to it; lessons already above it count as they are. The range next to a score: 8 sittings out of 10.",
@@ -475,6 +475,10 @@ function forecastParts(level) {
     const weight = sum(section.questions.map(questionWeight));
     return {
       id: section.id, answers, known: answers >= Math.min(FORECAST_MIN_ANSWERS, section.questions.length), weight,
+      // What a total still needs from this section, and the lesson to do for it: the first one without an answer yet.
+      need: Math.max(0, Math.min(FORECAST_MIN_ANSWERS, section.questions.length) - answers),
+      tasks: section.questions.every((q) => EXAM_SUBJECTIVE.has(q.kind)),
+      next: own.find((lesson) => !evidence.rows[lesson.id]) || own[0],
       lessons: own.map((lesson) => ({
         lesson,
         a: FORECAST_PRIOR * mean + row(lesson).score,
@@ -531,7 +535,7 @@ function examForecast(level, runs = FORECAST_RUNS) {
   return {
     level, runs, known, pass: paper.pass, max: paper.total, answers: evidence.answers, timed: evidence.timed,
     strength: evidence.timed >= count ? "good" : evidence.answers >= count / 2 ? "fair" : "rough",
-    sections: sections.map((section) => ({ id: section.id, known: section.known, answers: section.answers, ...spread(section.draws), first: section.lessons[0].lesson })),
+    sections: sections.map((section) => ({ id: section.id, known: section.known, answers: section.answers, ...spread(section.draws), need: section.need, tasks: section.tasks, next: section.next })),
     total: known ? spread(totals) : null,
     chance: known ? totals.filter((total) => total >= paper.pass).length / runs : null,
     gains,
@@ -593,6 +597,14 @@ function forecastIfHtml(level, forecast) {
   </div>`;
 }
 
+// A section the forecast has too few answers from: how many it still needs and the lesson whose drill gives them.
+function forecastNeedHtml(section) {
+  const lesson = section.next;
+  return `<div class="ready-row fc-missing"><span>${sectionName(section.id)}: <span class="muted">${c3t(section.tasks ? "fcNeedTasks" : "fcNeed", { n: section.need })}</span>
+      <span class="muted small block"><span lang="zh-CN">${lesson.parts.map((p) => PART_ZH[p]).join(" + ")}</span> ${esc(lesson.text.name)} · ${lesson.questions.length} ${gdt("items")} · ${lesson.minutes} ${gdt("min")}</span></span>
+    <a class="btn small ghost" data-forecast-need="${section.id}" href="#exam/course/${lesson.index + 1}">${c3t("fcDo")}</a></div>`;
+}
+
 function forecastCardHtml(level) {
   const forecast = examForecast(level);
   const how = `<details class="fc-how small"><summary>${c3t("fcHow")}</summary>
@@ -600,7 +612,9 @@ function forecastCardHtml(level) {
   if (!forecast) {
     return `<section class="card forecast-card" aria-labelledby="fc-title">
       <h2 class="h3" id="fc-title">${c3t("fcTitle")} · ${hskName(level)}</h2>
-      <p class="small muted tight" id="fc-none">${c3t("fcNone")}</p>${forecastIfHtml(level, null)}${how}</section>`;
+      <p class="small tight" id="fc-none">${c3t("fcNone")}</p>
+      <div class="result-sections fc-sections" id="fc-steps">${forecastParts(level).sections.map(forecastNeedHtml).join("")}</div>
+      ${forecastIfHtml(level, null)}${how}</section>`;
   }
   const percent = forecast.chance === null ? "" : forecastPercent(forecast.chance);
   return `<section class="card forecast-card" aria-labelledby="fc-title">
@@ -611,8 +625,7 @@ function forecastCardHtml(level) {
       : `<p class="small tight" id="fc-partial">${c3t("fcPartial")}</p>`}
     <div class="result-sections fc-sections">${forecast.sections.map((section) => (section.known
       ? `<div class="rs-row fc-row"><span>${sectionName(section.id)}</span><span class="rs-bar"><span style="width:${section.mid}%"></span></span><b>${section.mid} <span class="muted fc-span">${section.low}–${section.high}</span></b></div>`
-      : `<div class="ready-row fc-missing"><span>${sectionName(section.id)}: <span class="muted">${c3t("fcNoData")}</span></span>
-          <a class="btn small ghost" data-forecast-need="${section.id}" href="#exam/course/${section.first.index + 1}">${c3t("fcDo")}</a></div>`)).join("")}</div>
+      : forecastNeedHtml(section))).join("")}</div>
     ${forecast.gains.length ? `<p class="small tight"><b>${c3t("fcLost")}</b></p>
       <ul class="fc-gains">${forecast.gains.map((gain) => `<li><a href="#exam/course/${gain.lesson.index + 1}">${course3LessonName(gain.lesson)}</a> <span class="muted small">${c3t("fcLostRow", { n: gain.lost })}</span></li>`).join("")}</ul>` : ""}
     ${forecastIfHtml(level, forecast)}

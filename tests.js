@@ -4233,6 +4233,44 @@
         && ifTop.every((row) => row.total.mid >= ifTopNow.total.mid - 6) && ifTop[0].raise === 0,
       `none ${ifText(ifNone)} card ${ifCardNone} | levels ${ifLevels.join(" ")} | 20%: now ${ifLowNow.total.mid} -> ${ifText(ifLow)} | 70%: now ${ifMidNow.total.mid} -> ${ifText(ifMid)} card ${JSON.stringify(ifCard)} | 100%: now ${ifTopNow.total.mid} -> ${ifText(ifTop)}`);
 
+    // --- what to answer to get a forecast ---
+    state.course3 = {};
+    state.examAttempts = [];
+    state.examLevel = 6;
+    state.examFormat = "3";
+    const needRows = () => [...view.querySelectorAll(".forecast-card [data-forecast-need]")].map((el) => `${el.dataset.forecastNeed}${el.hash.replace("#exam/course/", ":")}=${(el.closest(".fc-missing").textContent.match(/\d+/) || [""])[0]}`).join(" ");
+    const stepIssues = [];
+    for (const lang of ["id", "en"]) {
+      state.lang = lang;
+      for (const level of guideLevels()) {
+        state.examLevel = level;
+        renderExamHome();
+        const sectionsOf = flattenPaper(level, EXAM_H3).sections.length;
+        const shown = view.querySelectorAll("#fc-steps [data-forecast-need]").length;
+        if (shown !== sectionsOf || !document.getElementById("fc-none") || /undefined|NaN|\{[a-zA-Z]+\}/.test(view.querySelector(".forecast-card").textContent)) {
+          stepIssues.push(`${lang} HSK${level} ${shown}/${sectionsOf}`);
+        }
+      }
+    }
+    state.lang = "en";
+    state.examLevel = 6;
+    renderExamHome();
+    const stepsNone = needRows();
+    const practiceOf = (parts, date) => attemptOf(6, 0.7, "practice", date, parts);
+    state.examAttempts = [practiceOf({ W: [1] }, 10)];
+    renderExamHome();
+    const stepsOneTask = needRows();
+    state.examAttempts = [practiceOf({ W: [1] }, 10), practiceOf({ L: [1] }, 20)];
+    renderExamHome();
+    const stepsListening = needRows();
+    state.examAttempts = [practiceOf({ W: [1] }, 10), practiceOf({ L: [1] }, 20), practiceOf({ R: [1] }, 30), practiceOf({ W: [2] }, 40)];
+    renderExamHome();
+    const stepsDone = { need: needRows(), total: Boolean(document.getElementById("fc-total")), now: Boolean(view.querySelector('.fc-table [data-scenario="now"]')), strength: examForecast(6).strength };
+    check("forecast, what to answer: with no answers the card lists every section of the paper with the number of answers a total still needs (HSK 6: 5 in listening, 5 in reading, 2 written tasks) and a button to the lesson whose drill gives them, at every level and in both languages; after one written task the button leads to the other task, a finished listening drill takes listening off the list, and with one listening drill, one reading drill and both written tasks the total and the 'now' row appear",
+      stepIssues.length === 0 && stepsNone === "L:1=5 R:4=5 W:7=2" && stepsOneTask === "L:1=5 R:4=5 W:8=1" && stepsListening === "R:4=5 W:8=1"
+        && stepsDone.need === "" && stepsDone.total && stepsDone.now && stepsDone.strength === "rough",
+      `${stepIssues.slice(0, 4).join(" | ")} none ${stepsNone} | one task ${stepsOneTask} | listening ${stepsListening} | done ${JSON.stringify(stepsDone)}`);
+
     // --- where the course and the forecast show ---
     state.examAttempts = [paper70];
     state.examFormat = "3";

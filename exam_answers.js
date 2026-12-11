@@ -46,7 +46,7 @@ function answerSetShort(set) {
 }
 
 function answerOptionsHtml(labels, key, extraClass = "") {
-  return `<ol class="ab-opts ${extraClass}">${labels.map((label, i) => `<li class="${i === key ? "right" : ""}"${i === key ? ` data-right="1"` : ""}>
+  return `<ol class="ab-opts ${extraClass}">${labels.map((label, i) => `<li class="${i === key ? "ab-right" : ""}"${i === key ? ` data-right="1"` : ""}>
     <span class="ex-letter">${EXAM_LETTERS[i]}</span><span class="ab-opt">${label}</span>${i === key ? `<span class="ab-tick">${icon("check", 16)}<span class="sr-only">${abt("answer")}</span></span>` : ""}</li>`).join("")}</ol>`;
 }
 
@@ -92,7 +92,7 @@ function answerCardHtml(q, level) {
       answer = answerKeyLine(keyLabel(q));
       break;
     case "pic_choose":
-      parts.push(`<div class="ex-pic-row ab-pics">${it.pics.map((p, i) => `<figure class="${i === key ? "right" : ""}"><span class="ex-letter">${EXAM_LETTERS[i]}</span>${pictureSvg(p, 44)}</figure>`).join("")}</div>`);
+      parts.push(`<div class="ex-pic-row ab-pics">${it.pics.map((p, i) => `<figure class="${i === key ? "ab-right" : ""}"><span class="ex-letter">${EXAM_LETTERS[i]}</span>${pictureSvg(p, 44)}</figure>`).join("")}</div>`);
       answer = answerKeyLine(EXAM_LETTERS[key]);
       break;
     case "pic_match":

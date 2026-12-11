@@ -4516,6 +4516,9 @@
     const paper6 = flattenPaper(6, EXAM_H3);
     const first43 = { title: view.querySelector("h1").textContent, cards: view.querySelectorAll(".ab-card").length, sets: [...view.querySelectorAll("[data-ab-set]")].map((el) => el.dataset.abSet).join(),
       on: (view.querySelector("[data-ab-set].on") || { dataset: {} }).dataset.abSet };
+    const rightOption43 = view.querySelector(".ab-opts li[data-right]");
+    const wrongOption43 = view.querySelector(".ab-opts li:not([data-right])");
+    const aligned43 = getComputedStyle(rightOption43).textAlign === getComputedStyle(wrongOption43).textAlign;
     view.querySelector('[data-ab-sec="R"]').click();
     const reading43 = { cards: view.querySelectorAll(".ab-card").length, heads: view.querySelectorAll(".ab-sec").length, first: (view.querySelector(".ab-card") || {}).id };
     view.querySelector('[data-ab-set="A"]').click();
@@ -4525,11 +4528,11 @@
     const readingCount = paper6.sections.find((s) => s.id === "R").questions.length;
     const readingA = flattenPaper(6, "A").sections.find((s) => s.id === "R").questions.length;
     const readingHigh = flattenPaper(7, EXAM_H3).sections.find((s) => s.id === "R").questions.length;
-    check("answer book, the page: the Exam page links to #exam/answers from the jump row and from the paper card; the page opens on the paper picked on the Exam page (HSK 6, 3.0: 82 cards) and offers the other papers of the level; a section button shows that section only, a paper button changes the paper and keeps the section, and the level button for HSK 7-9 shows its one paper, which has four sections, with the section still kept",
-      links43 === "#exam/answers,#exam/answers" && first43.cards === 82 && first43.sets === "H3,M,A,B" && first43.on === EXAM_H3
+    check("answer book, the page: the Exam page links to #exam/answers from the jump row and from the paper card; the page opens on the paper picked on the Exam page (HSK 6, 3.0: 82 cards) and offers the other papers of the level; the text of the right option is aligned like the other options; a section button shows that section only, a paper button changes the paper and keeps the section, and the level button for HSK 7-9 shows its one paper, which has four sections, with the section still kept",
+      links43 === "#exam/answers,#exam/answers" && aligned43 && first43.cards === 82 && first43.sets === "H3,M,A,B" && first43.on === EXAM_H3
         && reading43.cards === readingCount && reading43.heads === 1 && reading43.first === `ab-q${paper6.sections.find((s) => s.id === "R").questions[0].n}`
         && setA43.cards === readingA && high43.level === 7 && high43.cards === readingHigh && high43.sets === 0 && high43.secs === 5,
-      `links ${links43} | first ${JSON.stringify(first43)} | reading ${JSON.stringify(reading43)} | A ${JSON.stringify(setA43)} | 7-9 ${JSON.stringify(high43)}`);
+      `links ${links43} | aligned ${aligned43} | first ${JSON.stringify(first43)} | reading ${JSON.stringify(reading43)} | A ${JSON.stringify(setA43)} | 7-9 ${JSON.stringify(high43)}`);
     state.examLevel = keepLevel43;
     answerBookSet = {};
     answerBookSec = "all";

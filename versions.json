@@ -2,6 +2,16 @@
   "note": "Built from the commit subjects and pull request titles of juw12/nadaku. It starts at v4, the first commit in the repository.",
   "releases": [
     {
+      "version": "44",
+      "date": "2026-12-11",
+      "title": "Answer book: the right answer is aligned like the other options",
+      "changes": [
+        "Seen in the Windows app right after v43: in the answer book the text of the right option stood at the right edge of its row, away from its letter. It now starts next to the letter like the other options.",
+        "Cause: the row used a class name that an older rule aligns to the right. The row has its own class now.",
+        "The check of the answer book page also compares the alignment of the right option with a wrong one (263 checks, as before)."
+      ]
+    },
+    {
       "version": "43",
       "date": "2026-12-11",
       "title": "An answer book: every question with its answer already written",

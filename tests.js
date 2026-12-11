@@ -4455,6 +4455,85 @@
         && home2 === 0 && routeList === course3Lessons(6).length && routeLesson,
       `3.0 ${JSON.stringify(home3)} | 2.0 ${home2} | route ${routeList} ${routeLesson}`);
 
+    // --- the answer book: every question with its answer written ---
+    const keepLevel43 = state.examLevel;
+    const stateBefore43 = JSON.stringify({ attempts: state.examAttempts, mistakes: state.mistakes, course3: state.course3, cards: state.cards });
+    const progressBefore43 = localStorage.getItem(EXAM_PROGRESS_KEY);
+    const book = { papers: 0, questions: 0, cards: 0, bare: [], wrongMark: [], inputs: 0, gaps: [], scripts: [] };
+    for (const level of examLevels()) {
+      state.examLevel = level;
+      for (const set of answerBookSets(level)) {
+        answerBookSet[level] = set;
+        answerBookSec = "all";
+        renderAnswerBook();
+        const paper43 = flattenPaper(level, set);
+        const questions43 = paper43.sections.flatMap((s) => s.questions);
+        book.papers += 1;
+        book.questions += questions43.length;
+        book.cards += view.querySelectorAll(".ab-card").length;
+        book.inputs += view.querySelectorAll("#ab-list input, #ab-list textarea, #ab-list select, #ab-list details").length;
+        for (const q of questions43) {
+          const card = document.getElementById(`ab-q${q.n}`);
+          const tag = `${level}${set}#${q.n}`;
+          if (!card || !card.querySelector("[data-right], .ab-key, .ab-sample")) {
+            book.bare.push(tag);
+            continue;
+          }
+          const options = [...card.querySelectorAll(".ab-opts li")];
+          if (options.length && (options.filter((li) => li.dataset.right).length !== 1 || options.findIndex((li) => li.dataset.right) !== examKey(q))) {
+            book.wrongMark.push(tag);
+          }
+          if (!options.length && !EXAM_SUBJECTIVE.has(q.kind) && !card.querySelector(".ab-key b").textContent.trim()) {
+            book.wrongMark.push(tag);
+          }
+          if ((q.kind === "cloze" || q.kind === "sentence_insert") && q.first && card.querySelectorAll(".ab-text .ab-fill").length !== q.block.items.length) {
+            book.gaps.push(tag);
+          }
+          if ((q.kind === "fill_bank" || q.kind === "char_write") && card.querySelectorAll(".ab-stem .ab-fill").length !== 1) {
+            book.gaps.push(tag);
+          }
+          if (isListening(q) && (q.kind !== "mc_group" || q.first) && !card.querySelector(".ab-script [data-ab-play]")) {
+            book.scripts.push(tag);
+          }
+        }
+      }
+    }
+    const untouched43 = stateBefore43 === JSON.stringify({ attempts: state.examAttempts, mistakes: state.mistakes, course3: state.course3, cards: state.cards })
+      && progressBefore43 === localStorage.getItem(EXAM_PROGRESS_KEY);
+    check("answer book, every paper: each question of every paper of every level (3.0, extra 3.0 texts, Set A, Set B) has one open card with its answer written, the marked option is the key, every gap of a gapped text is filled in, every recording has its transcript with a listen button, nothing can be typed or has to be opened, and reading changes no attempt, mistake, course mark or word card",
+      book.papers >= 20 && book.questions > 1000 && book.cards === book.questions && !book.bare.length && !book.wrongMark.length && !book.gaps.length && !book.scripts.length && book.inputs === 0 && untouched43,
+      `${book.papers} papers, ${book.questions} questions, ${book.cards} cards | bare ${book.bare.slice(0, 5).join()} | mark ${book.wrongMark.slice(0, 5).join()} | gaps ${book.gaps.slice(0, 5).join()} | scripts ${book.scripts.slice(0, 5).join()} | inputs ${book.inputs} | untouched ${untouched43}`);
+
+    state.examLevel = 6;
+    state.examFormat = "3";
+    answerBookSet = {};
+    answerBookSec = "all";
+    renderExamHome();
+    const links43 = [(document.getElementById("jump-answers") || {}).hash, (document.getElementById("open-answers") || {}).hash].join();
+    location.hash = "exam/answers";
+    route();
+    await settle39();
+    const paper6 = flattenPaper(6, EXAM_H3);
+    const first43 = { title: view.querySelector("h1").textContent, cards: view.querySelectorAll(".ab-card").length, sets: [...view.querySelectorAll("[data-ab-set]")].map((el) => el.dataset.abSet).join(),
+      on: (view.querySelector("[data-ab-set].on") || { dataset: {} }).dataset.abSet };
+    view.querySelector('[data-ab-sec="R"]').click();
+    const reading43 = { cards: view.querySelectorAll(".ab-card").length, heads: view.querySelectorAll(".ab-sec").length, first: (view.querySelector(".ab-card") || {}).id };
+    view.querySelector('[data-ab-set="A"]').click();
+    const setA43 = { cards: view.querySelectorAll(".ab-card").length, what: document.getElementById("ab-what").textContent };
+    view.querySelector('[data-ab-level="7"]').click();
+    const high43 = { level: state.examLevel, cards: view.querySelectorAll(".ab-card").length, sets: view.querySelectorAll("[data-ab-set]").length, secs: view.querySelectorAll("[data-ab-sec]").length };
+    const readingCount = paper6.sections.find((s) => s.id === "R").questions.length;
+    const readingA = flattenPaper(6, "A").sections.find((s) => s.id === "R").questions.length;
+    const readingHigh = flattenPaper(7, EXAM_H3).sections.find((s) => s.id === "R").questions.length;
+    check("answer book, the page: the Exam page links to #exam/answers from the jump row and from the paper card; the page opens on the paper picked on the Exam page (HSK 6, 3.0: 82 cards) and offers the other papers of the level; a section button shows that section only, a paper button changes the paper and keeps the section, and the level button for HSK 7-9 shows its one paper, which has four sections, with the section still kept",
+      links43 === "#exam/answers,#exam/answers" && first43.cards === 82 && first43.sets === "H3,M,A,B" && first43.on === EXAM_H3
+        && reading43.cards === readingCount && reading43.heads === 1 && reading43.first === `ab-q${paper6.sections.find((s) => s.id === "R").questions[0].n}`
+        && setA43.cards === readingA && high43.level === 7 && high43.cards === readingHigh && high43.sets === 0 && high43.secs === 5,
+      `links ${links43} | first ${JSON.stringify(first43)} | reading ${JSON.stringify(reading43)} | A ${JSON.stringify(setA43)} | 7-9 ${JSON.stringify(high43)}`);
+    state.examLevel = keepLevel43;
+    answerBookSet = {};
+    answerBookSec = "all";
+
     // --- what is kept and how two devices merge ---
     const run = (mode, date) => ({ level: 6, set: EXAM_H3, mode, sections: ["L"], date, scores: { L: 50 }, total: date, passed: false, seconds: 1, responses: {} });
     const mocks3 = [1, 2, 3].map((date) => run("full", date));

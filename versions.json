@@ -2,6 +2,19 @@
   "note": "Built from the commit subjects and pull request titles of juw12/nadaku. It starts at v4, the first commit in the repository.",
   "releases": [
     {
+      "version": "43",
+      "date": "2026-12-11",
+      "title": "An answer book: every question with its answer already written",
+      "changes": [
+        "Asked for: a section with all the answers already written, to scroll through without trying to answer.",
+        "New page 'Answer book' on the Exam tab (#exam/answers), linked from the row of links at the top and from the paper card. It lists every question of a paper with the answer open: the transcript of each recording with a listen button, the right option marked, the gaps of a text filled in, a model answer for each writing and translation task, the translation or gist and the reason for the key.",
+        "All 24 papers are in it, 1,498 questions: the 3.0 paper of HSK 1 to HSK 7-9, the extra 3.0 texts, Set A and Set B. Buttons pick the level, the paper and one section. It opens on the paper picked on the Exam page (HSK 6 in the 3.0 format: 82 questions).",
+        "Nothing on the page is asked, scored or saved: no attempt, no entry in the mistake notebook, no course mark. The review after an attempt, the notebook and the course stay as they were.",
+        "Limits: a model answer is one good answer, not the only right one. The picture questions that 'New questions every time' builds from the sentence bank are not listed.",
+        "2 new checks (263 in all)."
+      ]
+    },
+    {
       "version": "42",
       "date": "2026-12-11",
       "title": "The shortest and the complete way to your forecast, and listening without dead air",

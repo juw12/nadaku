@@ -1404,3 +1404,35 @@ button.cr-pace { min-height: 32px; }
   .fc-ways > p { grid-column: 1 / -1; }
   .fc-way { border-bottom: 0; padding-bottom: 0; }
 }
+
+/* Answer book (#exam/answers): every question open, with the answer written. */
+.seg.ab-secs { flex-wrap: wrap; }
+.seg.ab-secs .seg-btn { flex: 1 1 auto; padding: 0 10px; }
+.ab-sec { margin: 24px 0 4px; }
+.ab-part { margin: 16px 0 8px; font-size: 16px; line-height: 1.4; }
+.ab-card { border-left: 3px solid var(--line); }
+.ab-card p { margin: 6px 0; }
+.ab-num { font-variant-numeric: tabular-nums; color: var(--muted); }
+.ab-text, .ab-script { margin: 6px 0 10px; padding: 10px 12px; background: var(--soft2); }
+.ab-text .ex-line, .ab-script .ex-line { font-size: 17px; }
+.ab-q, .ab-stem { font-size: 18px; line-height: 1.7; }
+.ab-opts { list-style: none; margin: 8px 0; padding: 0; display: grid; gap: 6px; }
+.ab-opts.inline { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.ab-opts li { display: flex; align-items: center; gap: 8px; min-width: 0; padding: 6px 10px; border: 1px solid var(--line); font-size: 17px; }
+.ab-opts li.right { border-color: var(--ok-ink); background: var(--ok-bg); color: var(--ok-ink); font-weight: 600; }
+.ab-opt { min-width: 0; overflow-wrap: anywhere; }
+.ab-tick { margin-left: auto; display: inline-flex; }
+.ab-bank { list-style: none; margin: 6px 0 10px; padding: 0; display: grid; gap: 4px; font-size: 17px; }
+.ab-key, .ab-sample { padding: 8px 12px; background: var(--ok-bg); border-left: 3px solid var(--ok-ink); }
+.ab-key { font-size: 17px; color: var(--ok-ink); }
+.ab-key .muted { color: inherit; }
+.ab-key-pic { display: flex; align-items: center; gap: 8px; }
+.ab-sample { margin: 8px 0; }
+.ab-sample .ex-line { font-size: 17px; }
+.ab-fill { color: var(--ok-ink); text-decoration: underline; text-underline-offset: 4px; }
+.ab-pics figure.right { outline: 2px solid var(--ok-ink); }
+.ab-full { font-size: 17px; }
+.seg.ab-secs .seg-btn { border-bottom: 1px solid var(--line); margin-bottom: -1px; }
+.ab-bank li { display: flex; align-items: flex-start; gap: 8px; }
+.ab-bank .ex-letter { flex: none; margin-top: 3px; }
+.ab-opt { flex: 1; }

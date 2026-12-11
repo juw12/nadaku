@@ -350,6 +350,8 @@ function loadExamData() {
       loadScriptOnce("exam_guide.js", "renderExamGuide").catch(() => null),
       // The 3.0 strategy course and the forecast of the real result.
       loadScriptOnce("exam_course3.js", "renderCourse3").catch(() => null),
+      // The answer book: every question with its answer already written.
+      loadScriptOnce("exam_answers.js", "renderAnswerBook").catch(() => null),
     ]);
   }
   return examLoading;
@@ -1375,6 +1377,8 @@ function renderExamScreen(arg) {
         renderMistakes();
       } else if (arg === "guide" && typeof renderExamGuide === "function") {
         renderExamGuide();
+      } else if (arg === "answers" && typeof renderAnswerBook === "function") {
+        renderAnswerBook();
       } else if (arg && arg.startsWith("course") && typeof renderCourse3 === "function" && typeof renderExamGuide === "function") {
         // The router hands over the first part of the address only; a lesson has its number after it.
         renderCourse3(location.hash.slice("#exam/".length));
@@ -1436,6 +1440,7 @@ function renderExamHome() {
       ${h3 && typeof renderCourse3 === "function" && typeof renderExamGuide === "function" ? `<a class="jump go" id="jump-course3" href="#exam/course">${c3t("jump")} ${icon("arrow", 16)}</a>` : ""}
       ${h3 && typeof renderExamGuide === "function" ? `<a class="jump go" id="jump-guide" href="#exam/guide">${et("jumpGuide")} ${icon("arrow", 16)}</a>` : ""}
       ${mistakeCounts().open ? `<a class="jump go" href="#exam/mistakes">${et("mbTitle")} (${mistakeCounts().open}) ${icon("arrow", 16)}</a>` : ""}
+      ${typeof renderAnswerBook === "function" ? `<a class="jump go" id="jump-answers" href="#exam/answers">${abt("jump")} ${icon("arrow", 16)}</a>` : ""}
     </nav>
     ${progress ? `
       <div class="card resume-card">
@@ -1477,6 +1482,7 @@ function renderExamHome() {
         <span><b>${et("mixOn")}</b><span class="small muted block">${et("mixSub").replace("{n}", bank.total).replace("{fixed}", totalItems).replace("{round}", ((state.mixRound || {})[level] || 0) + 1)}${bank.made ? ` ${et("mixSubMade").replace("{made}", bank.made)}` : ""}</span></span></label>` : ""}
       <button class="btn block${nadaSection || nadaBook || nadaLesson ? " ghost" : ""}" id="start-full">${icon("exam", 18)} ${et("startFull")}</button>
       <p class="small muted center tight">${et("startFullSub")}</p>
+      ${typeof renderAnswerBook === "function" ? `<a class="btn ghost block" id="open-answers" href="#exam/answers">${icon("book", 18)} ${abt("open")}</a>` : ""}
     </section>
     <section class="card practice-card" aria-label="${et("choose")}">
       <h2 class="h3">${et("practice")}</h2>

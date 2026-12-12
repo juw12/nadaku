@@ -6853,6 +6853,29 @@
     check("sprint: the next round avoids the previous five, and is available offline",
       sprintRound().words.every(h => !oldWords.includes(h)) && (await (await fetch("sw.js")).text()).includes('"sprint.js"'));
     keyHandler = null;
+    state.level = state.examLevel = 6;
+    const savedPaper = JSON.stringify(loadExamProgress());
+    check("HSK 6: Listening, Reading, Writing and HSKK are together in all three hubs",
+      [renderHome, renderPractice, renderExamHome].every(render => {
+        render();
+        return [...view.querySelectorAll('.six-links a')].map(link => link.hash).join() === '#skills/1,#skills/4,#skills/7,#skills/9';
+      }));
+    renderSix(1);
+    view.querySelector('[data-six-answer="1"]').click();
+    check("Listening: replay, transcript and feedback without starting a new mock",
+      view.querySelector('#six-audio') && view.querySelector('details') && state.sixPractice[0]
+      && view.querySelector('.option.correct') && JSON.stringify(loadExamProgress()) === savedPaper);
+    renderSix(7);
+    const draft = view.querySelector('#six-writing');
+    draft.value = '王经理，您好！';
+    draft.dispatchEvent(new Event('input'));
+    renderSix(7);
+    check("Writing: redraw keeps the draft", view.querySelector('#six-writing').value === draft.value);
+    renderSix(10);
+    view.querySelector('#six-compare').click();
+    check("HSKK: four labelled pictures, a timer and a self-check, available offline",
+      view.querySelectorAll('.six-pics svg[aria-label]').length === 4 && view.querySelector('#six-time')
+      && view.querySelector('#six-done') && (await (await fetch('sw.js')).text()).includes('"skills.js"'));
   }
 
   state = JSON.parse(saved);

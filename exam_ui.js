@@ -1541,6 +1541,7 @@ function renderExamHome(currentPanel) {
     <div class="seg" role="radiogroup" aria-label="HSK">
       ${examLevels().map((lv) => `<button class="seg-btn ${lv === level ? "on" : ""}" role="radio" aria-checked="${lv === level}" data-level="${lv}">HSK <span>${levelName(lv)}</span></button>`).join("")}
     </div>
+    ${level === 6 ? sixLinks() : ""}
     ${progress ? `
       <div class="card resume-card">
         <div><b>${et("resume")}: ${hskName(progress.level)} · ${examSetLabel(progress.set)}</b>

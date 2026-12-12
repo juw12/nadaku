@@ -4,6 +4,11 @@ Generated from `versions.json` by `scripts/make_changelog.py`. Do not edit by ha
 
 Built from the commit subjects and pull request titles of juw12/nadaku. It starts at v4, the first commit in the repository.
 
+## v54 - 2026-12-12: HSK 6 and HSKK side by side (#45)
+
+- Home, Practice and Exam now show Listening, Reading, Writing and HSKK together at level 6. Eleven short drills stay separate from saved mock exams.
+- Listen with replay and transcripts, check answers with explanations, compare written drafts and practise speaking with a timer and four original story panels. Open answers are self-checked.
+
 ## v53 - 2026-12-12: Quick sprint and a simpler exam desk (#44)
 
 - Home prioritizes unfinished sessions. Practice highlights skills and mistakes, Vocabulary has a shortcut to flashcards and word score, Exam groups reference materials, and Profile folds away advanced controls.

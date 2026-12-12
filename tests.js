@@ -4761,11 +4761,12 @@
     const translated46 = Object.keys(HSKK_LESSONS.en).every((key) => HSKK_LESSONS.id[key].what !== HSKK_LESSONS.en[key].what
       && HSKK_LESSONS.id[key].steps.length === HSKK_LESSONS.en[key].steps.length);
     check("speaking course: every part of every HSKK level has a lesson in Indonesian and English (task, what the rater listens for, steps, traps, pace, home practice, sentences) and each level has its preparation plan, rules, exam day and routine",
-      gaps46.length === 0 && sameKeys46 && translated46 && Object.keys(HSKK_LESSONS.en).length === 8, gaps46.join(", "));
+      gaps46.length === 0 && sameKeys46 && translated46 && Object.keys(HSKK_LESSONS.en).length === 11, gaps46.join(", "));
 
     // 2. The course page and the way to it from the Exam page.
     state.lang = "en";
     state.hskkLevel = "advanced";
+    state.hskkFormat = "2";
     state.hskkCourse = {};
     state.hskkSeen = {};
     const pageOk46 = await go46("exam/hskk-course", ".hkc-lessons");
@@ -4906,6 +4907,307 @@
     location.hash = "exam";
     route();
     await wait46(() => view.querySelector(".hskk-card"));
+  }
+
+  // ---------- v47: speaking in the HSK 3.0 format (HSK 6), next to the HSKK, with a switch between the two ----------
+  {
+    const keep47 = JSON.stringify(state);
+    const wait47 = async (ready, limit = 6000) => {
+      for (let waited = 0; !ready() && waited < limit; waited += 50) {
+        await new Promise((resolve) => setTimeout(resolve, 50));
+      }
+      return Boolean(ready());
+    };
+    // The self-tests call route() themselves (the app only listens to hashchange outside test mode). A speaking session
+    // ends when the address changes, so an address is set and its hashchange event awaited before the page is drawn:
+    // nothing is left in the queue that could end a session a check starts by hand.
+    const hash47 = (target, act) => new Promise((resolve) => {
+      const done = () => {
+        window.removeEventListener("hashchange", heard);
+        resolve();
+      };
+      const heard = (event) => {
+        if (event.newURL.endsWith(target)) {
+          done();
+        }
+      };
+      window.addEventListener("hashchange", heard);
+      setTimeout(done, 3000);
+      act();
+    });
+    const go47 = async (hash, selector) => {
+      const target = `#${hash}`;
+      if (location.hash !== target) {
+        await hash47(target, () => {
+          location.hash = target;
+        });
+      }
+      route();
+      return wait47(() => view.querySelector(selector));
+    };
+    const attr47 = (id, name = "href") => (document.getElementById(id) || { getAttribute: () => "" }).getAttribute(name);
+    await loadHskkData();
+    const fast47 = { speed: 0.002, noMic: true };
+    state.lang = "en";
+    await go47("exam/hskk-course", ".hkc-lessons");
+
+    // 1. The papers: four sets in the format of the official sample paper, every item complete, nothing repeated.
+    const sets47 = Object.keys(HSKK3_PAPERS.h6);
+    const issues47 = [];
+    const texts47 = [];
+    const oldTexts47 = new Set(HSKK_LEVELS.flatMap((id) => [HSKK_PAPERS[id], HSKK_PAPERS_B[id]])
+      .flatMap((paper) => paper.parts.flatMap((part) => part.items.map((it) => it.zh))));
+    for (const set of sets47) {
+      const paper = HSKK3_PAPERS.h6[set];
+      const shape = paper.parts.map((part) => `${part.kind}:${part.items.length}:${part.minutes}:${[...new Set(part.items.map((it) => it.sec))].join("/")}`).join(" ");
+      if (shape !== "retell:2:6:90 picture:1:2:120 open:2:5:150" || paper.prep !== 10 || paper.format !== 3 || paper.set !== set
+        || paper.parts.reduce((sum, part) => sum + part.points, 0) !== 100 || paper.parts.some((part, i) => part.part !== i + 1)) {
+        issues47.push(`${set} shape ${shape}`);
+      }
+      for (const part of paper.parts) {
+        for (const it of part.items) {
+          const complete = [it.zh, it.py, it.id, it.en].every((value) => typeof value === "string" && value.length > 5)
+            && (part.kind === "retell" || (it.model && it.model.length >= 150 && it.model_py && it.model_py.length > it.model.length));
+          const pictureOk = part.kind !== "picture" || (Array.isArray(it.panels) && it.panels.length === 4
+            && it.panels.every((panel) => panel.length >= 1 && panel.every((pic) => Boolean(PICTURES[pic])))
+            && it.story && it.story.id && it.story.en && it.story.id !== it.story.en);
+          const longEnough = part.kind !== "retell" || it.zh.length >= 120;
+          if (!complete || !pictureOk || !longEnough) {
+            issues47.push(`${set} ${part.kind} ${it.zh.slice(0, 8)}`);
+          }
+          texts47.push(part.kind === "picture" ? it.model : it.zh);
+          if (part.kind !== "picture" && oldTexts47.has(it.zh)) {
+            issues47.push(`${set} repeats an HSKK item`);
+          }
+        }
+      }
+    }
+    const meta47 = HSKK_META.h6;
+    check("HSK 3.0 speaking: HSK 6 has four sets in the format of the official sample paper (2 retellings of 1.5 min, 1 story from four pictures of 2 min, 2 questions of 2.5 min, 10 min of preparation, 100 points), every item complete and no text used twice",
+      sets47.join("") === "ABCD" && issues47.length === 0 && new Set(texts47).size === texts47.length && texts47.length === 20
+      && meta47.format === 3 && meta47.items === 5 && meta47.prep === 10
+      && meta47.parts.map((part) => part.join(":")).join(" ") === "retell:2:6 picture:1:2 open:2:5"
+      && meta47.parts.reduce((sum, part) => sum + part[2], 0) + meta47.prep === meta47.minutes
+      && hskkKnownLevel("h6") && hskkIs3("h6") && !hskkIs3("advanced") && !hskkKnownLevel("h5"),
+      issues47.slice(0, 3).join(" | "));
+
+    // 2. The texts of the course for this paper, in both languages.
+    const gaps47 = [];
+    for (const lang of ["id", "en"]) {
+      for (const [kind] of meta47.parts) {
+        const key = hskkLessonKey("h6", kind);
+        const lesson = HSKK_LESSONS[lang][key];
+        const phrases = HSKK_PHRASES[key] || [];
+        if (key !== `${kind}_h6` || !lesson || ![lesson.what, lesson.rated, lesson.pace, lesson.home].every((line) => typeof line === "string" && line.length > 20)
+          || lesson.steps.length < 4 || lesson.traps.length < 3 || phrases.length < 5
+          || !phrases.every((phrase) => phrase.zh && phrase.py && phrase.id && phrase.en)) {
+          gaps47.push(`${lang} ${key}`);
+        }
+      }
+      if ((HSKK_TIPS[lang].prep.h6 || []).length < 4) {
+        gaps47.push(`${lang} prep`);
+      }
+      for (const key of ["format", "formatNew", "formatOld", "h6", "card3", "cardSub3", "only6", "picture4", "insPicture4", "focus_picture4", "resultNote3"]) {
+        if (!HSKK_TEXT[lang][key]) {
+          gaps47.push(`${lang} ${key}`);
+        }
+      }
+      for (const key of ["title3", "limits3", "day3"]) {
+        if (!HSKK_COURSE_TEXT[lang][key]) {
+          gaps47.push(`${lang} ${key}`);
+        }
+      }
+    }
+    check("HSK 3.0 speaking: each of its three parts has its own lesson in Indonesian and English (the picture story has its own sentences), with a plan for the 10 minutes of preparation and the texts of the switch",
+      gaps47.length === 0 && HSKK_LESSONS.en.picture_h6.what !== HSKK_LESSONS.en.picture.what
+      && HSKK_PHRASES.picture_h6.some((phrase) => phrase.zh.includes("没想到")) && hskkLessonKey("advanced", "retell") === "retell"
+      && hskkLessonKey("advanced", "open") === "open_advanced" && hskkKindName("h6", "picture") === ht("picture4") && hskkKindName("intermediate", "picture") === ht("picture"),
+      gaps47.join(", "));
+
+    // 3. The Exam page: the new format is shown first at HSK 6, the switch brings the HSKK back, each keeps its own set.
+    delete state.hskkFormat;
+    delete state.hskkLevel3;
+    delete state.hskkSet3;
+    state.hskkLevel = "advanced";
+    state.hskkSet = "B";
+    state.examLevel = 6;
+    const homeOk47 = await go47("exam", ".hskk-card");
+    const card47 = () => view.querySelector(".hskk-card");
+    const read47 = () => ({
+      format: (card47().querySelector("[data-hskk-format].on") || { dataset: {} }).dataset.hskkFormat,
+      levels: [...card47().querySelectorAll("[data-hskk]")].map((el) => el.dataset.hskk).join(","),
+      sets: [...card47().querySelectorAll("[data-hskk-set]")].map((el) => el.dataset.hskkSet).join(""),
+      set: (card47().querySelector("[data-hskk-set].on") || { dataset: {} }).dataset.hskkSet,
+      start: attr47("hskk-start"), course: attr47("hskk-course-open"), note: Boolean(document.getElementById("hskk-only6")),
+      title: card47().querySelector("h2").textContent,
+    });
+    const new47 = read47();
+    card47().querySelector('[data-hskk-set="C"]').click();
+    await wait47(() => card47() && (card47().querySelector("[data-hskk-set].on") || { dataset: {} }).dataset.hskkSet === "C");
+    const picked47 = { ...read47(), set3: state.hskkSet3, setOld: state.hskkSet };
+    card47().querySelector('[data-hskk-format="2"]').click();
+    await wait47(() => card47() && card47().querySelectorAll("[data-hskk]").length === 3);
+    const old47 = { ...read47(), stored: state.hskkFormat };
+    card47().querySelector('[data-hskk-format="3"]').click();
+    await wait47(() => card47() && card47().querySelectorAll("[data-hskk]").length === 1);
+    const back47 = { ...read47(), stored: state.hskkFormat };
+    delete state.hskkFormat;
+    const defaults47 = [1, 2, 3, 4, 5, 6].map((hsk) => hskkFormat(hsk)).join("");
+    check("HSK 3.0 speaking: the speaking card of the Exam page has a switch HSK 3.0 (new) / HSKK (old); at HSK 6 the new format shows first with its four sets and a note that only HSK 6 has it, HSKK (old) brings back the three HSKK grades with their two sets, and each format remembers its own set",
+      homeOk47 && new47.format === "3" && new47.levels === "h6" && new47.sets === "ABCD" && new47.set === "A" && new47.start === "#exam/hskk-h6"
+      && new47.course === "#exam/hskk-course/h6" && new47.note && new47.title === ht("card3")
+      && picked47.set === "C" && picked47.set3 === "C" && picked47.setOld === "B"
+      && old47.format === "2" && old47.levels === "beginner,intermediate,advanced" && old47.sets === "AB" && old47.set === "B" && old47.start === "#exam/hskk-advanced"
+      && old47.course === "#exam/hskk-course/advanced" && !old47.note && old47.title === ht("card") && old47.stored === "2"
+      && back47.format === "3" && back47.set === "C" && back47.start === "#exam/hskk-h6" && back47.stored === "3" && defaults47 === "222223",
+      `${JSON.stringify(new47)} ${JSON.stringify(old47)} ${JSON.stringify(back47)} ${defaults47}`);
+
+    // 4. The mock: the whole paper of a set, the four pictures in the preparation and in the review, the attempt stored.
+    const attempts47 = (state.hskkAttempts || []).length;
+    state.hskkSeen = {};
+    const mock47 = hskkRun("h6", { ...fast47, set: "B" });
+    const intro47 = view.querySelectorAll(".ex-parts li").length === 3 && view.querySelector(".hk-intro").textContent.includes(ht("h6"))
+      && view.querySelector(".hk-intro").textContent.includes(ht("insPicture4")) && mock47.paper === HSKK3_PAPERS.h6.B;
+    mock47.controls.begin();
+    const prep47 = mock47.phase === "prep" && view.querySelectorAll(".hk-prep .hk-panels .hk-panel").length === 4
+      && view.querySelectorAll(".hk-prep .hk-panel svg").length >= 4 && view.querySelectorAll(".hk-prep .hk-q").length === 3
+      && Boolean(view.querySelector(".hk-prep .hk-panels-note"));
+    mock47.controls.ready();
+    await wait47(() => mock47.phase === "review", 12000);
+    const review47 = {
+      items: view.querySelectorAll(".hk-rev-item").length, parts: view.querySelectorAll(".hk-review-part").length,
+      tips: view.querySelectorAll(".hk-review-part .hk-tips").length, panels: view.querySelectorAll(".hk-rev-item .hk-panels.small .hk-panel").length,
+    };
+    view.querySelectorAll("[data-fill]").forEach((btn) => btn.click());
+    mock47.ratings["1-0"] = 0;
+    document.getElementById("hk-score").click();
+    const saved47 = (state.hskkAttempts || []).slice(-1)[0] || {};
+    const result47 = {
+      score: (view.querySelector(".hk-score b") || {}).textContent, lesson: attr47("hk-lesson"),
+      note: view.querySelector(".hk-result").textContent.includes(ht("resultNote3")),
+      seen: Object.keys(state.hskkSeen || {}).sort().join(","),
+    };
+    const afterMock47 = hskkCourseDrillPaper("h6", 1).drillIds;
+    mock47.cleanup();
+    check("HSK 3.0 speaking: the mock runs the five items of the chosen set (the four numbered pictures are shown in the preparation time and again in the review), stores the attempt under HSK 6, links the weakest part's lesson and counts its items as practised",
+      intro47 && prep47 && review47.items === 5 && review47.parts === 3 && review47.tips === 3 && review47.panels === 4
+      && (state.hskkAttempts || []).length === attempts47 + 1 && saved47.level === "h6" && saved47.set === "B" && saved47.total === 85
+      && result47.score === "85" && result47.lesson === "#exam/hskk-course/h6/2" && result47.note
+      && result47.seen === "h6|open|B|0,h6|open|B|1,h6|picture|B|0,h6|retell|B|0,h6|retell|B|1"
+      && afterMock47.length === 2 && afterMock47.every((id) => !id.includes("|B|")),
+      `intro ${intro47} prep ${prep47} ${JSON.stringify(review47)} ${JSON.stringify(saved47)} ${JSON.stringify(result47)} ${afterMock47.join(",")}`);
+
+    // 5. The course: its page and the lesson of the picture story.
+    state.hskkCourse = {};
+    state.hskkSeen = {};
+    state.hskkFormat = "3";
+    const courseOk47 = await go47("exam/hskk-course", ".hkc-lessons");
+    const course47 = {
+      rows: [...view.querySelectorAll(".hkc-lessons .c3-row")].map((row) => row.getAttribute("href")).join(" "),
+      title: view.querySelector("h1").textContent, format: (view.querySelector("[data-hkc-format].on") || { dataset: {} }).dataset.hkcFormat,
+      levels: [...view.querySelectorAll("[data-hkc-level]")].map((el) => el.dataset.hkcLevel).join(","),
+      note: Boolean(document.getElementById("hkc-only6")), limits: view.querySelector(".hkc-limits").textContent === hct("limits3"),
+      total: (view.querySelector(".hkc-numbers tfoot") || {}).textContent.replace(/\s+/g, " ").trim(),
+      prep: view.querySelectorAll(".hkc-prep li").length, day: (view.querySelector(".hkc-day li") || {}).textContent === hct("day3"),
+      names: view.querySelector(".hkc-lessons").textContent.includes(ht("picture4")), mock: attr47("hkc-mock"),
+    };
+    const lessonOk47 = await go47("exam/hskk-course/h6/2", ".hkc-method");
+    const lessonItem47 = HSKK3_PAPERS.h6.A.parts[1].items[0];
+    const answer47 = view.querySelector(".hkc-example details.c3-answer");
+    const lesson47 = {
+      head: view.querySelector("h1").textContent.includes(ht("picture4")) && view.textContent.includes(hct("lessonOf", { level: ht("h6"), n: 2, all: 3 })),
+      steps: view.querySelectorAll(".hkc-method ol li").length, traps: view.querySelectorAll(".hkc-method ul li").length,
+      phrases: view.querySelectorAll(".hkc-phrase-list li").length, panels: view.querySelectorAll(".hkc-example .hk-panels .hk-panel").length,
+      numbers: [...view.querySelectorAll(".hkc-example .hk-panel-n")].map((el) => el.textContent).join(""),
+      caption: (view.querySelector(".hkc-example .hk-panels-note") || {}).textContent === lessonItem47.story.en,
+      folded: Boolean(answer47) && !answer47.open && answer47.textContent.includes(lessonItem47.model.slice(0, 12)),
+      start: attr47("hkc-start"), prep: [hskkCoursePrep("h6", "retell"), hskkCoursePrep("h6", "picture"), hskkCoursePrep("h6", "open")].join("/"),
+    };
+    await go47("exam/hskk-course/h6", ".hkc-lessons");
+    await hash47("#exam/hskk-course/advanced", () => view.querySelector('[data-hkc-format="2"]').click());
+    route();
+    const switched47 = await wait47(() => location.hash === "#exam/hskk-course/advanced" && view.querySelectorAll("[data-hkc-level]").length === 3);
+    const oldCourse47 = {
+      title: view.querySelector("h1").textContent, stored: state.hskkFormat,
+      rows: [...view.querySelectorAll(".hkc-lessons .c3-row")].map((row) => row.dataset.hkcLesson).join(","),
+      limits: (view.querySelector(".hkc-limits") || {}).textContent === hct("limits"),
+    };
+    await hash47("#exam/hskk-course/h6", () => view.querySelector('[data-hkc-format="3"]').click());
+    route();
+    const returned47 = await wait47(() => location.hash === "#exam/hskk-course/h6" && view.querySelectorAll("[data-hkc-level]").length === 1);
+    check("HSK 3.0 speaking: the speaking course has the same switch; the HSK 6 course lists its three lessons with the test in numbers and its own preparation plan and limits, the picture lesson shows the four numbered pictures with a caption and the model story folded, and HSKK (old) opens the HSKK course again",
+      courseOk47 && course47.rows === "#exam/hskk-course/h6/1 #exam/hskk-course/h6/2 #exam/hskk-course/h6/3" && course47.title === hct("title3")
+      && course47.format === "3" && course47.levels === "h6" && course47.note && course47.limits && course47.total.includes("23") && course47.total.includes("100")
+      && course47.prep >= 4 && course47.day && course47.names && course47.mock === "#exam/hskk-h6"
+      && lessonOk47 && lesson47.head && lesson47.steps >= 4 && lesson47.traps >= 3 && lesson47.phrases >= 5 && lesson47.panels === 4 && lesson47.numbers === "1234"
+      && lesson47.caption && lesson47.folded && lesson47.start === "#exam/hskk-course/h6/2/go" && lesson47.prep === "0/3/7"
+      && switched47 && oldCourse47.title === hct("title") && oldCourse47.stored === "2" && oldCourse47.rows === "retell,read,open" && oldCourse47.limits
+      && returned47 && state.hskkFormat === "3",
+      `${JSON.stringify(course47)} ${JSON.stringify(lesson47)} ${switched47} ${JSON.stringify(oldCourse47)} ${returned47}`);
+
+    // 6. The drills: one part, items from all four sets before any comes back, the lesson's mark stored under HSK 6.
+    state.hskkSeen = {};
+    const drawn47 = { picture: [], retell: [] };
+    for (let round = 0; round < 4; round += 1) {
+      for (const [kind, number] of [["retell", 1], ["picture", 2]]) {
+        const ids = hskkCourseDrillPaper("h6", number).drillIds;
+        drawn47[kind].push(...ids);
+        hskkCourseStamp(ids, 1000 + round);
+      }
+    }
+    const fifth47 = hskkCourseDrillPaper("h6", 2).drillIds[0];
+    const drill47 = hskkCourseStartDrill("h6", 2, fast47);
+    const drillIntro47 = view.querySelectorAll(".ex-parts li").length === 1 && drill47.paper.parts.length === 1 && drill47.paper.parts[0].items.length === 1
+      && drill47.paper.parts[0].points === 100 && drill47.paper.prep === 3;
+    drill47.controls.begin();
+    const drillPrep47 = drill47.phase === "prep" && view.querySelectorAll(".hk-prep .hk-panel").length === 4;
+    drill47.controls.ready();
+    await wait47(() => drill47.phase === "review", 8000);
+    view.querySelectorAll("[data-fill]").forEach((btn) => btn.click());
+    document.getElementById("hk-score").click();
+    const mark47 = ((state.hskkCourse || {}).h6 || {}).picture || {};
+    const drillResult47 = {
+      score: (view.querySelector(".hk-score b") || {}).textContent, next: attr47("hkc-next"), back: attr47("hkc-back"),
+      head: view.querySelector(".hkc-result").textContent.includes(ht("h6")) && view.querySelector(".hkc-result").textContent.includes(ht("picture4")),
+    };
+    drill47.cleanup();
+    const afterDrill47 = await go47("exam", "#hskk-course-open");
+    const homeCount47 = document.getElementById("hskk-course-open").textContent;
+    check("HSK 3.0 speaking: a drill takes the items practised longest ago from all four sets (four picture drills and four retelling drills never repeat an item), gives the picture story its share of the preparation time, and stores the lesson's mark for HSK 6 without adding a mock attempt",
+      new Set(drawn47.picture).size === 4 && ["A", "B", "C", "D"].every((set, i) => drawn47.picture[i] === `h6|picture|${set}|0`)
+      && drawn47.retell.length === 8 && new Set(drawn47.retell).size === 8 && fifth47 === "h6|picture|A|0"
+      && drillIntro47 && drillPrep47 && mark47.n === 1 && mark47.best === 100 && drillResult47.score === "100"
+      && drillResult47.next === "#exam/hskk-course/h6/3" && drillResult47.back === "#exam/hskk-course/h6/2" && drillResult47.head
+      && (state.hskkAttempts || []).length === attempts47 + 1 && afterDrill47 && homeCount47.includes("1 / 3") && hskkCourseDone("advanced") === 0,
+      `${drawn47.picture.join(",")} | ${drawn47.retell.join(",")} | ${fifth47} | ${drillIntro47} ${drillPrep47} ${JSON.stringify(mark47)} ${JSON.stringify(drillResult47)} ${homeCount47.trim()}`);
+
+    // 7. The HSKK is untouched: its papers, its pool of two sets and its pages still open by their old addresses.
+    state.hskkFormat = "3";
+    const oldPool47 = hskkCoursePool("advanced", 0).map((entry) => entry.id).join(",");
+    const oldLessonOk47 = await go47("exam/hskk-course/intermediate/2", ".hkc-method");
+    const oldLesson47 = view.querySelectorAll(".hkc-example .hk-scene svg").length >= 1 && !view.querySelector(".hkc-example .hk-panels")
+      && view.textContent.includes(`HSKK ${ht("intermediate")}`);
+    const oldMock47 = hskkRun("advanced", { ...fast47, set: "B" });
+    const oldMockOk47 = oldMock47.paper === HSKK_PAPERS_B.advanced && view.querySelector(".hk-intro").textContent.includes(`HSKK ${ht("advanced")}`);
+    oldMock47.cleanup();
+    await hash47("#exam/hskk-h5", () => {
+      location.hash = "#exam/hskk-h5";
+    });
+    await hash47("#exam", () => route());
+    const unknown47 = location.hash === "#exam";
+    check("HSK 3.0 speaking: the HSKK stays as it was while the new format is picked (its papers, its drill pool of two sets, its lesson and mock pages by their own addresses), and an address of a level that has no 3.0 paper returns to the Exam page",
+      oldPool47 === "advanced|retell|A|0,advanced|retell|B|0,advanced|retell|A|1,advanced|retell|B|1,advanced|retell|A|2,advanced|retell|B|2"
+      && hskkPaper("advanced", "A") === HSKK_PAPERS.advanced && hskkPaper("h6", "E") === null && hskkSetsOf("advanced").join("") === "AB"
+      && oldLessonOk47 && oldLesson47 && oldMockOk47 && unknown47,
+      `${oldPool47} ${oldLessonOk47} ${oldLesson47} ${oldMockOk47} ${unknown47}`);
+
+    document.body.classList.remove("exam-focus", "hskk-on");
+    stopAudio();
+    state = JSON.parse(keep47);
+    saveState();
+    location.hash = "exam";
+    route();
+    await wait47(() => view.querySelector(".hskk-card"));
   }
 
   state = JSON.parse(saved);

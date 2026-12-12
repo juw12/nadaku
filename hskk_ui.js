@@ -8,14 +8,84 @@ const HSKK_META = {
   beginner: { hsk: "1-2", items: 27, prep: 7, minutes: 20, parts: [["repeat", 15, 6], ["answer", 10, 4], ["open", 2, 3]] },
   intermediate: { hsk: "3-4", items: 14, prep: 10, minutes: 23, parts: [["repeat", 10, 5], ["picture", 2, 4], ["open", 2, 4]] },
   advanced: { hsk: "5-6", items: 6, prep: 10, minutes: 25, parts: [["retell", 3, 8], ["read", 1, 2], ["open", 2, 5]] },
+  // HSK 3.0: speaking is a paper of the level itself (format: 3), no longer a separate HSKK grade. Papers in hskk3.js.
+  h6: { hsk: "6", format: 3, items: 5, prep: 10, minutes: 23, parts: [["retell", 2, 6], ["picture", 1, 2], ["open", 2, 5]] },
 };
 const HSKK_LEVELS = ["beginner", "intermediate", "advanced"];
-// Paket A = HSKK_PAPERS, Paket B = HSKK_PAPERS_B (same format, different items; both in hskk.js).
-function hskkSet() {
+const HSKK3_LEVELS = ["h6"];
+const HSKK_PART_ZH = { 1: "第一部分", 2: "第二部分", 3: "第三部分" };
+const HSKK_VOICE_LEVEL = { beginner: 1, intermediate: 3, advanced: 5, h6: 6 };
+
+function hskkKnownLevel(levelId) {
+  return HSKK_LEVELS.includes(levelId) || HSKK3_LEVELS.includes(levelId);
+}
+
+function hskkIs3(levelId) {
+  return HSKK_META[levelId].format === 3;
+}
+
+// The HSK level the learner sits (the one picked on the Exam page).
+function hskkHskLevel() {
+  return typeof examLevels === "function" && examLevels().includes(state.examLevel) ? state.examLevel : state.level;
+}
+
+// "3" = speaking as HSK 3.0 tests it, "2" = the separate HSKK. Until the learner picks one, the new format is shown
+// where Nadaku has its paper (HSK 6).
+function hskkFormat(hskLevel = hskkHskLevel()) {
+  if (state.hskkFormat === "2" || state.hskkFormat === "3") {
+    return state.hskkFormat;
+  }
+  return HSKK3_LEVELS.includes(`h${Number(hskLevel)}`) ? "3" : "2";
+}
+
+function hskkLevelIn(format, hskLevel = hskkHskLevel()) {
+  if (format === "3") {
+    return HSKK3_LEVELS.includes(state.hskkLevel3) ? state.hskkLevel3 : HSKK3_LEVELS[0];
+  }
+  return HSKK_LEVELS.includes(state.hskkLevel) ? state.hskkLevel : hskkLevelFor(hskLevel);
+}
+
+// HSKK: Paket A = HSKK_PAPERS, Paket B = HSKK_PAPERS_B (both in hskk.js). HSK 3.0: every set under HSKK3_PAPERS[level].
+function hskkSetsOf(levelId) {
+  if (levelId && hskkIs3(levelId)) {
+    return typeof HSKK3_PAPERS !== "undefined" && HSKK3_PAPERS[levelId] ? Object.keys(HSKK3_PAPERS[levelId]) : ["A", "B", "C", "D"];
+  }
+  return ["A", "B"];
+}
+
+function hskkSet(levelId) {
+  if (levelId && hskkIs3(levelId)) {
+    return hskkSetsOf(levelId).includes(state.hskkSet3) ? state.hskkSet3 : "A";
+  }
   return state.hskkSet === "B" ? "B" : "A";
 }
-const HSKK_PART_ZH = { 1: "第一部分", 2: "第二部分", 3: "第三部分" };
-const HSKK_VOICE_LEVEL = { beginner: 1, intermediate: 3, advanced: 5 };
+
+// The paper of a set, or null when that set is not loaded.
+function hskkPaper(levelId, set) {
+  if (hskkIs3(levelId)) {
+    return (typeof HSKK3_PAPERS !== "undefined" && HSKK3_PAPERS[levelId] && HSKK3_PAPERS[levelId][set]) || null;
+  }
+  const papers = set === "B" ? (typeof HSKK_PAPERS_B !== "undefined" ? HSKK_PAPERS_B : null) : (typeof HSKK_PAPERS !== "undefined" ? HSKK_PAPERS : null);
+  return (papers && papers[levelId]) || null;
+}
+
+function hskkLevelTitle(levelId) {
+  return hskkIs3(levelId) ? ht(levelId) : `HSKK ${ht(levelId)}`;
+}
+
+// The picture part asks for a description of one picture in the HSKK and for one story from four pictures in HSK 3.0.
+function hskkKindName(levelId, kind) {
+  return ht(kind === "picture" && hskkIs3(levelId) ? "picture4" : kind);
+}
+
+// The picture of an item: one scene of icons (HSKK), or four numbered panels and a line that says what they show (HSK 3.0).
+function hskkSceneHtml(it, size, lang, small = false) {
+  if (it.panels) {
+    return `<div class="hk-panels${small ? " small" : ""}" role="img" aria-label="${esc(it.story[lang])}">${it.panels.map((panel, i) => `<div class="hk-panel"><b class="hk-panel-n">${i + 1}</b>${panel.map((pic) => pictureSvg(pic, size)).join("")}</div>`).join("")}</div>
+      ${small ? "" : `<p class="small muted tight hk-panels-note">${esc(it.story[lang])}</p>`}`;
+  }
+  return `<div class="hk-scene${small ? " small" : ""}" role="img" aria-label="${esc(it[lang])}">${it.pics.map((pic) => pictureSvg(pic, size)).join("")}</div>`;
+}
 
 const HSKK_TEXT = {
   id: {
@@ -57,6 +127,14 @@ const HSKK_TEXT = {
     part: "Bagian", of: "dari", leave: "Simulasi lisan dihentikan.", items: "soal", min: "menit",
     hsk12Write: "Format resmi HSK 1–2 hanya Mendengar dan Membaca; menulis mulai di HSK 3. Bicara diuji di HSKK di bawah.",
     course: "Kursus lisan", courseLessons: "pelajaran", courseLesson: "Buka pelajaran bagian ini",
+    format: "Format", formatNew: "HSK 3.0 (baru)", formatOld: "HSKK (lama)", h6: "Lisan HSK 6 (3.0)",
+    card3: "Ujian lisan (HSK 3.0)",
+    cardSub3: "Di HSK 3.0 bicara menjadi bagian dari ujian levelnya, bukan lagi tingkat HSKK terpisah: dengar lalu ceritakan ulang, bercerita dari empat gambar, jawab dua pertanyaan.",
+    only6: "Ujian lisan 3.0 tersedia untuk HSK 6. HSK 3, 4 dan 5 belum ada (HSK 1 dan 2 tidak punya ujian lisan di 3.0); untuk level itu pakai HSKK (lama).",
+    picture4: "Bercerita dari gambar",
+    insPicture4: "Ceritakan satu cerita utuh yang menghubungkan keempat gambar, sesuai urutannya.",
+    focus_picture4: "Jadikan keempat gambar satu cerita: keadaan, masalah, tindakan tokohnya, hasil. Sambungkan dengan 没想到, 于是, 后来, 结果 dan tutup dengan pelajarannya.",
+    resultNote3: "Nilai ini dihitung dari penilaianmu sendiri dengan rubrik di atas. Di ujian asli, jawaban dinilai oleh penguji.",
   },
   en: {
     paperSet: "Set",
@@ -97,6 +175,14 @@ const HSKK_TEXT = {
     part: "Part", of: "of", leave: "Speaking mock stopped.", items: "items", min: "min",
     hsk12Write: "The official HSK 1–2 papers have only Listening and Reading; writing starts at HSK 3. Speaking is tested in the HSKK below.",
     course: "Speaking course", courseLessons: "lessons", courseLesson: "Open the lesson for this part",
+    format: "Format", formatNew: "HSK 3.0 (new)", formatOld: "HSKK (old)", h6: "HSK 6 speaking (3.0)",
+    card3: "Speaking exam (HSK 3.0)",
+    cardSub3: "In HSK 3.0 speaking is a paper of the level itself, no longer a separate HSKK grade: listen and retell, tell a story from four pictures, answer two questions.",
+    only6: "The 3.0 speaking paper is in for HSK 6. HSK 3, 4 and 5 are not in yet (HSK 1 and 2 have no speaking test in 3.0); use HSKK (old) for those levels.",
+    picture4: "Tell a story from pictures",
+    insPicture4: "Tell one complete story that links the four pictures, in their order.",
+    focus_picture4: "Make the four pictures one story: situation, problem, what the person does, result. Join them with 没想到, 于是, 后来, 结果 and close with the lesson.",
+    resultNote3: "This score comes from your own ratings with the rubric above. In the real test, answers are rated by examiners.",
   },
 };
 
@@ -177,7 +263,8 @@ function loadHskkData() {
   });
   // The speaking course (lessons, drills, tips in the review); the mock still runs without it.
   const course = typeof loadScriptOnce === "function" ? loadScriptOnce("hskk_course.js", "renderHskkCourse").catch(() => null) : Promise.resolve();
-  hskkLoading = Promise.all([pictures, papers, course]).catch((error) => {
+  const papers3 = typeof HSKK3_PAPERS !== "undefined" || typeof loadScriptOnce !== "function" ? Promise.resolve() : loadScriptOnce("hskk3.js", "HSKK3_PAPERS");
+  hskkLoading = Promise.all([pictures, papers, course, papers3]).catch((error) => {
     hskkLoading = null;
     throw error;
   });
@@ -192,25 +279,32 @@ function hskkCourseDone(levelId) {
 
 // ---------- exam home card ----------
 function hskkHomeCardHtml(hskLevel, nadaTag = "") {
-  const levelId = HSKK_LEVELS.includes(state.hskkLevel) ? state.hskkLevel : hskkLevelFor(hskLevel);
+  const format = hskkFormat(hskLevel);
+  const levelId = hskkLevelIn(format, hskLevel);
+  const levels = format === "3" ? HSKK3_LEVELS : HSKK_LEVELS;
   const meta = HSKK_META[levelId];
-  const paperSet = hskkSet();
+  const paperSet = hskkSet(levelId);
   const last = (state.hskkAttempts || []).filter((a) => a.level === levelId && (a.set || "A") === paperSet).slice(-1)[0];
   const testMinutes = meta.parts.reduce((sum, p) => sum + p[2], 0);
-  return `<section class="card hskk-card" aria-label="${ht("card")}">
-    <div class="paper-head"><h2 class="h3">${ht("card")}</h2>
+  const cardName = ht(format === "3" ? "card3" : "card");
+  return `<section class="card hskk-card" aria-label="${cardName}">
+    <div class="paper-head"><h2 class="h3">${cardName}</h2>
       <span class="pill">${meta.items} ${ht("items")} · ${meta.minutes} ${ht("min")}</span></div>
-    <p class="small muted tight">${ht("cardSub")}</p>
-    <div class="seg seg-small" role="radiogroup" aria-label="HSKK">
-      ${HSKK_LEVELS.map((id) => `<button class="seg-btn ${id === levelId ? "on" : ""}" role="radio" aria-checked="${id === levelId}" data-hskk="${id}">${ht(id)}</button>`).join("")}
+    <p class="small muted tight">${ht(format === "3" ? "cardSub3" : "cardSub")}</p>
+    <div class="seg seg-small hk-format" role="radiogroup" aria-label="${ht("format")}">
+      ${[["3", "formatNew"], ["2", "formatOld"]].map(([id, name]) => `<button class="seg-btn ${id === format ? "on" : ""}" role="radio" aria-checked="${id === format}" data-hskk-format="${id}">${ht(name)}</button>`).join("")}
     </div>
+    <div class="seg seg-small set-seg" role="radiogroup" aria-label="${format === "3" ? "HSK 3.0" : "HSKK"}">
+      ${levels.map((id) => `<button class="seg-btn ${id === levelId ? "on" : ""}" role="radio" aria-checked="${id === levelId}" data-hskk="${id}">${format === "3" ? `HSK ${HSKK_META[id].hsk}` : ht(id)}</button>`).join("")}
+    </div>
+    ${format === "3" ? `<p class="small muted tight" id="hskk-only6">${ht("only6")}</p>` : ""}
     <div class="seg seg-small set-seg" role="radiogroup" aria-label="${ht("paperSet")}">
-      ${["A", "B"].map((set) => `<button class="seg-btn ${set === paperSet ? "on" : ""}" role="radio" aria-checked="${set === paperSet}" data-hskk-set="${set}">${ht("paperSet")} ${set}</button>`).join("")}
+      ${hskkSetsOf(levelId).map((set) => `<button class="seg-btn ${set === paperSet ? "on" : ""}" role="radio" aria-checked="${set === paperSet}" data-hskk-set="${set}" data-of="${levelId}">${ht("paperSet")} ${set}</button>`).join("")}
     </div>
     <details class="hk-parts-detail"><summary>${ht("partsDetail")}</summary>
     <table class="paper-table">
       <thead><tr><th>${ht("part")}</th><th class="num">${ht("items")}</th><th class="num">${ht("min")}</th></tr></thead>
-      <tbody>${meta.parts.map(([kind, n, m], i) => `<tr><td><span lang="zh-CN">${HSKK_PART_ZH[i + 1]}</span> · ${ht(kind)}</td><td class="num">${n}</td><td class="num">${m}</td></tr>`).join("")}
+      <tbody>${meta.parts.map(([kind, n, m], i) => `<tr><td><span lang="zh-CN">${HSKK_PART_ZH[i + 1]}</span> · ${hskkKindName(levelId, kind)}</td><td class="num">${n}</td><td class="num">${m}</td></tr>`).join("")}
         <tr><td>${ht("prep")}</td><td class="num"></td><td class="num">${meta.prep}</td></tr></tbody>
       <tfoot><tr><td>${ht("total")}</td><td class="num">${meta.items}</td><td class="num">${testMinutes + meta.prep}</td></tr></tfoot>
     </table></details>
@@ -221,16 +315,23 @@ function hskkHomeCardHtml(hskLevel, nadaTag = "") {
 }
 
 function hskkBindHome(rerender) {
+  document.querySelectorAll("[data-hskk-format]").forEach((el) => {
+    el.onclick = () => {
+      state.hskkFormat = el.dataset.hskkFormat;
+      saveState();
+      rerender();
+    };
+  });
   document.querySelectorAll("[data-hskk-set]").forEach((el) => {
     el.onclick = () => {
-      state.hskkSet = el.dataset.hskkSet;
+      state[hskkIs3(el.dataset.of) ? "hskkSet3" : "hskkSet"] = el.dataset.hskkSet;
       saveState();
       rerender();
     };
   });
   document.querySelectorAll("[data-hskk]").forEach((el) => {
     el.onclick = () => {
-      state.hskkLevel = el.dataset.hskk;
+      state[hskkIs3(el.dataset.hskk) ? "hskkLevel3" : "hskkLevel"] = el.dataset.hskk;
       saveState();
       rerender();
     };
@@ -379,7 +480,7 @@ function renderHskkScreen(arg) {
     return;
   }
   const levelId = String(arg).replace("hskk-", "");
-  if (!HSKK_LEVELS.includes(levelId)) {
+  if (!hskkKnownLevel(levelId)) {
     location.hash = "#exam";
     return;
   }
@@ -401,8 +502,8 @@ function hskkRun(levelId, opts = {}) {
   if (hskkSession) {
     hskkSession.cleanup();
   }
-  const paperSet = opts.set || hskkSet();
-  const paper = opts.paper || (paperSet === "B" && typeof HSKK_PAPERS_B !== "undefined" ? HSKK_PAPERS_B : HSKK_PAPERS)[levelId];
+  const paperSet = opts.set || hskkSet(levelId);
+  const paper = opts.paper || hskkPaper(levelId, paperSet) || hskkPaper(levelId, "A");
   const speed = opts.speed || 1;
   const voiceLevel = HSKK_VOICE_LEVEL[levelId];
   const route = opts.route || `#exam/hskk-${levelId}`;
@@ -412,7 +513,7 @@ function hskkRun(levelId, opts = {}) {
   };
   hskkSession = session;
   const lang = state.lang === "id" ? "id" : "en";
-  const levelName = paper.drill ? `HSKK ${ht(levelId)} · ${paper.label}` : `HSKK ${ht(levelId)} · ${ht("paperSet")} ${paperSet}`;
+  const levelName = `${hskkLevelTitle(levelId)} · ${paper.drill ? paper.label : `${ht("paperSet")} ${paperSet}`}`;
   const itemCount = paper.parts.reduce((sum, p) => sum + p.items.length, 0);
 
   const onHashChange = () => {
@@ -454,7 +555,7 @@ function hskkRun(levelId, opts = {}) {
   }
 
   function insFor(kind) {
-    return ht(`ins${kind[0].toUpperCase()}${kind.slice(1)}`);
+    return ht(kind === "picture" && hskkIs3(levelId) ? "insPicture4" : `ins${kind[0].toUpperCase()}${kind.slice(1)}`);
   }
 
   function clock(seconds) {
@@ -503,9 +604,9 @@ function hskkRun(levelId, opts = {}) {
     view.innerHTML = `
       <div class="ex-intro card hk-intro">
         <p class="eyebrow">${levelName} · ${ht("forHsk")} ${HSKK_META[levelId].hsk}</p>
-        <h1>${paper.drill ? ht(paper.drill) : ht("card")}</h1>
+        <h1>${paper.drill ? hskkKindName(levelId, paper.drill) : ht(hskkIs3(levelId) ? "card3" : "card")}</h1>
         <p class="ex-intro-meta">${itemCount} ${ht("items")} · ${paper.minutes} ${ht("min")} · ${ht("passLine")} 60 / 100</p>
-        <ol class="ex-parts">${paper.parts.map((p) => `<li><b lang="zh-CN">${HSKK_PART_ZH[p.part]}</b> <span class="muted">${ht(p.kind)} · ${p.items.length} ${ht("items")} · ${p.minutes} ${ht("min")}</span><br><span class="small">${insFor(p.kind)}</span></li>`).join("")}</ol>
+        <ol class="ex-parts">${paper.parts.map((p) => `<li><b lang="zh-CN">${HSKK_PART_ZH[p.part]}</b> <span class="muted">${hskkKindName(levelId, p.kind)} · ${p.items.length} ${ht("items")} · ${p.minutes} ${ht("min")}</span><br><span class="small">${insFor(p.kind)}</span></li>`).join("")}</ol>
         <p class="small muted">${hasMicApi ? ht("introMic") : ht("introNoMic")} ${ht("introStay")}</p>
         <button class="btn block" id="hk-begin">${icon("mic", 18)} ${ht("begin")}</button>
       </div>`;
@@ -532,7 +633,7 @@ function hskkRun(levelId, opts = {}) {
 
   function prepMaterials() {
     return (paper.drill ? paper.parts : paper.parts.slice(1)).map((p) => `
-      <div class="hk-prep-part"><p class="hk-part-label"><b lang="zh-CN">${HSKK_PART_ZH[p.part]}</b> · ${ht(p.kind)}</p>
+      <div class="hk-prep-part"><p class="hk-part-label"><b lang="zh-CN">${HSKK_PART_ZH[p.part]}</b> · ${hskkKindName(levelId, p.kind)}</p>
         ${p.items.map((it) => promptHtml(p.kind, it, true)).join("")}</div>`).join("");
   }
 
@@ -557,7 +658,7 @@ function hskkRun(levelId, opts = {}) {
   function promptHtml(kind, it, inPrep = false) {
     const pinyin = levelId === "beginner" ? `<span class="ex-py">${esc(it.py)}</span>` : "";
     if (kind === "picture") {
-      return `<div class="hk-scene" role="img" aria-label="${esc(it[lang])}">${it.pics.map((p) => pictureSvg(p, inPrep ? 52 : 64)).join("")}</div>
+      return `${hskkSceneHtml(it, inPrep ? 52 : 64, lang)}
         <p class="hk-q">${pinyin}<span lang="zh-CN">${esc(it.zh)}</span></p>`;
     }
     if (kind === "read") {
@@ -578,7 +679,7 @@ function hskkRun(levelId, opts = {}) {
     view.innerHTML = `
       <div class="card hk-item">
         <p class="eyebrow">${levelName} · ${ht("part")} ${p.part} · ${n} ${ht("of")} ${p.items.length}</p>
-        <h2 class="hk-part-title"><span lang="zh-CN">${HSKK_PART_ZH[p.part]}</span> · ${ht(p.kind)}</h2>
+        <h2 class="hk-part-title"><span lang="zh-CN">${HSKK_PART_ZH[p.part]}</span> · ${hskkKindName(levelId, p.kind)}</h2>
         <p class="small muted tight">${insFor(p.kind)}</p>
         <div class="hk-prompt" id="hk-prompt">${promptHtml(p.kind, it)}</div>
         <div class="hk-rec" id="hk-rec" aria-live="polite">
@@ -676,7 +777,7 @@ function hskkRun(levelId, opts = {}) {
     ].join(" ") : "";
     const model = it.model ? `<details class="hk-model"><summary>${ht("modelAnswer")}</summary>
         <p><span class="ex-py">${esc(it.model_py)}</span><span lang="zh-CN">${esc(it.model)}</span></p></details>` : "";
-    const scene = p.kind === "picture" ? `<div class="hk-scene small">${it.pics.map((pic) => pictureSvg(pic, 36)).join("")}</div>` : "";
+    const scene = p.kind === "picture" ? hskkSceneHtml(it, 36, lang, true) : "";
     return `<li class="hk-rev-item" id="hk-rev-${k}">
       ${scene}
       ${it.zh.length > 40
@@ -716,7 +817,7 @@ function hskkRun(levelId, opts = {}) {
       ${paper.parts.map((p, partIdx) => {
         const max = hskkMaxRating(p.kind);
         return `<section class="card hk-review-part">
-          <div class="row"><h2 class="h3"><span lang="zh-CN">${HSKK_PART_ZH[p.part]}</span> · ${ht(p.kind)}</h2><span class="spacer"></span>
+          <div class="row"><h2 class="h3"><span lang="zh-CN">${HSKK_PART_ZH[p.part]}</span> · ${hskkKindName(levelId, p.kind)}</h2><span class="spacer"></span>
             <button class="btn ghost small" data-fill="${partIdx}" data-v="${max}">${ht("fillAll")}: ${(max === 2 ? ht("r2") : ht("r4"))[max]}</button></div>
           <details class="hk-rubric"><summary class="small">${ht("rubricHow")}</summary><p class="small muted tight">${max === 2 ? ht("rubric2") : ht("rubric4")}</p></details>
           ${typeof hskkCourseTipsHtml === "function" ? hskkCourseTipsHtml(levelId, p.kind) : ""}
@@ -811,14 +912,14 @@ function hskkRun(levelId, opts = {}) {
         <h1>${ht("resultTitle")}</h1>
         <div class="hk-score"><b>${score.total}</b><span>/ 100</span></div>
         <span class="pill ${score.passed ? "green" : ""}">${score.passed ? ht("pass") : ht("fail")} · ${ht("passLine")} 60</span>
-        <ul class="hk-part-scores">${paper.parts.map((p, i) => `<li><span><span lang="zh-CN">${HSKK_PART_ZH[p.part]}</span> · ${ht(p.kind)}</span>
+        <ul class="hk-part-scores">${paper.parts.map((p, i) => `<li><span><span lang="zh-CN">${HSKK_PART_ZH[p.part]}</span> · ${hskkKindName(levelId, p.kind)}</span>
           <span class="hk-bar"><i style="width:${Math.round((score.parts[i] / p.points) * 100)}%"></i></span><b>${score.parts[i]}</b><span class="muted small">/ ${p.points}</span></li>`).join("")}</ul>
-        <p class="small muted">${ht("resultNote")}</p>
+        <p class="small muted">${ht(hskkIs3(levelId) ? "resultNote3" : "resultNote")}</p>
       </div>
       <section class="card hk-focus">
         <p class="eyebrow">${ht("focusTitle")}</p>
-        <h2 class="h3"><span lang="zh-CN">${HSKK_PART_ZH[weakPart.part]}</span> · ${ht(weakPart.kind)} <span class="muted small">${score.parts[weakIndex]} / ${weakPart.points}</span></h2>
-        <p class="small">${ht("focus_" + weakPart.kind)}</p>
+        <h2 class="h3"><span lang="zh-CN">${HSKK_PART_ZH[weakPart.part]}</span> · ${hskkKindName(levelId, weakPart.kind)} <span class="muted small">${score.parts[weakIndex]} / ${weakPart.points}</span></h2>
+        <p class="small">${ht(weakPart.kind === "picture" && hskkIs3(levelId) ? "focus_picture4" : "focus_" + weakPart.kind)}</p>
         ${typeof renderHskkCourse === "function" ? `<a class="btn small" id="hk-lesson" href="#exam/hskk-course/${levelId}/${weakPart.part}">${icon("book", 16)} ${ht("courseLesson")}</a>` : ""}
         <a class="btn ghost small" href="#talk">${icon("mic", 16)} ${ht("practiceTalk")}</a>
       </section>

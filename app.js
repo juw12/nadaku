@@ -1284,7 +1284,7 @@ function mascotSay(mood, text, size = 64) {
 
 // ---------- Continue: what is unfinished, one press away (Home and Practice) ----------
 // The version shown in Profile. The newest entry of versions.json must carry the same number (a self-test checks it).
-const APP_VERSION = "45";
+const APP_VERSION = "46";
 const CONTINUE_TEXT = {
   id: {
     title: "Lanjutkan dari terakhir", go: "Lanjutkan", course: "Kursus HSK 6",

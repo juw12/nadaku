@@ -4717,6 +4717,197 @@
     await settle45();
   }
 
+  // ---------- v46: the speaking course (HSKK): a lesson, a drill and tips for every part ----------
+  {
+    const keep46 = JSON.stringify(state);
+    const wait46 = async (ready, limit = 6000) => {
+      for (let waited = 0; !ready() && waited < limit; waited += 50) {
+        await new Promise((resolve) => setTimeout(resolve, 50));
+      }
+      return Boolean(ready());
+    };
+    const go46 = async (hash, selector) => {
+      location.hash = hash;
+      route();
+      return wait46(() => view.querySelector(selector));
+    };
+    await loadHskkData();
+    const fast46 = { speed: 0.002, noMic: true };
+
+    // 1. The texts: every part of every level has a full lesson in both languages.
+    const gaps46 = [];
+    for (const lang of ["id", "en"]) {
+      for (const levelId of HSKK_LEVELS) {
+        for (const [kind] of HSKK_META[levelId].parts) {
+          const key = hskkLessonKey(levelId, kind);
+          const lesson = HSKK_LESSONS[lang][key];
+          const phrases = HSKK_PHRASES[key] || [];
+          if (!lesson || ![lesson.what, lesson.rated, lesson.pace, lesson.home].every((line) => typeof line === "string" && line.length > 20)
+            || lesson.steps.length < 4 || lesson.traps.length < 3 || phrases.length < 5
+            || !phrases.every((phrase) => phrase.zh && phrase.py && phrase.id && phrase.en)) {
+            gaps46.push(`${lang} ${key}`);
+          }
+        }
+        if ((HSKK_TIPS[lang].prep[levelId] || []).length < 4) {
+          gaps46.push(`${lang} prep ${levelId}`);
+        }
+      }
+      if (HSKK_TIPS[lang].rules.length < 6 || HSKK_TIPS[lang].day.length < 4 || HSKK_TIPS[lang].loop.length < 4) {
+        gaps46.push(`${lang} tips`);
+      }
+    }
+    const sameKeys46 = JSON.stringify(Object.keys(HSKK_COURSE_TEXT.id).sort()) === JSON.stringify(Object.keys(HSKK_COURSE_TEXT.en).sort())
+      && JSON.stringify(Object.keys(HSKK_LESSONS.id).sort()) === JSON.stringify(Object.keys(HSKK_LESSONS.en).sort());
+    const translated46 = Object.keys(HSKK_LESSONS.en).every((key) => HSKK_LESSONS.id[key].what !== HSKK_LESSONS.en[key].what
+      && HSKK_LESSONS.id[key].steps.length === HSKK_LESSONS.en[key].steps.length);
+    check("speaking course: every part of every HSKK level has a lesson in Indonesian and English (task, what the rater listens for, steps, traps, pace, home practice, sentences) and each level has its preparation plan, rules, exam day and routine",
+      gaps46.length === 0 && sameKeys46 && translated46 && Object.keys(HSKK_LESSONS.en).length === 8, gaps46.join(", "));
+
+    // 2. The course page and the way to it from the Exam page.
+    state.lang = "en";
+    state.hskkLevel = "advanced";
+    state.hskkCourse = {};
+    state.hskkSeen = {};
+    const pageOk46 = await go46("exam/hskk-course", ".hkc-lessons");
+    const rows46 = [...view.querySelectorAll(".hkc-lessons .c3-row")];
+    const page46 = {
+      rows: rows46.map((row) => row.getAttribute("href")).join(" "),
+      fresh: view.querySelectorAll(".hkc-lessons .pill.c3-new").length,
+      count: (document.getElementById("hkc-count") || {}).textContent || "",
+      next: (document.getElementById("hkc-continue") || { getAttribute: () => "" }).getAttribute("href"),
+      table: view.querySelectorAll(".hkc-numbers tbody tr").length,
+      total: (view.querySelector(".hkc-numbers tfoot") || {}).textContent || "",
+      prep: view.querySelectorAll(".hkc-prep li").length, rules: view.querySelectorAll(".hkc-rules li").length,
+      day: view.querySelectorAll(".hkc-day li").length, loop: view.querySelectorAll(".hkc-loop li").length,
+      limits: Boolean(view.querySelector(".hkc-limits")), levels: view.querySelectorAll("[data-hkc-level]").length,
+    };
+    const homeOk46 = await go46("exam", "#hskk-course-open");
+    const homeLink46 = document.getElementById("hskk-course-open");
+    check("speaking course: its page lists one lesson per part with the test in numbers, the preparation plan, the rules, the exam day and a routine, and the Exam page links to it with the lessons passed",
+      pageOk46 && page46.rows === "#exam/hskk-course/advanced/1 #exam/hskk-course/advanced/2 #exam/hskk-course/advanced/3" && page46.fresh === 3
+      && page46.count.includes("0 / 3") && page46.next === "#exam/hskk-course/advanced/1" && page46.table === 4 && page46.total.includes("100")
+      && page46.prep >= 4 && page46.rules >= 6 && page46.day >= 4 && page46.loop >= 4 && page46.limits && page46.levels === 3
+      && homeOk46 && homeLink46.getAttribute("href") === "#exam/hskk-course/advanced" && homeLink46.textContent.includes("0 / 3"),
+      JSON.stringify(page46).slice(0, 300));
+
+    // 3. A lesson page: the method, the sentences, a worked example with its answer folded, the drill.
+    const pictureOk46 = await go46("exam/hskk-course/intermediate/2", ".hkc-method");
+    const pictureItem46 = HSKK_PAPERS.intermediate.parts[1].items[0];
+    const answer46 = view.querySelector(".hkc-example details.c3-answer");
+    const picture46 = {
+      steps: view.querySelectorAll(".hkc-method ol li").length, traps: view.querySelectorAll(".hkc-method ul li").length,
+      phrases: view.querySelectorAll(".hkc-phrase-list li").length, scene: view.querySelectorAll(".hkc-example .hk-scene svg").length,
+      folded: Boolean(answer46) && !answer46.open && answer46.textContent.includes(pictureItem46.model.slice(0, 12)),
+      start: (document.getElementById("hkc-start") || { getAttribute: () => "" }).getAttribute("href"),
+      prep: hskkCoursePrep("intermediate", "picture"), nav: view.querySelectorAll(".c3-nav a").length,
+    };
+    const retellOk46 = await go46("exam/hskk-course/advanced/1", ".hkc-method");
+    const retellItem46 = HSKK_PAPERS.advanced.parts[0].items[0];
+    const retell46 = {
+      listen: Boolean(view.querySelector('.hkc-example > [data-hkc-play="q"]')),
+      hidden: !view.querySelector(".hkc-example .hk-passage") && view.querySelector(".hkc-example details").textContent.includes(retellItem46.zh.slice(0, 12)),
+      prep: hskkCoursePrep("advanced", "retell"), read: hskkCoursePrep("advanced", "read"), open: hskkCoursePrep("advanced", "open"),
+    };
+    await go46("exam/hskk-course/advanced/9", ".back-link");
+    const missing46 = view.textContent.includes(hct("notFound")) && !view.querySelector(".hkc-method");
+    check("speaking course: a lesson shows the method, reusable sentences, a worked example from Set A with the answer folded (the picture for a picture task, a listen button for a heard task) and its drill; a lesson that does not exist says so",
+      pictureOk46 && picture46.steps >= 4 && picture46.traps >= 3 && picture46.phrases >= 5 && picture46.scene >= 1 && picture46.folded
+      && picture46.start === "#exam/hskk-course/intermediate/2/go" && picture46.prep === 5 && picture46.nav === 2
+      && retellOk46 && retell46.listen && retell46.hidden && retell46.prep === 0 && retell46.read === 3 && retell46.open === 7 && missing46,
+      `${JSON.stringify(picture46)} ${JSON.stringify(retell46)} ${missing46}`);
+
+    // 4. A drill: only that part, recorded and rated like the mock, marks the lesson and is not a mock attempt.
+    const keepXp46 = state.xp;
+    const attempts46 = (state.hskkAttempts || []).length;
+    const drill46 = hskkCourseStartDrill("advanced", 1, fast46);
+    const firstIds46 = drill46.paper.drillIds.slice();
+    const intro46 = view.querySelectorAll(".ex-parts li").length === 1 && drill46.paper.parts.length === 1 && drill46.paper.parts[0].items.length === 3
+      && view.querySelector(".hk-intro").textContent.includes(hct("drillTag"));
+    drill46.controls.begin();
+    const straight46 = drill46.phase === "item";
+    await wait46(() => drill46.phase === "review", 8000);
+    const review46 = view.querySelectorAll(".hk-rev-item").length === 3 && view.querySelectorAll(".hk-review-part .hk-tips li").length >= 4;
+    view.querySelectorAll("[data-fill]").forEach((btn) => btn.click());
+    document.getElementById("hk-score").click();
+    const mark46 = ((state.hskkCourse || {}).advanced || {}).retell || {};
+    const result46 = {
+      score: (view.querySelector(".hk-score b") || {}).textContent,
+      next: (document.getElementById("hkc-next") || { getAttribute: () => "" }).getAttribute("href"),
+      back: (document.getElementById("hkc-back") || { getAttribute: () => "" }).getAttribute("href"),
+      again: Boolean(document.getElementById("hk-again")),
+    };
+    const secondIds46 = hskkCourseDrillPaper("advanced", 1).drillIds;
+    drill46.cleanup();
+    const readDrill46 = hskkCourseStartDrill("advanced", 2, fast46);
+    readDrill46.controls.begin();
+    const prepared46 = readDrill46.phase === "prep" && view.querySelectorAll(".hk-prep .hk-passage").length === 1 && readDrill46.paper.prep === 3;
+    readDrill46.cleanup();
+    check("speaking course: a drill runs one part only (a heard part starts without preparation, a printed part gets its share of it), stores the lesson's mark, adds no mock attempt, and the next drill draws other items",
+      intro46 && straight46 && review46 && mark46.n === 1 && mark46.best === 100 && mark46.last === 100
+      && (state.hskkAttempts || []).length === attempts46 && result46.score === "100" && result46.next === "#exam/hskk-course/advanced/2"
+      && result46.back === "#exam/hskk-course/advanced/1" && result46.again
+      && firstIds46.length === 3 && secondIds46.length === 3 && secondIds46.every((id) => !firstIds46.includes(id)) && prepared46,
+      `${firstIds46.join(",")} -> ${secondIds46.join(",")} | ${JSON.stringify(mark46)} ${JSON.stringify(result46)} prep ${prepared46} phase ${drill46.phase}`);
+
+    // 5. The mark shows on the course page and on the Exam page; a weak drill asks for a retry and keeps the best result.
+    hskkCourseNote("advanced", { drill: "read", drillIds: [] }, 40, 1000);
+    const weak46 = hskkCourseLessons("advanced")[1];
+    const weakPill46 = hskkCourseStatusHtml(weak46);
+    hskkCourseNote("advanced", { drill: "read", drillIds: [] }, 80, 2000);
+    hskkCourseNote("advanced", { drill: "read", drillIds: [] }, 50, 3000);
+    const kept46 = state.hskkCourse.advanced.read;
+    const progressOk46 = await go46("exam/hskk-course/advanced", ".hkc-lessons");
+    const progress46 = {
+      count: (document.getElementById("hkc-count") || {}).textContent || "",
+      green: view.querySelectorAll(".hkc-lessons .pill.green").length,
+      next: (document.getElementById("hkc-continue") || { getAttribute: () => "" }).getAttribute("href"),
+    };
+    await go46("exam", "#hskk-course-open");
+    const homeCount46 = document.getElementById("hskk-course-open").textContent;
+    check("speaking course: 60 % passes a lesson, a weaker drill is marked for a retry, the best result is kept, and the course page and the Exam page count the lessons passed",
+      !weak46.done && weakPill46.includes("red") && kept46.n === 3 && kept46.best === 80 && kept46.last === 50
+      && progressOk46 && progress46.count.includes("2 / 3") && progress46.green === 2 && progress46.next === "#exam/hskk-course/advanced/3"
+      && homeCount46.includes("2 / 3"),
+      `${JSON.stringify(kept46)} ${JSON.stringify(progress46)} ${homeCount46.trim()}`);
+
+    // 6. The full mock: tips for every part in the review, the weak part's lesson on the result, and its items count as practised.
+    state.hskkSeen = {};
+    const mock46 = hskkRun("advanced", { ...fast46, set: "A" });
+    mock46.controls.begin();
+    mock46.controls.ready();
+    await wait46(() => mock46.phase === "review", 10000);
+    const mockTips46 = view.querySelectorAll(".hk-review-part").length === 3 && view.querySelectorAll(".hk-review-part .hk-tips").length === 3;
+    view.querySelectorAll("[data-fill]").forEach((btn) => btn.click());
+    mock46.ratings["1-0"] = 0;
+    document.getElementById("hk-score").click();
+    const lessonLink46 = (document.getElementById("hk-lesson") || { getAttribute: () => "" }).getAttribute("href");
+    const afterMock46 = hskkCourseDrillPaper("advanced", 1).drillIds;
+    mock46.cleanup();
+    check("speaking course: the mock review holds the tips of each part, the result links to the lesson of the weakest part, and a drill after a Set A mock starts with the Set B items",
+      mockTips46 && lessonLink46 === "#exam/hskk-course/advanced/2" && (state.hskkAttempts || []).length === attempts46 + 1
+      && afterMock46.length === 3 && afterMock46.every((id) => id.includes("|B|")),
+      `tips ${mockTips46} link ${lessonLink46} drill ${afterMock46.join(",")} phase ${mock46.phase}`);
+
+    // 7. Two devices: the marks and the practised items are merged, not overwritten.
+    const phone46 = { hskkCourse: { advanced: { retell: { n: 2, best: 70, last: 50, at: 10 } } }, hskkSeen: { "advanced|retell|A|0": 10 } };
+    const laptop46 = { hskkCourse: { advanced: { retell: { n: 1, best: 90, last: 90, at: 20 }, read: { n: 1, best: 60, last: 60, at: 5 } } }, hskkSeen: { "advanced|retell|A|0": 30, "advanced|read|B|0": 7 } };
+    const merged46 = [mergeStates(phone46, laptop46), mergeStates(laptop46, phone46)];
+    check("speaking course: signing in on a second device merges the lesson marks (best result, number of drills, latest drill) and the items already practised",
+      merged46.every((merged) => merged.hskkCourse.advanced.retell.best === 90 && merged.hskkCourse.advanced.retell.n === 2
+        && merged.hskkCourse.advanced.retell.last === 90 && merged.hskkCourse.advanced.read.best === 60
+        && merged.hskkSeen["advanced|retell|A|0"] === 30 && merged.hskkSeen["advanced|read|B|0"] === 7)
+      && !("hskkCourse" in mergeStates({}, {})) && !("hskkSeen" in mergeStates({}, {})),
+      JSON.stringify(merged46[0].hskkCourse));
+
+    document.body.classList.remove("exam-focus", "hskk-on");
+    stopAudio();
+    state = JSON.parse(keep46);
+    saveState();
+    location.hash = "exam";
+    route();
+    await wait46(() => view.querySelector(".hskk-card"));
+  }
+
   state = JSON.parse(saved);
 
   const failed = results.filter((r) => !r.pass);

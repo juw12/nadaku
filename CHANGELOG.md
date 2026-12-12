@@ -4,6 +4,21 @@ Generated from `versions.json` by `scripts/make_changelog.py`. Do not edit by ha
 
 Built from the commit subjects and pull request titles of juw12/nadaku. It starts at v4, the first commit in the repository.
 
+## v46 - 2026-12-12: Speaking course: a lesson, a drill and tips for every part of the HSKK
+
+- Asked for: also for speaking why no lesson, strategy course, tips etc, fix this.
+- Why it was missing. The strategy course and the guide (v41, v42) were written for the written 3.0 paper only. The HSKK had the mock and one line of 'focus next' after it, and no page that teaches a part.
+- New page 'Speaking course', opened from the HSKK card on the Exam page, for Beginner, Intermediate and Advanced. Three lessons per level, one for each part of the test: repeat, answer and open questions; repeat, picture and open questions; retell, read aloud and open questions.
+- Every lesson says what the part asks, what the rater listens for, the steps to follow, the usual traps, how to pace the answer and what to practise at home.
+- Every lesson has sentences to keep ready, 68 in all, with pinyin, Indonesian and English. The read-aloud lesson lists characters with two readings and the tone changes instead.
+- Every lesson shows a worked example: an item of the test with a listen button and a model answer that stays folded until you open it.
+- Every lesson ends with a recorded drill of that one part, with the real timing. You listen back and rate yourself; 60 % marks the lesson done. The drill takes the items you practised longest ago first, from Set A and Set B, so the same item does not come back twice in a row.
+- Tips on the same page: a minute-by-minute plan for the preparation time of each level, 8 rules of the recording, 5 points for the exam day (with the three questions asked before part 1) and a 5-step practice routine.
+- The review of the mock now has the tips of each part folded under its recording, and the result links to the lesson of your weakest part.
+- The lesson marks and the record of practised items are saved with your progress and merged between devices when you have an account.
+- Limits: no new speaking items were written, so the HSKK still has two sets, A and B, and the drills go round their items. The lessons are general method for a speaking test and not an official marking scheme. The score is still your own rating; the app does not judge pronunciation.
+- 7 new checks (276 in all).
+
 ## v45 - 2026-12-12: No more repeats: a paper is drawn from what you have not answered yet, and a much bigger HSK 6 bank
 
 - Asked for: why I still see repeated questions for HSK 3.0; fix this, make it many types so I do not keep repeating questions I already know the answer of.

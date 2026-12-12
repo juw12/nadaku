@@ -56,6 +56,7 @@ const HSKK_TEXT = {
     focus_read: "Baca pelan dan jelas; jaga nada tiap suku kata dan berhenti sejenak di koma.",
     part: "Bagian", of: "dari", leave: "Simulasi lisan dihentikan.", items: "soal", min: "menit",
     hsk12Write: "Format resmi HSK 1–2 hanya Mendengar dan Membaca; menulis mulai di HSK 3. Bicara diuji di HSKK di bawah.",
+    course: "Kursus lisan", courseLessons: "pelajaran", courseLesson: "Buka pelajaran bagian ini",
   },
   en: {
     paperSet: "Set",
@@ -95,6 +96,7 @@ const HSKK_TEXT = {
     focus_read: "Read slowly and clearly; hold each tone and pause briefly at commas.",
     part: "Part", of: "of", leave: "Speaking mock stopped.", items: "items", min: "min",
     hsk12Write: "The official HSK 1–2 papers have only Listening and Reading; writing starts at HSK 3. Speaking is tested in the HSKK below.",
+    course: "Speaking course", courseLessons: "lessons", courseLesson: "Open the lesson for this part",
   },
 };
 
@@ -158,7 +160,13 @@ function hskkSuggestRating(kind, take) {
   return null;
 }
 
+// One load per page: two screens asking at once (a route that renders twice) must not add the scripts twice.
+let hskkLoading = null;
+
 function loadHskkData() {
+  if (hskkLoading) {
+    return hskkLoading;
+  }
   const pictures = typeof loadScriptOnce === "function" ? loadScriptOnce("pictures.js", "PICTURES") : Promise.resolve();
   const papers = typeof HSKK_PAPERS !== "undefined" ? Promise.resolve() : new Promise((resolve, reject) => {
     const script = document.createElement("script");
@@ -167,7 +175,19 @@ function loadHskkData() {
     script.onerror = () => reject(new Error("could not load hskk.js"));
     document.head.appendChild(script);
   });
-  return Promise.all([pictures, papers]);
+  // The speaking course (lessons, drills, tips in the review); the mock still runs without it.
+  const course = typeof loadScriptOnce === "function" ? loadScriptOnce("hskk_course.js", "renderHskkCourse").catch(() => null) : Promise.resolve();
+  hskkLoading = Promise.all([pictures, papers, course]).catch((error) => {
+    hskkLoading = null;
+    throw error;
+  });
+  return hskkLoading;
+}
+
+// Lessons of the speaking course passed at a level (a lesson is one part of the test; 60 % passes).
+function hskkCourseDone(levelId) {
+  const marks = ((state.hskkCourse && typeof state.hskkCourse === "object" ? state.hskkCourse : {})[levelId]) || {};
+  return HSKK_META[levelId].parts.filter(([kind]) => marks[kind] && marks[kind].best >= 60).length;
 }
 
 // ---------- exam home card ----------
@@ -196,6 +216,7 @@ function hskkHomeCardHtml(hskLevel, nadaTag = "") {
     </table></details>
     <p class="small muted">${ht("passLine")}: <b>60</b> / 100 · ${ht("forHsk")} ${meta.hsk}${last ? ` · ${ht("last")}: <b>${last.total}</b>` : ""}</p>
     <a class="btn block${nadaTag ? " nada-pick" : " ghost"}" id="hskk-start" href="#exam/hskk-${levelId}">${icon("mic", 18)} ${ht("start")}${nadaTag}</a>
+    <a class="btn ghost block" id="hskk-course-open" href="#exam/hskk-course/${levelId}">${icon("book", 18)} ${ht("course")} · ${hskkCourseDone(levelId)} / ${meta.parts.length} ${ht("courseLessons")}</a>
   </section>`;
 }
 
@@ -337,6 +358,26 @@ function hskkStartTake(mic, target, onLevel) {
 let hskkSession = null;
 
 function renderHskkScreen(arg) {
+  if (arg === "hskk-course") {
+    // The router hands over the first part of the address only; level, lesson and drill follow it.
+    const address = location.hash;
+    view.innerHTML = `<h1>${ht("course")}</h1><p class="muted">${typeof et === "function" ? et("loading") : "…"}</p>`;
+    loadHskkData()
+      .then(() => {
+        if (location.hash !== address) {
+          return;
+        }
+        if (typeof renderHskkCourse === "function") {
+          renderHskkCourse(address.slice("#exam/hskk-course".length));
+        } else {
+          location.hash = "#exam";
+        }
+      })
+      .catch(() => {
+        view.innerHTML = `<h1>${ht("course")}</h1><div class="card"><p>${esc(t("noAudio"))}</p></div>`;
+      });
+    return;
+  }
   const levelId = String(arg).replace("hskk-", "");
   if (!HSKK_LEVELS.includes(levelId)) {
     location.hash = "#exam";
@@ -355,22 +396,24 @@ function renderHskkScreen(arg) {
 }
 
 // opts.speed < 1 shortens every timer (tests); opts.noMic skips the microphone.
+// opts.paper runs a given paper instead of the set (a course drill: one part, paper.drill names it); opts.route is its address.
 function hskkRun(levelId, opts = {}) {
   if (hskkSession) {
     hskkSession.cleanup();
   }
   const paperSet = opts.set || hskkSet();
-  const paper = (paperSet === "B" && typeof HSKK_PAPERS_B !== "undefined" ? HSKK_PAPERS_B : HSKK_PAPERS)[levelId];
+  const paper = opts.paper || (paperSet === "B" && typeof HSKK_PAPERS_B !== "undefined" ? HSKK_PAPERS_B : HSKK_PAPERS)[levelId];
   const speed = opts.speed || 1;
   const voiceLevel = HSKK_VOICE_LEVEL[levelId];
-  const route = `#exam/hskk-${levelId}`;
+  const route = opts.route || `#exam/hskk-${levelId}`;
   const session = {
     levelId, paper, partIndex: 0, itemIndex: 0, takes: {}, ratings: {}, suggested: {}, phase: "intro",
     mic: null, timer: null, take: null, token: 0,
   };
   hskkSession = session;
   const lang = state.lang === "id" ? "id" : "en";
-  const levelName = `HSKK ${ht(levelId)} · ${ht("paperSet")} ${paperSet}`;
+  const levelName = paper.drill ? `HSKK ${ht(levelId)} · ${paper.label}` : `HSKK ${ht(levelId)} · ${ht("paperSet")} ${paperSet}`;
+  const itemCount = paper.parts.reduce((sum, p) => sum + p.items.length, 0);
 
   const onHashChange = () => {
     if (location.hash !== route && hskkSession === session) {
@@ -460,8 +503,8 @@ function hskkRun(levelId, opts = {}) {
     view.innerHTML = `
       <div class="ex-intro card hk-intro">
         <p class="eyebrow">${levelName} · ${ht("forHsk")} ${HSKK_META[levelId].hsk}</p>
-        <h1>${ht("card")}</h1>
-        <p class="ex-intro-meta">${HSKK_META[levelId].items} ${ht("items")} · ${paper.minutes} ${ht("min")} · ${ht("passLine")} 60 / 100</p>
+        <h1>${paper.drill ? ht(paper.drill) : ht("card")}</h1>
+        <p class="ex-intro-meta">${itemCount} ${ht("items")} · ${paper.minutes} ${ht("min")} · ${ht("passLine")} 60 / 100</p>
         <ol class="ex-parts">${paper.parts.map((p) => `<li><b lang="zh-CN">${HSKK_PART_ZH[p.part]}</b> <span class="muted">${ht(p.kind)} · ${p.items.length} ${ht("items")} · ${p.minutes} ${ht("min")}</span><br><span class="small">${insFor(p.kind)}</span></li>`).join("")}</ol>
         <p class="small muted">${hasMicApi ? ht("introMic") : ht("introNoMic")} ${ht("introStay")}</p>
         <button class="btn block" id="hk-begin">${icon("mic", 18)} ${ht("begin")}</button>
@@ -474,12 +517,21 @@ function hskkRun(levelId, opts = {}) {
         hskkCloseMic(session.mic);
         return;
       }
-      prep();
+      start();
     };
   }
 
+  // A part that is only heard has no preparation time (a drill of it starts straight away).
+  function start() {
+    if (paper.prep) {
+      prep();
+    } else {
+      showItem();
+    }
+  }
+
   function prepMaterials() {
-    return paper.parts.slice(1).map((p, offset) => `
+    return (paper.drill ? paper.parts : paper.parts.slice(1)).map((p) => `
       <div class="hk-prep-part"><p class="hk-part-label"><b lang="zh-CN">${HSKK_PART_ZH[p.part]}</b> · ${ht(p.kind)}</p>
         ${p.items.map((it) => promptHtml(p.kind, it, true)).join("")}</div>`).join("");
   }
@@ -490,7 +542,7 @@ function hskkRun(levelId, opts = {}) {
       <div class="card hk-prep">
         <p class="eyebrow">${levelName}</p>
         <div class="row hk-prep-head"><h1>${ht("prepTitle")}</h1><span class="spacer"></span><span class="hk-clock" id="hk-clock">${clock(paper.prep * 60)}</span></div>
-        <p class="small muted">${ht("prepLead")}</p>
+        <p class="small muted">${paper.prepLead || ht("prepLead")}</p>
         ${prepMaterials()}
         <button class="btn block" id="hk-ready">${ht("prepReady")}</button>
       </div>`;
@@ -667,6 +719,7 @@ function hskkRun(levelId, opts = {}) {
           <div class="row"><h2 class="h3"><span lang="zh-CN">${HSKK_PART_ZH[p.part]}</span> · ${ht(p.kind)}</h2><span class="spacer"></span>
             <button class="btn ghost small" data-fill="${partIdx}" data-v="${max}">${ht("fillAll")}: ${(max === 2 ? ht("r2") : ht("r4"))[max]}</button></div>
           <details class="hk-rubric"><summary class="small">${ht("rubricHow")}</summary><p class="small muted tight">${max === 2 ? ht("rubric2") : ht("rubric4")}</p></details>
+          ${typeof hskkCourseTipsHtml === "function" ? hskkCourseTipsHtml(levelId, p.kind) : ""}
           <ol class="hk-rev-list">${p.items.map((it, i) => reviewItemHtml(p, partIdx, it, i)).join("")}</ol>
         </section>`;
       }).join("")}
@@ -731,6 +784,15 @@ function hskkRun(levelId, opts = {}) {
     view.onclick = null;
     session.phase = "result";
     const score = hskkScore(paper, session.ratings);
+    if (paper.drill && typeof hskkCourseNote === "function") {
+      // A drill of the speaking course: it marks its lesson and is not kept as a mock attempt.
+      hskkCourseNote(levelId, paper, score.total);
+      addXP(Math.max(1, Math.round(score.total / 20)));
+      saveState();
+      view.innerHTML = hskkCourseResultHtml(levelId, paper, score);
+      document.getElementById("hk-again").onclick = () => hskkCourseStartDrill(levelId, paper.parts[0].part, opts);
+      return;
+    }
     // Weakest part by share of its points; ties go to the earlier part (it comes first in the test).
     const weakIndex = paper.parts.reduce((best, p, i) => (score.parts[i] / p.points < score.parts[best] / paper.parts[best].points ? i : best), 0);
     const weakPart = paper.parts[weakIndex];
@@ -738,6 +800,9 @@ function hskkRun(levelId, opts = {}) {
       level: levelId, set: paperSet, date: Date.now(), total: score.total, passed: score.passed, parts: score.parts,
     }].slice(-20);
     addXP(Math.max(1, Math.round(score.total / 10)));
+    if (typeof hskkCourseSeenPaper === "function") {
+      hskkCourseSeenPaper(levelId, paperSet, paper);
+    }
     saveState();
     view.innerHTML = `
       <div class="card center hk-result">
@@ -754,6 +819,7 @@ function hskkRun(levelId, opts = {}) {
         <p class="eyebrow">${ht("focusTitle")}</p>
         <h2 class="h3"><span lang="zh-CN">${HSKK_PART_ZH[weakPart.part]}</span> · ${ht(weakPart.kind)} <span class="muted small">${score.parts[weakIndex]} / ${weakPart.points}</span></h2>
         <p class="small">${ht("focus_" + weakPart.kind)}</p>
+        ${typeof renderHskkCourse === "function" ? `<a class="btn small" id="hk-lesson" href="#exam/hskk-course/${levelId}/${weakPart.part}">${icon("book", 16)} ${ht("courseLesson")}</a>` : ""}
         <a class="btn ghost small" href="#talk">${icon("mic", 16)} ${ht("practiceTalk")}</a>
       </section>
       ${typeof guideNextHtml === "function" ? guideNextHtml() : ""}
@@ -767,7 +833,7 @@ function hskkRun(levelId, opts = {}) {
   session.controls = {
     begin: () => {
       session.mic = null;
-      prep();
+      start();
     },
     ready: () => showItem(),
     next: () => {

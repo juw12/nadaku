@@ -1079,6 +1079,18 @@ body.hskk-on .nada-fab { display: none; }
 .hk-focus { margin-top: 14px; }
 .hk-focus .h3 { margin: 2px 0 6px; }
 .hk-focus p.small { margin: 0 0 10px; }
+/* Speaking course (HSKK): the lesson pages reuse the 3.0 course layout; only these parts are its own. */
+.hk-focus .btn.small { margin: 0 6px 6px 0; }
+.hskk-card #hskk-course-open { margin-top: 8px; }
+.hk-tips .guide-list { margin-top: 6px; }
+.hkc-numbers .paper-table .num { width: 64px; }
+.hkc-phrase-list { list-style: none; margin: 8px 0 0; padding: 0; }
+.hkc-phrase-list li { border-top: 1px solid var(--line); padding: 8px 0 2px; }
+.hkc-phrase-list .hk-rev-text { overflow-wrap: anywhere; }
+.hkc-example .hk-scene, .hkc-example .hk-passage { margin: 6px 0 8px; }
+.hkc-py { line-height: 1.7; color: var(--muted); overflow-wrap: anywhere; }
+.hkc-limits { margin: 14px 0; max-width: 70ch; }
+.hkc-result .small { max-width: 46ch; margin-left: auto; margin-right: auto; }
 .hk-result-actions { justify-content: center; gap: 22px; margin-top: 14px; }
 .btn-text {
   background: none;

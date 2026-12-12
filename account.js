@@ -377,6 +377,13 @@ function mergeStates(local, remote, base = null) {
   if (local.course3 || remote.course3) {
     merged.course3 = accountMergeCourse3(local.course3, remote.course3);
   }
+  // The speaking course: the same shape of marks (level, part, mark), and when each speaking item was last practised.
+  if (local.hskkCourse || remote.hskkCourse) {
+    merged.hskkCourse = accountMergeCourse3(local.hskkCourse, remote.hskkCourse);
+  }
+  if (local.hskkSeen || remote.hskkSeen) {
+    merged.hskkSeen = accountMaxMap(local.hskkSeen, remote.hskkSeen);
+  }
   merged.onboarded = Boolean(local.onboarded || remote.onboarded);
   merged.touched = Math.max(local.touched || 0, remote.touched || 0);
   if (localEpoch) {

@@ -37,15 +37,37 @@ def js_object(name, marker):
 
 # exam_h3.js (level 6) is written as code, not as data: the parts fed here are described by hand.
 COMPOSE_KEYS = {"kind": "compose", "prompt": "", "points": [], "sample": "", "id": "", "en": "", "ex_id": "", "ex_en": ""}
+CHOOSE = ["Pilih jawaban yang benar.", "Choose the correct answer."]
+GROUP_KEYS = {"kind": "mc_group", "opts": 4, "gist": True, "id": "", "en": "",
+              "items": [{"q": "", "opts": [], "ans": 0, "ex_id": "", "ex_en": ""}]}
+# A pool of single questions and a text with its questions: the count is free (the paper takes what it needs).
+FREE_COUNT = {"mc", "mc_group"}
 HSK6 = {
     "level": 6, "total": 300, "pass": 180, "plays": 1,
     "sections": [
-        {"id": "R", "minutes": 40, "parts": [{
-            "part": 1, "kind": "cloze",
-            "ins": ["Pilih kata yang tepat untuk setiap titik-titik.", "Choose the right word for each blank."],
-            "blocks": [{"kind": "cloze", "gist": True, "passage": [], "id": "", "en": "",
-                        "items": [{"opts": [], "ans": 0, "ex_id": "", "ex_en": ""}] * 5}],
-        }]},
+        {"id": "L", "minutes": 30, "parts": [
+            {"part": 1, "kind": "mc",
+             "ins": ["Pilih pernyataan yang sesuai dengan isi rekaman.", "Choose the statement that matches the recording."],
+             "blocks": [{"kind": "mc", "stim": "listen_consistent", "opts": 4,
+                         "items": [{"audio": [], "opts": [], "ans": 0, "id": "", "en": "", "ex_id": "", "ex_en": ""}]}]},
+            {"part": 2, "kind": "mc_group", "ins": CHOOSE,
+             "blocks": [{**GROUP_KEYS, "stim": "listen_passage", "audio": []}]},
+            {"part": 3, "kind": "mc_group", "ins": CHOOSE,
+             "blocks": [{**GROUP_KEYS, "stim": "interview", "audio": []}]},
+        ]},
+        {"id": "R", "minutes": 40, "parts": [
+            {"part": 1, "kind": "cloze",
+             "ins": ["Pilih kata yang tepat untuk setiap titik-titik.", "Choose the right word for each blank."],
+             "blocks": [{"kind": "cloze", "gist": True, "passage": [], "id": "", "en": "",
+                         "items": [{"opts": [], "ans": 0, "ex_id": "", "ex_en": ""}] * 5}]},
+            {"part": 2, "kind": "sentence_insert",
+             "ins": ["Pilih kalimat untuk setiap celah. Satu kalimat adalah pengecoh dan tidak dipakai.",
+                     "Choose the sentence for each gap. One sentence is a distractor and is not used."],
+             "blocks": [{"kind": "sentence_insert", "gist": True, "passage": [], "sents": [], "id": "", "en": "",
+                         "items": [{"ans": 0, "ex_id": "", "ex_en": ""}] * 5}]},
+            {"part": 3, "kind": "mc_group", "ins": CHOOSE,
+             "blocks": [{**GROUP_KEYS, "stim": "read_long", "passage": []}]},
+        ]},
         {"id": "W", "minutes": 45, "parts": [
             {"part": 1, "kind": "compose",
              "ins": ["Teks praktis (应用文): tulis sesuai permintaan, minimal 150 karakter.",
@@ -94,7 +116,12 @@ def check_block(where, block, like):
                 errors.append(f"{where}: the sample misses the point {group}")
         return errors
     items = block["items"]
-    if len(items) != len(like["items"]):
+    if block["kind"] in FREE_COUNT:
+        if block.get("stim") != like.get("stim"):
+            errors.append(f"{where}: stim {block.get('stim')} is not {like.get('stim')}")
+        if block["kind"] == "mc_group" and not 3 <= len(items) <= 4:
+            errors.append(f"{where}: {len(items)} questions, a text of the paper has 3 or 4")
+    elif len(items) != len(like["items"]):
         errors.append(f"{where}: {len(items)} items, the paper has {len(like['items'])}")
     for i, item in enumerate(items):
         missing = [key for key in like["items"][0] if key not in item]
@@ -107,9 +134,25 @@ def check_block(where, block, like):
             spoken = to_pinyin(full).split(" ")[[ch for ch in full if not ch.isspace()].index(item["ans"])]
             if spoken != item["py"] and not (item["ans"] == "宜" and item["py"] == "yí"):
                 errors.append(f"{where} item {i + 1}: pinyin {item['py']} but the sentence reads {spoken}")
-        if block["kind"] == "cloze":
+        if block["kind"] in ("cloze", "mc", "mc_group"):
             if len(set(item["opts"])) != 4 or not 0 <= item["ans"] < 4:
                 errors.append(f"{where} item {i + 1}: four different options and a key")
+        if block["kind"] in FREE_COUNT and not (item["ex_id"] and item["ex_en"]):
+            errors.append(f"{where} item {i + 1}: no explanation")
+    if block["kind"] == "sentence_insert":
+        text = "".join(block["passage"])
+        gaps = [f"({n})" for n in range(1, len(items) + 1)]
+        keys = [item["ans"] for item in items]
+        if [gap for gap in gaps if text.count(gap) != 1]:
+            errors.append(f"{where}: each of {gaps} once in the passage")
+        if len(set(keys)) != len(keys) or not all(0 <= key < len(block["sents"]) for key in keys):
+            errors.append(f"{where}: the key {keys} must name different sentences of the list")
+        if len(block["sents"]) != len(items) + 1 or len(set(block["sents"])) != len(block["sents"]):
+            errors.append(f"{where}: one sentence more than gaps, all different")
+    if block["kind"] in FREE_COUNT:
+        keys = [item["ans"] for item in items]
+        if len(keys) >= 3 and max(keys.count(k) for k in set(keys)) > max(2, len(keys) // 2):
+            errors.append(f"{where}: the key {keys} leans on one letter")
     if block["kind"] == "cloze":
         marks = "①②③④⑤⑥⑦⑧"[:len(items)]
         text = "".join(block["passage"])

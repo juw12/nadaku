@@ -194,8 +194,9 @@ function course3StartDrill(level, lesson) {
   const paper = flattenPaper(level, EXAM_H3);
   const count = paper.sections.reduce((sum, s) => sum + s.questions.length, 0);
   // A drill draws new questions whenever the bank holds more than the fixed paper, so that paper stays unseen for a mock.
-  const mix = typeof nextMix === "function" && mixBankSize(level).total > count ? nextMix(level) : null;
-  startExam(level, "practice", [lesson.sec], EXAM_H3, null, { parts: { [lesson.sec]: lesson.parts }, mix, lesson: lesson.id });
+  const parts = { [lesson.sec]: lesson.parts };
+  const mix = typeof nextMix === "function" && mixBankSize(level).total > count ? nextMix(level, parts) : null;
+  startExam(level, "practice", [lesson.sec], EXAM_H3, null, { parts, mix, lesson: lesson.id });
 }
 
 // A worked example: the question as the paper shows it, the answer and the reason behind a tap.
@@ -433,7 +434,7 @@ function forecastEvidence(level) {
   const attempts = (state.examAttempts || []).filter((a) => a.level === level && a.set === EXAM_H3 && a.responses && Array.isArray(a.sections))
     .sort((a, b) => a.date - b.date);
   for (const attempt of attempts) {
-    if (attempt.mix && (typeof mixPaperData !== "function" || attempt.mix.v !== MIX_VERSION)) {
+    if (attempt.mix && (typeof mixUsable !== "function" || !mixUsable(level, attempt.mix))) {
       continue;
     }
     const paper = cutPaper(flattenPaper(level, EXAM_H3, attempt.mix || null), attempt.parts || null);

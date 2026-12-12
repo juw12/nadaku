@@ -436,9 +436,9 @@ function renderExamGuide() {
   });
   bind("[data-lesson-go]", (el) => {
     const lesson = lessons[Number(el.dataset.lessonGo)];
-    const mix = state.examMix && typeof nextMix === "function" && mixBankSize(level).total > paper.sections.reduce((sum, s) => sum + s.questions.length, 0)
-      ? nextMix(level) : null;
+    const parts = { [lesson.sec]: lesson.parts };
+    const mix = typeof mixWanted === "function" && mixWanted(level, paper.sections.reduce((sum, s) => sum + s.questions.length, 0)) ? nextMix(level, parts) : null;
     // The guide speaks about the 3.0 paper, so its practice opens that paper whatever format the Exam page shows.
-    startExam(level, "practice", [lesson.sec], EXAM_H3, null, { parts: { [lesson.sec]: lesson.parts }, mix });
+    startExam(level, "practice", [lesson.sec], EXAM_H3, null, { parts, mix });
   });
 }

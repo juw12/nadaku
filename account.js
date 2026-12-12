@@ -308,6 +308,22 @@ function accountMergeMistakes(a, b) {
   return merged;
 }
 
+// The history of answered exam questions ({ level: { question: [minute, right] } }): per question the later answer
+// wins; of two answers in the same minute the wrong one stays, so the question comes back sooner rather than later.
+function accountMergeSeen(a, b) {
+  const merged = {};
+  for (const level of new Set([...Object.keys(a || {}), ...Object.keys(b || {})])) {
+    merged[level] = { ...((a || {})[level] || {}) };
+    for (const [id, record] of Object.entries((b || {})[level] || {})) {
+      const mine = merged[level][id];
+      if (!mine || record[0] > mine[0] || (record[0] === mine[0] && record[1] < mine[1])) {
+        merged[level][id] = record;
+      }
+    }
+  }
+  return merged;
+}
+
 function mergeStates(local, remote, base = null) {
   const localEpoch = local.epoch || 0;
   const remoteEpoch = remote.epoch || 0;
@@ -343,6 +359,9 @@ function mergeStates(local, remote, base = null) {
   merged.examAttempts = accountMergeAttempts(local.examAttempts, remote.examAttempts);
   if (local.mistakes || remote.mistakes) {
     merged.mistakes = accountMergeMistakes(local.mistakes, remote.mistakes);
+  }
+  if (local.examSeen || remote.examSeen) {
+    merged.examSeen = accountMergeSeen(local.examSeen, remote.examSeen);
   }
   merged.hskkAttempts = accountMergeAttempts(local.hskkAttempts, remote.hskkAttempts);
   merged.badges = [...new Set([...(older.badges || []), ...(newer.badges || [])].map((badge) => JSON.stringify(badge)))].map((badge) => JSON.parse(badge));

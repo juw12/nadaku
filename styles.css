@@ -1534,6 +1534,16 @@ button.cr-pace { min-height: 32px; }
 .syl-pills { min-height: 20px; margin-bottom: 8px; }
 .syl-buttons { justify-content: center; flex-wrap: wrap; margin: 14px 0 8px; }
 .syl-buttons .btn { flex: 1 1 130px; max-width: 220px; min-height: 48px; }
+/* My word score (#exam/level) */
+.lvl-big { margin: 0 0 6px; font-size: 20px; font-weight: 700; overflow-wrap: anywhere; }
+.lvl-list { list-style: none; margin: 14px 0 0; padding: 0; display: grid; gap: 10px; }
+.lvl-row { padding: 12px 14px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); }
+.lvl-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 10px; }
+.lvl-head > b { font-size: 17px; }
+.lvl-num { margin-left: auto; font-variant-numeric: tabular-nums; }
+.lvl-bar { position: relative; }
+.lvl-bar > i { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--ink); opacity: 0.55; }
+.lvl-actions { flex-wrap: wrap; gap: 8px; margin-top: 10px; }
 @media (max-width: 420px) {
   .syl-words li { grid-template-columns: minmax(64px, auto) minmax(0, 1fr) 44px; gap: 8px; }
   .syl-say { font-size: 18px; }

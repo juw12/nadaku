@@ -2,6 +2,19 @@
   "note": "Built from the commit subjects and pull request titles of juw12/nadaku. It starts at v4, the first commit in the repository.",
   "releases": [
     {
+      "version": "50",
+      "date": "2026-12-12",
+      "title": "My word score: how much of each HSK 3.0 word list you know, and the level that follows from it",
+      "changes": [
+        "Asked for: judge which syllabus words I know and which I don't, score me, let me raise the score by checking the words that are unknown for me, and say what HSK level I am.",
+        "New page 'My word score' (#exam/level, a chip on the Exam page and a link on the flashcards page). For each level from HSK 1 to HSK 7–9 it shows how many words of the syllabus list you marked 'know', how many 'don't know' and how many are not marked yet, with a bar, and two totals: HSK 1 to 6 (5,463 words) and all seven lists.",
+        "The page says a vocabulary level in one line: the highest level where you know at least 80% of its words and of every level below it. It also says the level you would reach if the words not marked yet turned out to be known, and how many more words the next level needs.",
+        "The flashcards have a new choice 'Not marked'. It shows only the words that have no mark yet, so the score goes up by checking exactly the words nobody has judged; 'Don't know only' stays for learning them. Each row of the score page has a button that opens these cards for that level.",
+        "The 80% line is Nadaku's own rule of thumb for word knowledge. It is not an exam result: listening, reading, writing and speaking are not measured by it.",
+        "315 automated checks (4 new). Service worker cache nadaku-core-v54."
+      ]
+    },
+    {
       "version": "49",
       "date": "2026-12-12",
       "title": "The HSK 3.0 syllabus inside Nadaku: flashcards with know and don't know, every list of all seven levels, and the PDF library",

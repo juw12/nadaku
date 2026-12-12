@@ -1003,7 +1003,7 @@ const TABS = [
 // Which tab is lit on a screen that is not a tab itself.
 const TAB_OF = {
   learn: "vocab", review: "vocab",
-  tones: "practice", write: "practice", talk: "practice", indo: "practice",
+  sprint: "practice", tones: "practice", write: "practice", talk: "practice", indo: "practice",
   course: "exam",
   stats: "me", versions: "me",
 };
@@ -1130,6 +1130,7 @@ function route() {
     talk: renderTalk,
     exam: renderExam,
     practice: renderPractice,
+    sprint: renderSprint,
     me: renderSettings,
     stats: renderStats,
     indo: renderIndo,
@@ -1152,6 +1153,7 @@ function route() {
   view.innerHTML = "";
   window.scrollTo(0, 0);
   document.body.dataset.route = screens[name] ? name : "home";
+  document.body.classList.toggle("choosing-level", screen === renderOnboarding);
   screen(arg);
   if (typeof guideMountFab === "function") {
     guideMountFab(screens[name] ? name : "home");
@@ -1189,6 +1191,7 @@ function renderOnboarding() {
       <button class="btn ${state.lang === "en" ? "" : "ghost"} small" data-lang="en">English</button>
     </div>
     <h1>${t("chooseLevel")}</h1>
+    <p class="sub">${sprintText("Baru mulai? Pilih HSK 1. Level bisa diubah di Profil.", "New to Mandarin? Start at HSK 1. Change levels anytime in Profile.")}</p>
     <div class="grid3">
       ${LEVELS.map((lv) => `<button class="card tile level-tile" data-level="${lv}"><b>HSK ${lv}</b><span>${wordsAtLevel(lv).length} ${t("levelWords")}</span></button>`).join("")}
     </div>
@@ -1287,7 +1290,7 @@ function mascotSay(mood, text, size = 64) {
 
 // ---------- Continue: what is unfinished, one press away (Home and Practice) ----------
 // The version shown in Profile. The newest entry of versions.json must carry the same number (a self-test checks it).
-const APP_VERSION = "52";
+const APP_VERSION = "53";
 const CONTINUE_TEXT = {
   id: {
     title: "Lanjutkan dari terakhir", go: "Lanjutkan", course: "Kursus HSK 6",
@@ -1564,7 +1567,8 @@ function renderHome() {
   const levelLearned = levelWords.filter((w) => state.cards[w.hanzi]).length;
 
   view.innerHTML = `
-    <div class="row page-head"><h1>${t("greeting")}</h1></div>
+    <div class="row page-head"><h1>${t("greeting")}</h1>
+      ${sprintLink()}</div>
     <div class="home-grid">
     <div class="home-main">${continueCardHtml()}${guideCardHtml(now)}</div>
     <aside class="home-side">
@@ -1588,6 +1592,7 @@ function renderHome() {
       ${examCountdownHtml(levelWords.length - levelLearned)}
     </section>
 
+    ${sprintLink()}
     ${syncNoteHtml(true)}
     </aside>
     </div>`;
@@ -1623,8 +1628,9 @@ function renderPractice() {
   const openMistakeCount = typeof mistakeCounts === "function" ? mistakeCounts().open : 0;
   view.innerHTML = `
     <h1>${t("practice")}</h1>
-    <p class="sub">${t("practiceLead")}</p>
     ${continueCardHtml()}
+    ${sprintLink()}
+    <h2 class="h3">${sprintText("Pilih keterampilan", "Choose a skill")}</h2>
     <nav class="card menu-list" aria-label="${t("practice")}">
       ${menuItemHtml("#tones", icon("tone", 22), t("tones"), weak ? `${t("weakTone")}: ${weak}` : t("toneDesc"))}
       ${menuItemHtml("#write", icon("pen", 22), t("write"), t("writeDesc"))}

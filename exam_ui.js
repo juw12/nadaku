@@ -1503,7 +1503,7 @@ function examPickFor(paper, dayIndex) {
   return ids[((dayIndex % ids.length) + ids.length) % ids.length];
 }
 
-function renderExamHome() {
+function renderExamHome(currentPanel) {
   const level = examLevels().includes(state.examLevel) ? state.examLevel : state.level;
   const paper = flattenPaper(level);
   const progress = loadExamProgress();
@@ -1537,14 +1537,30 @@ function renderExamHome() {
   const seenCounts = mixReady && typeof mixSeenCounts === "function" ? mixSeenCounts(level) : null;
   view.innerHTML = `
     <h1>${et("title")}</h1>
-    <p class="muted lead">${et("lead")}</p>
+
     <div class="seg" role="radiogroup" aria-label="HSK">
-      ${examLevels().map((lv) => `<button class="seg-btn ${lv === level ? "on" : ""}" role="radio" aria-checked="${lv === level}" data-level="${lv}">${hskName(lv)}</button>`).join("")}
+      ${examLevels().map((lv) => `<button class="seg-btn ${lv === level ? "on" : ""}" role="radio" aria-checked="${lv === level}" data-level="${lv}">HSK <span>${levelName(lv)}</span></button>`).join("")}
     </div>
-    <nav class="jump-row" aria-label="${et("jump")}">
-      <button class="jump" type="button" data-jump=".paper-card">${et("jumpSim")}</button>
-      <button class="jump" type="button" data-jump=".practice-card">${et("jumpPractice")}</button>
-      ${typeof hskkHomeCardHtml === "function" ? `<button class="jump" type="button" data-jump=".hskk-card">${et("jumpSpeak")}</button>` : ""}
+    ${progress ? `
+      <div class="card resume-card">
+        <div><b>${et("resume")}: ${hskName(progress.level)} · ${examSetLabel(progress.set)}</b>
+          <div class="muted small">${examModeLabel(progress)} · ${sectionName(progress.sections[progress.sectionIndex])} · ${et("question")} ${progress.qIndex + 1}</div></div>
+        <div class="row"><button class="btn ghost small" id="discard">${et("discard")}</button><a class="btn small" href="#exam/go">${et("resume")}</a></div>
+      </div>` : ""}
+    ${examSetAvailable(level, EXAM_H3) && hasOldPaper(level) ? `<div class="seg format-seg" role="radiogroup" aria-label="${et("fmtLabel")}">
+        ${[["2", "fmt2"], ["3", "fmt3"]].map(([format, key]) => `<button class="seg-btn ${(h3 ? "3" : "2") === format ? "on" : ""}" role="radio" aria-checked="${(h3 ? "3" : "2") === format}" data-format="${format}">${et(key)}</button>`).join("")}
+      </div>
+      <details class="format-info"><summary>${sprintText("Apa bedanya?", "What's the difference?")}</summary>
+        <p class="small muted tight">${et("fmt3Sub")}</p></details>` : ""}
+    <div class="jump-row">
+      <nav class="exam-modes" aria-label="${et("jump")}">
+        <button data-jump=".study-panel" type="button">${sprintText("Belajar", "Study")}</button>
+        <button data-jump=".practice-card" type="button">${et("jumpPractice")}</button>
+        <button data-jump=".paper-card" type="button">${et("jumpSim")}</button>
+        ${typeof hskkHomeCardHtml === "function" ? `<button data-jump=".hskk-card" type="button">${et("jumpSpeak")}</button>` : ""}
+      </nav>
+      <div class="study-panel exam-panel">
+      <nav class="study-tools" aria-label="${et("jumpResources")}">
       ${level === 6 && !h3 && typeof COURSE !== "undefined" ? `<a class="jump go" href="#course">${et("jumpCourse")} ${icon("arrow", 16)}</a>` : ""}
       ${h3 && typeof renderCourse3 === "function" && typeof renderExamGuide === "function" ? `<a class="jump go" id="jump-course3" href="#exam/course">${c3t("jump")} ${icon("arrow", 16)}</a>` : ""}
       ${h3 && typeof renderExamGuide === "function" ? `<a class="jump go" id="jump-guide" href="#exam/guide">${et("jumpGuide")} ${icon("arrow", 16)}</a>` : ""}
@@ -1556,17 +1572,7 @@ function renderExamHome() {
       <a class="jump go" id="jump-official" href="#exam/official">${et("jumpOfficial")} ${icon("arrow", 16)}</a>
       <a class="jump go" id="jump-grammar" href="#exam/grammar">${et("jumpGrammar")} ${icon("arrow", 16)}</a>
       <a class="jump go" id="jump-dictation" href="#exam/dictation">${et("jumpDictation")} ${icon("arrow", 16)}</a>
-    </nav>
-    ${progress ? `
-      <div class="card resume-card">
-        <div><b>${et("resume")}: ${hskName(progress.level)} · ${examSetLabel(progress.set)}</b>
-          <div class="muted small">${examModeLabel(progress)} · ${sectionName(progress.sections[progress.sectionIndex])} · ${et("question")} ${progress.qIndex + 1}</div></div>
-        <div class="row"><button class="btn ghost small" id="discard">${et("discard")}</button><a class="btn small" href="#exam/go">${et("resume")}</a></div>
-      </div>` : ""}
-    ${examSetAvailable(level, EXAM_H3) && hasOldPaper(level) ? `<div class="seg format-seg" role="radiogroup" aria-label="${et("fmtLabel")}">
-        ${[["2", "fmt2"], ["3", "fmt3"]].map(([format, key]) => `<button class="seg-btn ${(h3 ? "3" : "2") === format ? "on" : ""}" role="radio" aria-checked="${(h3 ? "3" : "2") === format}" data-format="${format}">${et(key)}</button>`).join("")}
-      </div>
-      <p class="small muted tight">${et("fmt3Sub")}</p>` : ""}
+      </nav>
     ${readinessCardHtml(level, paper, nadaBook)}
     ${h3 && typeof forecastCardHtml === "function" && typeof renderExamGuide === "function" ? forecastCardHtml(level) : ""}
     ${h3 ? `<section class="card h3-card">
@@ -1578,6 +1584,8 @@ function renderExamHome() {
       </details>
     </section>` : typeof courseHomeCardHtml === "function" ? courseHomeCardHtml(level, nadaLesson ? nadaNext.href : "") : ""}
     ${h3 && typeof course3CardHtml === "function" && typeof renderExamGuide === "function" ? course3CardHtml(level) : ""}
+      </div>
+      <div class="exam-panel">
     <section class="card paper-card" aria-label="${hskName(level)} ${et("paper")}">
       <div class="paper-head"><h2>${hskName(level)} <span class="muted">· ${examSetLabel(paper.set)}</span></h2>
         <span class="pill">${totalItems} ${et("items")} · ${totalMinutes} ${et("min")}</span></div>
@@ -1599,6 +1607,17 @@ function renderExamHome() {
       <p class="small muted center tight">${et("startFullSub")}</p>
       ${typeof renderAnswerBook === "function" ? `<a class="btn ghost block" id="open-answers" href="#exam/answers">${icon("book", 18)} ${abt("open")}</a>` : ""}
     </section>
+    ${officialPapersHtml(level, paper.set)}
+    ${attempts.length ? `<section class="card">
+      <h2 class="h3">${et("history")}</h2>
+      <ul class="history">${attempts.map((a) => `
+        <li><span>${new Date(a.date).toLocaleDateString(state.lang === "id" ? "id-ID" : "en-GB", { day: "numeric", month: "short" })}</span>
+          <span class="hist-bar"><span style="width:${Math.round((a.total / paper.total) * 100)}%" class="${a.passed ? "ok" : ""}"></span></span>
+          <b>${a.total}</b><span class="pill tiny ${a.passed ? "green" : ""}">${a.passed ? et("pass") : et("fail")}</span></li>`).join("")}</ul>
+    </section>` : ""}
+    <p class="small muted note">${h3 ? et("note3").replace("{n}", levelName(level)).replace("{count}", totalItems) : et("note")}</p>
+    </div>
+    <div class="exam-panel">
     <section class="card practice-card" aria-label="${et("choose")}">
       <h2 class="h3">${et("practice")}</h2>
       <p class="small muted tight">${et("practiceSub")}</p>
@@ -1623,45 +1642,43 @@ function renderExamHome() {
         <button class="btn ghost block" type="button" id="pick-practice">${et("pickPractice")}</button>
       </details>
     </section>
+    <a class="btn ghost block" href="#exam/quick">${icon("review", 18)} ${et("quick")}</a>
+    </div>
+    <div class="exam-panel">
     ${typeof hskkHomeCardHtml === "function" ? hskkHomeCardHtml(level, nadaSection === "S" ? nextTag : "") : ""}
-    ${officialPapersHtml(level, paper.set)}
-    ${attempts.length ? `<section class="card">
-      <h2 class="h3">${et("history")}</h2>
-      <ul class="history">${attempts.map((a) => `
-        <li><span>${new Date(a.date).toLocaleDateString(state.lang === "id" ? "id-ID" : "en-GB", { day: "numeric", month: "short" })}</span>
-          <span class="hist-bar"><span style="width:${Math.round((a.total / paper.total) * 100)}%" class="${a.passed ? "ok" : ""}"></span></span>
-          <b>${a.total}</b><span class="pill tiny ${a.passed ? "green" : ""}">${a.passed ? et("pass") : et("fail")}</span></li>`).join("")}</ul>
-    </section>` : ""}
-    <p class="small muted note">${h3 ? et("note3").replace("{n}", levelName(level)).replace("{count}", totalItems) : et("note")}</p>
-    <a class="btn ghost block" href="#exam/quick">${icon("review", 18)} ${et("quick")}</a>`;
-  // The page is long; these buttons bring one of its parts to the top.
-  bind("[data-jump]", (el) => {
-    const part = view.querySelector(el.dataset.jump);
-    if (part) {
-      const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-      part.scrollIntoView({ behavior: calm ? "auto" : "smooth", block: "start" });
-    }
-  });
+    </div>
+    </div>`;
+  // Keep the selected task across changes of level, format, question bank or speaking set.
+  // Panels stay mounted so choosing another task doesn't throw away part selections.
+  let selected = currentPanel || (nadaSection ? ".practice-card" : nadaHere && nadaNext.full ? ".paper-card" : ".study-panel");
+  const selectPanel = target => {
+    selected = target;
+    const panel = view.querySelector(target).closest(".exam-panel");
+    view.querySelectorAll(".exam-panel").forEach(el => { el.hidden = el !== panel; });
+    view.querySelectorAll("[data-jump]").forEach(el => el.setAttribute("aria-pressed", String(el.dataset.jump === target)));
+  };
+  bind("[data-jump]", el => selectPanel(el.dataset.jump));
+  selectPanel(selected);
   bind("[data-set]", (el) => {
     state.examSet = el.dataset.set;
     saveState();
-    renderExamHome();
+    renderExamHome(selected);
   });
   bind("[data-format]", (el) => {
     state.examFormat = el.dataset.format;
     saveState();
-    renderExamHome();
+    renderExamHome(selected);
   });
   bind(".seg-btn[data-level]", (el) => {
     state.examLevel = Number(el.dataset.level);
     saveState();
-    renderExamHome();
+    renderExamHome(selected);
   });
   const discard = document.getElementById("discard");
   if (discard) {
     discard.onclick = () => {
       saveExamProgress(null);
-      renderExamHome();
+      renderExamHome(selected);
     };
   }
   bind("[data-ready-practice]", (el) => startExam(level, "practice", [el.dataset.readyPractice], paper.set, null, { mix: mixOfSection(el.dataset.readyPractice) }));
@@ -1672,7 +1689,7 @@ function renderExamHome() {
     mixSwitch.onchange = () => {
       state.examFixed = !mixSwitch.checked;
       saveState();
-      renderExamHome();
+      renderExamHome(selected);
     };
   }
   // The part picker: any set of parts, as a timed partial mock or as practice with the answers shown.
@@ -1728,7 +1745,7 @@ function renderExamHome() {
   document.getElementById("pick-practice").onclick = () => pickStart(false);
   pickRefresh();
   if (typeof hskkBindHome === "function") {
-    hskkBindHome(renderExamHome);
+    hskkBindHome(() => renderExamHome(selected));
   }
 }
 

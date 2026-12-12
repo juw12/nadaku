@@ -2,6 +2,16 @@
   "note": "Built from the commit subjects and pull request titles of juw12/nadaku. It starts at v4, the first commit in the repository.",
   "releases": [
     {
+      "version": "53",
+      "date": "2026-12-12",
+      "title": "Quick sprint and a simpler exam desk",
+      "changes": [
+        "Home and Practice open a five-word sprint. Recall meanings and Chinese words, hear each answer and see examples where available. Resume after leaving, or retry just the misses. First-try answers earn XP without changing the review schedule.",
+        "The exam desk now shows one task at a time: Study, One section, Mock exam or Speaking. Switch without losing your selection of parts. Resume stays above all four.",
+        "Clearer level choice, more room for the daily plan and larger controls on phones. Offline cache nadaku-core-v57."
+      ]
+    },
+    {
       "version": "52",
       "date": "2026-12-12",
       "title": "Grammar practice for HSK 6 (50 points, 148 questions) and dictation",

@@ -4,6 +4,12 @@ Generated from `versions.json` by `scripts/make_changelog.py`. Do not edit by ha
 
 Built from the commit subjects and pull request titles of juw12/nadaku. It starts at v4, the first commit in the repository.
 
+## v53 - 2026-12-12: Quick sprint and a simpler exam desk
+
+- Home and Practice open a five-word sprint. Recall meanings and Chinese words, hear each answer and see examples where available. Resume after leaving, or retry just the misses. First-try answers earn XP without changing the review schedule.
+- The exam desk now shows one task at a time: Study, One section, Mock exam or Speaking. Switch without losing your selection of parts. Resume stays above all four.
+- Clearer level choice, more room for the daily plan and larger controls on phones. Offline cache nadaku-core-v57.
+
 ## v52 - 2026-12-12: Grammar practice for HSK 6 (50 points, 148 questions) and dictation
 
 - Asked for: only a name, 'HSK MAX - Học Tiếng Trung app'. Read as: compare that app with Nadaku and build what Nadaku lacks. Only the ideas of features were taken; nothing of its content was copied.

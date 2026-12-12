@@ -6805,6 +6805,56 @@
     await wait52(() => view.querySelector(".hskk-card"));
   }
 
+  // v53: the exam desk keeps part selections and the short round keeps feedback through a redraw.
+  {
+    state = { ...defaultState(), onboarded: true, lang: "en", level: 6, examLevel: 6 };
+    renderExamHome();
+    const modes = [...view.querySelectorAll(".exam-modes button")];
+    const choice = view.querySelector("[data-pick]");
+    choice.click();
+    const switches = modes.map(button => {
+      button.click();
+      return !view.querySelector(button.dataset.jump).closest(".exam-panel").hidden
+        && view.querySelectorAll(".exam-panel:not([hidden])").length === 1;
+    });
+    check("exam desk: all four tasks open independently, preserving a part selection",
+      switches.length === 4 && switches.every(Boolean) && !choice.checked);
+    const due = wordsAtLevel(6).slice(0, 4);
+    due.forEach((w, i) => { state.cards[w.hanzi] = { due: i }; });
+    const snapshot = JSON.stringify(state.cards);
+    renderSprint();
+    const round = sprintRound();
+    check("sprint: five different words with the first three overdue cards and four choices",
+      new Set(round.words).size === 5 && due.slice(0, 3).every(w => round.words.includes(w.hanzi))
+      && view.querySelectorAll("[data-index]").length === 4);
+    const answer = right => {
+      const w = BY_HANZI.get(round.queue[round.pos]);
+      const reverse = (round.pos % 2 === 1) !== round.retry;
+      const target = reverse ? w.hanzi : gloss(w);
+      [...view.querySelectorAll("[data-index]")].find(el => (el.lastChild.textContent === target) === right).click();
+    };
+    for (let i = 0; i < 5; i++) {
+      answer(i !== 0);
+      if (i === 1) {
+        renderSprint();
+        check("sprint: a redraw keeps the submitted answer without awarding it again",
+          state.xp === 2 && view.querySelector("#sp-next") && !view.querySelector("[data-index]"));
+      }
+      view.querySelector("#sp-next").click();
+    }
+    view.querySelector("#sp-more").click();
+    check("sprint: retry only the missed word", round.retry && round.queue.length === 1 && round.queue[0] === round.words[0]);
+    answer(true);
+    view.querySelector("#sp-next").click();
+    check("sprint: corrected words complete the round, no double XP and no changes to graded cards",
+      round.misses.length === 0 && round.first === 4 && state.xp === 8 && snapshot === JSON.stringify(state.cards));
+    const oldWords = round.words;
+    view.querySelector("#sp-more").click();
+    check("sprint: the next round avoids the previous five, and is available offline",
+      sprintRound().words.every(h => !oldWords.includes(h)) && (await (await fetch("sw.js")).text()).includes('"sprint.js"'));
+    keyHandler = null;
+  }
+
   state = JSON.parse(saved);
 
   const failed = results.filter((r) => !r.pass);

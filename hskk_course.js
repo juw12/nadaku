@@ -16,7 +16,7 @@ const HSKK_COURSE_TEXT = {
     backExam: "Exams", back: "Speaking course",
     progress: "{done} / {all} lessons passed", continueWith: "Continue: {name}",
     allDone: "Every lesson of this level is passed. Sit the full speaking mock next.", toMock: "Start the full speaking mock",
-    numbers: "The test in numbers", colPoints: "points (est.)",
+    numbers: "The test in numbers", colPoints: "points (est.)", colPoints3: "weight (of 100)",
     numbersNote: "{items} items, about {minutes} minutes with {prep} minutes of preparation. 60 of 100 passes.",
     lessons: "Lessons", lessonsWord: "lessons",
     prepPlan: "Plan for the {n} minutes of preparation", rules: "Rules that hold in every part", day: "On the day",
@@ -34,6 +34,8 @@ const HSKK_COURSE_TEXT = {
     s4: "Drill",
     drillSub: "{n} {items} of this part only, recorded and rated like the mock. {pass}% passes the lesson. Each drill takes the items you practised longest ago, from every set.",
     drillPrep: "With {n} minutes of preparation, as this part gets in the real test.", drillNoPrep: "No preparation: in the real test this part is only heard.",
+    drillNoPrepSeen: "No preparation: in the real test you speak as soon as the picture is shown.",
+    prepEach: "per item",
     lastBest: "Last {last}% · best {best}% · {n} drills", start: "Start the drill", again: "Drill again",
     stNew: "New", stPass: "Passed {pct}%", stRetry: "{pct}% · retry",
     prev: "Previous", next: "Next", notFound: "This lesson does not exist.",
@@ -43,7 +45,7 @@ const HSKK_COURSE_TEXT = {
     nextLesson: "Next lesson", backLesson: "Back to the lesson", drillAgain: "Drill again, new items",
     tipsTitle: "Tips for this part", lessonLink: "Open the lesson for this part",
     cardLink: "Speaking course",
-    limits3: "The format (parts, number of items, times) follows the official sample paper of the HSK 6 speaking test in HSK 3.0. The items are written for Nadaku and are not official test items, and no teacher has checked them. The four pictures are simple drawings with a line that says what they show, where the real test prints a picture story. The method is general speaking-test practice, not an official marking scale; the points per part are an estimate from the time each part takes, and scores in Nadaku come from your own ratings.",
+    limits3: "The format of HSK 3 to 6 (parts, number of items, answer and preparation times) follows the official sample papers of the HSK 3.0 speaking tests. The items are written for Nadaku: they are not official test items and no teacher has checked them. The pictures are simple drawings, with a line that says what they show folded under them; the real test prints pictures only. The pinyin is generated, compared with a second pass and read by hand, and can still have slips. The official papers print no marking scale and no points per part; cnhsk.org gives 100 points with 60 to pass. The points per part here are weights by answer time, and scores come from your own ratings and the checklist of each answer.",
     day3: "The steps before part 1 (sound check, questions that identify you) can differ from the old HSKK and between test centres. Follow the screen, and be ready to say your name, your nationality and your candidate number in Chinese.",
   },
   id: {
@@ -52,7 +54,7 @@ const HSKK_COURSE_TEXT = {
     backExam: "Ujian", back: "Kursus lisan",
     progress: "{done} / {all} pelajaran lulus", continueWith: "Lanjutkan: {name}",
     allDone: "Semua pelajaran tingkat ini sudah lulus. Berikutnya kerjakan simulasi lisan penuh.", toMock: "Mulai simulasi lisan penuh",
-    numbers: "Ujian dalam angka", colPoints: "poin (perkiraan)",
+    numbers: "Ujian dalam angka", colPoints: "poin (perkiraan)", colPoints3: "bobot (dari 100)",
     numbersNote: "{items} soal, sekitar {minutes} menit termasuk {prep} menit persiapan. Lulus dengan 60 dari 100.",
     lessons: "Pelajaran", lessonsWord: "pelajaran",
     prepPlan: "Rencana untuk {n} menit persiapan", rules: "Aturan yang berlaku di semua bagian", day: "Pada hari ujian",
@@ -70,6 +72,8 @@ const HSKK_COURSE_TEXT = {
     s4: "Latihan",
     drillSub: "{n} {items} khusus bagian ini, direkam dan dinilai seperti simulasi. Pelajaran lulus dengan {pass}%. Tiap latihan mengambil soal yang paling lama tidak kamu latih, dari semua paket.",
     drillPrep: "Dengan {n} menit persiapan, seperti jatah bagian ini di ujian asli.", drillNoPrep: "Tanpa persiapan: di ujian asli bagian ini hanya didengar.",
+    drillNoPrepSeen: "Tanpa persiapan: di ujian asli kamu berbicara begitu gambarnya muncul.",
+    prepEach: "per soal",
     lastBest: "Terakhir {last}% · terbaik {best}% · {n} latihan", start: "Mulai latihan", again: "Latihan lagi",
     stNew: "Baru", stPass: "Lulus {pct}%", stRetry: "{pct}% · ulangi",
     prev: "Sebelumnya", next: "Berikutnya", notFound: "Pelajaran ini tidak ada.",
@@ -79,7 +83,7 @@ const HSKK_COURSE_TEXT = {
     nextLesson: "Pelajaran berikutnya", backLesson: "Kembali ke pelajaran", drillAgain: "Latihan lagi, soal baru",
     tipsTitle: "Tips untuk bagian ini", lessonLink: "Buka pelajaran bagian ini",
     cardLink: "Kursus lisan",
-    limits3: "Formatnya (bagian, jumlah soal, waktu) mengikuti contoh soal resmi ujian lisan HSK 6 di HSK 3.0. Soalnya ditulis untuk Nadaku, bukan soal ujian resmi, dan belum diperiksa guru. Keempat gambar berupa gambar sederhana dengan satu baris keterangan, sedangkan ujian asli mencetak cerita bergambar. Metodenya latihan umum ujian lisan, bukan skala penilaian resmi; poin per bagian adalah perkiraan dari lamanya tiap bagian, dan nilai di Nadaku berasal dari penilaianmu sendiri.",
+    limits3: "Format HSK 3 sampai 6 (bagian, jumlah soal, waktu jawab dan waktu persiapan) mengikuti contoh soal resmi ujian lisan HSK 3.0. Soalnya ditulis untuk Nadaku: bukan soal ujian resmi dan belum diperiksa guru. Gambarnya berupa gambar sederhana, dengan satu baris keterangan yang terlipat di bawahnya; ujian asli hanya mencetak gambar. Pinyin dibuat otomatis, dibandingkan dengan pemeriksaan kedua dan dibaca manual, dan masih bisa salah. Soal resmi tidak mencetak skala penilaian maupun poin per bagian; cnhsk.org menyebut 100 poin dengan batas lulus 60. Poin per bagian di sini adalah bobot menurut waktu jawab, dan nilai berasal dari penilaianmu sendiri dan daftar periksa tiap jawaban.",
     day3: "Langkah sebelum bagian 1 (uji suara, pertanyaan untuk mengenalimu) bisa berbeda dari HSKK lama dan antar pusat ujian. Ikuti layar, dan siapkan nama, kewarganegaraan dan nomor pesertamu dalam bahasa Mandarin.",
   },
 };
@@ -272,7 +276,7 @@ const HSKK_LESSONS = {
       home: "Play a short text once (a Listening text here, a news item, a paragraph of a podcast), retell it into the recorder, then read the text and mark what was missing. Retell the same text again the next day, then take a longer one.",
     },
     picture_h6: {
-      what: "Four numbered pictures that together tell one story. You see them in the preparation time and tell the whole story in up to two minutes. There is no written question.",
+      what: "Four numbered pictures that together tell one story. You get three minutes to look at them, then you tell the whole story in up to two minutes. There is no written question.",
       rated: "That all four pictures are in the story, in their order and linked into one line of events; enough detail (who, where, why, what they feel); a clear ending; then language, pronunciation and flow. Four separate descriptions are not a story.",
       steps: [
         "Preparation, about three minutes: under each number write three key words: who and where, what happens, how they feel.",
@@ -293,7 +297,7 @@ const HSKK_LESSONS = {
       home: "Take a four-panel comic strip without words, or four photos of one day on your phone. Plan for three minutes, tell the story in two with a timer, then listen back: is every picture in it, and are the pictures linked?",
     },
     open_h6: {
-      what: "Two printed questions: usually one about your own experience or a comparison, and one about a saying or a view. The official sample paper asks how you and your parents' generation are alike and different, and what you think of 最好的投资就是投资自己. You see the questions in the preparation time and speak for up to two and a half minutes on each.",
+      what: "Two printed questions: usually one about your own experience or a comparison, and one about a saying or a view. The official sample paper asks how you and your parents' generation are alike and different, and what you think of 最好的投资就是投资自己. Each question gets its own three and a half minutes of preparation, then you speak for up to two and a half minutes.",
       rated: "A clear position, reasons that are developed, a concrete example, a logical order with linking words, accurate and varied language, pronunciation and flow. Length counts: an answer under a minute cannot show these.",
       steps: [
         "Preparation: about three and a half minutes per question. Write five lines of key words: position, reason 1, reason 2, example, other side and closing.",
@@ -500,7 +504,7 @@ const HSKK_LESSONS = {
       home: "Putar satu teks pendek sekali (teks Mendengar di sini, berita, satu paragraf podcast), ceritakan ulang ke perekam, lalu baca teksnya dan tandai yang terlewat. Ceritakan ulang teks yang sama besoknya, lalu ambil yang lebih panjang.",
     },
     picture_h6: {
-      what: "Empat gambar bernomor yang bersama-sama membentuk satu cerita. Kamu melihatnya di waktu persiapan dan menceritakan seluruh ceritanya paling lama dua menit. Tidak ada pertanyaan tertulis.",
+      what: "Empat gambar bernomor yang bersama-sama membentuk satu cerita. Kamu mendapat tiga menit untuk melihatnya, lalu menceritakan seluruh ceritanya paling lama dua menit. Tidak ada pertanyaan tertulis.",
       rated: "Keempat gambar masuk ke cerita, sesuai urutannya dan tersambung menjadi satu alur; detail yang cukup (siapa, di mana, kenapa, apa yang dirasakan); akhir yang jelas; lalu bahasa, pelafalan dan kelancaran. Empat deskripsi terpisah bukan cerita.",
       steps: [
         "Persiapan, sekitar tiga menit: di bawah tiap nomor tulis tiga kata kunci: siapa dan di mana, apa yang terjadi, apa yang dirasakan.",
@@ -521,7 +525,7 @@ const HSKK_LESSONS = {
       home: "Ambil komik empat panel tanpa kata, atau empat foto dari satu hari di ponselmu. Rencanakan tiga menit, ceritakan dalam dua menit dengan timer, lalu dengarkan lagi: apakah tiap gambar masuk, dan apakah gambarnya tersambung?",
     },
     open_h6: {
-      what: "Dua pertanyaan tercetak: biasanya satu tentang pengalamanmu sendiri atau suatu perbandingan, dan satu tentang pepatah atau pandangan. Contoh soal resmi menanyakan persamaan dan perbedaan dirimu dengan generasi orang tuamu, dan pendapatmu tentang 最好的投资就是投资自己. Kamu melihat pertanyaannya di waktu persiapan dan berbicara paling lama dua setengah menit untuk tiap pertanyaan.",
+      what: "Dua pertanyaan tercetak: biasanya satu tentang pengalamanmu sendiri atau suatu perbandingan, dan satu tentang pepatah atau pandangan. Contoh soal resmi menanyakan persamaan dan perbedaan dirimu dengan generasi orang tuamu, dan pendapatmu tentang 最好的投资就是投资自己. Tiap pertanyaan mendapat tiga setengah menit persiapan sendiri, lalu kamu berbicara paling lama dua setengah menit.",
       rated: "Sikap yang jelas, alasan yang dikembangkan, contoh konkret, urutan yang logis dengan kata penghubung, bahasa yang tepat dan bervariasi, pelafalan dan kelancaran. Panjang jawaban ikut dihitung: jawaban di bawah satu menit tidak bisa menunjukkan semua ini.",
       steps: [
         "Persiapan: sekitar tiga setengah menit per pertanyaan. Tulis lima baris kata kunci: sikap, alasan 1, alasan 2, contoh, sisi lain dan penutup.",
@@ -543,6 +547,180 @@ const HSKK_LESSONS = {
     },
   },
 };
+
+// HSK 3.0 speaking papers of HSK 3, 4 and 5. Each lesson names the lesson it is built on (the method of that part is
+// the same) and its own task, numbers and pace, taken from the official sample paper of the level.
+const HSKK_LESSONS_3 = {
+  en: {
+    repeat_h3: ["repeat", {
+      what: "Eight sentences. You hear each one once and say the same sentence back after the beep, within about ten seconds. Nothing is printed and nothing can be prepared.",
+      pace: "A sentence of this level takes 3 to 5 seconds to say and you get about 10. There is time: do not rush and do not restart.",
+    }],
+    picture_h3: [null, {
+      what: "Five single pictures, one at a time. For each one you say a few sentences about what you see, in about fifteen seconds. There is no preparation time: you speak as soon as the picture is shown.",
+      rated: "Sentences that fit the picture, complete and understandable. Two or three correct sentences are a full answer here; a list of single words is not.",
+      steps: [
+        "The moment the picture appears, find three things: who, where, doing what.",
+        "Sentence 1 is who and what, with 正在 or 在: 妈妈正在厨房里做饭。",
+        "Sentence 2 adds one detail you can see or guess: how it looks, how they feel, the weather, the time. 她做的菜看起来很好吃。",
+        "Sentence 3, if time is left, is your own link: 我也喜欢… or 我觉得…",
+        "Give people a role (妈妈, 学生, 医生, 服务员) so that every sentence has a subject.",
+        "A word you do not know: take a wider word (东西, 地方, 那个人) and keep talking.",
+      ],
+      traps: [
+        "Naming things without a verb: 苹果，桌子，书。",
+        "Thinking for ten seconds and speaking for five. Start with 图片上有… and think while you speak.",
+        "One long sentence that falls apart. Short sentences are safer.",
+        "Still talking about the last picture when the next one is on the screen.",
+      ],
+      pace: "Fifteen seconds is two or three short sentences, about five seconds each. Start within two seconds.",
+      home: "Scroll through the photos on your phone: fifteen seconds per photo, three sentences, no stopping. Ten photos a day.",
+    }],
+    open_h3: ["open_beginner", {
+      what: "Two printed questions about your own life. The official sample paper asks you to introduce a member of your family (请介绍一下你的一位家人) and what kind of work you like (你喜欢做什么样的工作). Each question gets its own three minutes of preparation, then you speak for up to a minute and a half.",
+      steps: [
+        "In the three minutes before each question write key words only, four to six, in the order you will say them.",
+        "Open by turning the question into a statement: 请介绍一下你的一位家人 becomes 我来介绍一下我的姐姐。",
+        "Give the facts in a fixed order: who or what, where or when, what you do, how you feel about it.",
+        "Join the sentences with 和, 也, 还, 因为…所以… and 但是.",
+        "Close with a feeling: 我很喜欢…。 or 我觉得…很有意思。",
+        "Time left? Add an example with 比如, or what you did last weekend.",
+      ],
+    }],
+    retell_h4: ["retell", {
+      what: "Two short passages, each heard once: a small story or a few sentences about everyday life. After each one you tell it again in your own words, within about forty seconds. Nothing is printed and nothing can be prepared.",
+      pace: "About 40 seconds per passage: four or five sentences that cover the start, the turn and the end. Begin within two seconds; there is no room for a long opening.",
+      home: "Play one short dialogue or text of the Listening part once, retell it into the recorder in 40 seconds, then read the text and mark what was missing. Do the same text again the next day.",
+    }],
+    picture_h4: ["picture_h6", {
+      what: "Three numbered pictures that together tell one story. You get three minutes to look at them, then you tell the whole story in up to two minutes. There is no written question.",
+      rated: "That all three pictures are in the story, in their order and linked into one line of events; enough detail (who, where, why, what they feel); a clear ending; then language, pronunciation and flow. Three separate descriptions are not a story.",
+      steps: [
+        "Preparation, three minutes: under each number write three key words: who and where, what happens, how they feel.",
+        "Give the main person a name or a role, and a time, before picture 1: 小王在一家公司工作。上个星期…",
+        "Picture 1 is the situation, picture 2 the problem or the turn, picture 3 the result.",
+        "Join the pictures with time and cause, never with their numbers: 有一天, 没想到, 于是, 后来, 结果.",
+        "Add what a picture cannot show: a reason (因为…), a thought (他心里想…), one line of speech (他对自己说…).",
+        "End with the result and a short lesson: 这件事让他明白了…",
+      ],
+      traps: [
+        "Saying 第一张图片…, 第二张图片… and describing each picture on its own.",
+        "A full minute on picture 1 and a rush through the other two.",
+        "Changing the main person halfway. One person, told as something that happened.",
+        "Freezing on an object you cannot name. Say what it is for (一种…的东西) or leave it out: the event matters, not the object.",
+        "Stopping at picture 3 without an ending.",
+      ],
+      pace: "Two minutes is ten to twelve sentences: 10 seconds to open, about 35 seconds for each picture, 10 seconds for the ending.",
+      home: "Take a three-panel comic strip without words, or three photos of one day on your phone. Plan for three minutes, tell the story in two with a timer, then listen back: is every picture in it, and are the pictures linked?",
+    }],
+    open_h4: ["open_intermediate", {
+      what: "Two printed questions about a plan, a choice or an experience of your own. The official sample paper asks about a holiday of seven days and about settling in at a new company. Each question gets its own three and a half minutes of preparation, then you speak for up to two minutes.",
+      steps: [
+        "In the three and a half minutes before each question write one line of key words: view, reason 1, reason 2, example, closing.",
+        "Give your view or your plan in the first sentence, with the words of the question: 如果有七天假期，我打算…",
+        "Give two reasons: 首先…, 其次…",
+        "Tell one real example from your life: 比如… or 有一次…",
+        "Close by coming back to the view: 所以我认为…",
+        "Time left? Add the other side: 当然，也有人觉得…，不过…",
+      ],
+    }],
+    retell_h5: ["retell_h6", {}],
+    picture_h5: ["picture_h4", {
+      pace: "Two minutes is twelve to fifteen sentences: 10 seconds to open, about 35 seconds for each picture, 10 seconds for the ending.",
+    }],
+    open_h5: ["open_h6", {
+      what: "Two printed questions that ask for your view with reasons: what something has changed in life, or what a saying means to you. The official sample paper asks about the influence of the internet and about 活到老，学到老. Each question gets its own three and a half minutes of preparation, then you speak for up to two and a half minutes.",
+      home: "Twice a week take a new topic (the internet, study and work, health, the city and the countryside, travel), plan it in three and a half minutes and speak for two and a half with a timer.",
+    }],
+  },
+  id: {
+    repeat_h3: ["repeat", {
+      what: "Delapan kalimat. Tiap kalimat didengar sekali, lalu kamu mengucapkan kalimat yang sama setelah bunyi bip, dalam sekitar sepuluh detik. Tidak ada yang tercetak dan tidak ada yang bisa disiapkan.",
+      pace: "Kalimat tingkat ini butuh 3 sampai 5 detik untuk diucapkan dan waktumu sekitar 10 detik. Waktunya cukup: jangan terburu-buru dan jangan mengulang dari awal.",
+    }],
+    picture_h3: [null, {
+      what: "Lima gambar tunggal, satu per satu. Untuk tiap gambar kamu mengucapkan beberapa kalimat tentang yang kamu lihat, dalam sekitar lima belas detik. Tidak ada waktu persiapan: kamu berbicara begitu gambarnya muncul.",
+      rated: "Kalimat yang cocok dengan gambarnya, lengkap dan bisa dimengerti. Dua atau tiga kalimat yang benar sudah jawaban penuh di sini; deretan kata lepas bukan jawaban.",
+      steps: [
+        "Begitu gambar muncul, cari tiga hal: siapa, di mana, sedang apa.",
+        "Kalimat 1 berisi siapa dan sedang apa, dengan 正在 atau 在: 妈妈正在厨房里做饭。",
+        "Kalimat 2 menambah satu detail yang terlihat atau bisa ditebak: bagaimana rupanya, apa yang dirasakan, cuaca, waktu. 她做的菜看起来很好吃。",
+        "Kalimat 3, kalau masih ada waktu, adalah kaitan dengan dirimu: 我也喜欢… atau 我觉得…",
+        "Beri orangnya peran (妈妈, 学生, 医生, 服务员) supaya tiap kalimat punya subjek.",
+        "Kata yang tidak kamu tahu: pakai kata yang lebih umum (东西, 地方, 那个人) dan terus bicara.",
+      ],
+      traps: [
+        "Menyebut benda tanpa kata kerja: 苹果，桌子，书。",
+        "Berpikir sepuluh detik lalu bicara lima detik. Mulai dengan 图片上有… dan berpikir sambil bicara.",
+        "Satu kalimat panjang yang berantakan. Kalimat pendek lebih aman.",
+        "Masih membicarakan gambar sebelumnya saat gambar berikutnya sudah di layar.",
+      ],
+      pace: "Lima belas detik berarti dua atau tiga kalimat pendek, sekitar lima detik per kalimat. Mulai dalam dua detik.",
+      home: "Gulir foto di ponselmu: lima belas detik per foto, tiga kalimat, tanpa berhenti. Sepuluh foto sehari.",
+    }],
+    open_h3: ["open_beginner", {
+      what: "Dua pertanyaan tercetak tentang hidupmu sendiri. Contoh soal resmi meminta kamu memperkenalkan satu anggota keluarga (请介绍一下你的一位家人) dan menanyakan pekerjaan seperti apa yang kamu suka (你喜欢做什么样的工作). Tiap pertanyaan mendapat tiga menit persiapan sendiri, lalu kamu berbicara paling lama satu setengah menit.",
+      steps: [
+        "Dalam tiga menit sebelum tiap pertanyaan tulis kata kunci saja, empat sampai enam, sesuai urutan yang akan kamu ucapkan.",
+        "Buka dengan mengubah pertanyaan menjadi pernyataan: 请介绍一下你的一位家人 menjadi 我来介绍一下我的姐姐。",
+        "Sampaikan faktanya dengan urutan tetap: siapa atau apa, di mana atau kapan, apa yang kamu lakukan, perasaanmu.",
+        "Sambungkan kalimat dengan 和, 也, 还, 因为…所以… dan 但是.",
+        "Tutup dengan perasaan: 我很喜欢…。 atau 我觉得…很有意思。",
+        "Masih ada waktu? Tambahkan contoh dengan 比如, atau yang kamu lakukan akhir pekan lalu.",
+      ],
+    }],
+    retell_h4: ["retell", {
+      what: "Dua teks pendek, masing-masing didengar sekali: cerita kecil atau beberapa kalimat tentang kehidupan sehari-hari. Setelah tiap teks kamu menceritakannya ulang dengan kata-katamu sendiri, dalam sekitar empat puluh detik. Tidak ada yang tercetak dan tidak ada yang bisa disiapkan.",
+      pace: "Sekitar 40 detik per teks: empat atau lima kalimat yang mencakup awal, titik balik dan akhirnya. Mulai dalam dua detik; tidak ada ruang untuk pembuka yang panjang.",
+      home: "Putar satu dialog atau teks pendek dari bagian Mendengar sekali, ceritakan ulang ke perekam dalam 40 detik, lalu baca teksnya dan tandai yang terlewat. Ulangi teks yang sama besoknya.",
+    }],
+    picture_h4: ["picture_h6", {
+      what: "Tiga gambar bernomor yang bersama-sama membentuk satu cerita. Kamu mendapat tiga menit untuk melihatnya, lalu menceritakan seluruh ceritanya paling lama dua menit. Tidak ada pertanyaan tertulis.",
+      rated: "Ketiga gambar masuk ke cerita, sesuai urutannya dan tersambung menjadi satu alur; detail yang cukup (siapa, di mana, kenapa, apa yang dirasakan); akhir yang jelas; lalu bahasa, pelafalan dan kelancaran. Tiga deskripsi terpisah bukan cerita.",
+      steps: [
+        "Persiapan, tiga menit: di bawah tiap nomor tulis tiga kata kunci: siapa dan di mana, apa yang terjadi, apa yang dirasakan.",
+        "Beri tokoh utama nama atau peran, dan waktu, sebelum gambar 1: 小王在一家公司工作。上个星期…",
+        "Gambar 1 adalah keadaannya, gambar 2 masalah atau titik baliknya, gambar 3 hasilnya.",
+        "Sambungkan gambar dengan waktu dan sebab, jangan dengan nomornya: 有一天, 没想到, 于是, 后来, 结果.",
+        "Tambahkan yang tidak bisa ditunjukkan gambar: alasan (因为…), pikiran (他心里想…), satu kalimat ucapan (他对自己说…).",
+        "Akhiri dengan hasilnya dan satu pelajaran singkat: 这件事让他明白了…",
+      ],
+      traps: [
+        "Mengucapkan 第一张图片…, 第二张图片… lalu mendeskripsikan tiap gambar sendiri-sendiri.",
+        "Satu menit penuh untuk gambar 1 lalu terburu-buru di dua gambar lainnya.",
+        "Mengganti tokoh utama di tengah jalan. Satu tokoh, diceritakan sebagai kejadian yang sudah terjadi.",
+        "Terhenti pada benda yang tidak kamu tahu namanya. Sebutkan gunanya (一种…的东西) atau lewati: yang penting kejadiannya, bukan bendanya.",
+        "Berhenti di gambar 3 tanpa penutup.",
+      ],
+      pace: "Dua menit berarti sepuluh sampai dua belas kalimat: 10 detik pembuka, sekitar 35 detik tiap gambar, 10 detik penutup.",
+      home: "Ambil komik tiga panel tanpa kata, atau tiga foto dari satu hari di ponselmu. Rencanakan tiga menit, ceritakan dalam dua menit dengan timer, lalu dengarkan lagi: apakah tiap gambar masuk, dan apakah gambarnya tersambung?",
+    }],
+    open_h4: ["open_intermediate", {
+      what: "Dua pertanyaan tercetak tentang rencana, pilihan atau pengalamanmu sendiri. Contoh soal resmi menanyakan libur tujuh hari dan cara menyesuaikan diri di perusahaan baru. Tiap pertanyaan mendapat tiga setengah menit persiapan sendiri, lalu kamu berbicara paling lama dua menit.",
+      steps: [
+        "Dalam tiga setengah menit sebelum tiap pertanyaan tulis satu baris kata kunci: pendapat, alasan 1, alasan 2, contoh, penutup.",
+        "Sampaikan pendapat atau rencanamu di kalimat pertama, memakai kata-kata pertanyaannya: 如果有七天假期，我打算…",
+        "Beri dua alasan: 首先…, 其次…",
+        "Ceritakan satu contoh nyata dari hidupmu: 比如… atau 有一次…",
+        "Tutup dengan kembali ke pendapatmu: 所以我认为…",
+        "Masih ada waktu? Tambahkan sisi lain: 当然，也有人觉得…，不过…",
+      ],
+    }],
+    retell_h5: ["retell_h6", {}],
+    picture_h5: ["picture_h4", {
+      pace: "Dua menit berarti dua belas sampai lima belas kalimat: 10 detik pembuka, sekitar 35 detik tiap gambar, 10 detik penutup.",
+    }],
+    open_h5: ["open_h6", {
+      what: "Dua pertanyaan tercetak yang meminta pendapatmu beserta alasannya: apa yang diubah sesuatu dalam hidup, atau apa arti sebuah pepatah bagimu. Contoh soal resmi menanyakan pengaruh internet dan 活到老，学到老. Tiap pertanyaan mendapat tiga setengah menit persiapan sendiri, lalu kamu berbicara paling lama dua setengah menit.",
+      home: "Dua kali seminggu ambil topik baru (internet, belajar dan bekerja, kesehatan, kota dan desa, perjalanan), rencanakan dalam tiga setengah menit dan bicara dua setengah menit dengan timer.",
+    }],
+  },
+};
+for (const lang of ["en", "id"]) {
+  for (const [key, [from, own]] of Object.entries(HSKK_LESSONS_3[lang])) {
+    HSKK_LESSONS[lang][key] = { ...(from ? HSKK_LESSONS[lang][from] : {}), ...own };
+  }
+}
 
 // Sentences and patterns of each lesson (the same for both languages; id / en are the glosses).
 const HSKK_PHRASES = {
@@ -647,6 +825,25 @@ HSKK_PHRASES.picture_h6 = [
   { zh: "这件事让他明白了……", py: "zhè jiàn shì ràng tā míngbai le …", en: "this taught him that … (closes with the lesson)", id: "kejadian ini membuatnya mengerti bahwa … (tutup dengan pelajarannya)" },
 ];
 
+// HSK 3 to 5 (3.0): the parts reuse the frames of the part they are built on; the single pictures of HSK 3 have their own.
+HSKK_PHRASES.repeat_h3 = HSKK_PHRASES.repeat;
+HSKK_PHRASES.open_h3 = HSKK_PHRASES.open_beginner;
+HSKK_PHRASES.retell_h4 = HSKK_PHRASES.retell;
+HSKK_PHRASES.retell_h5 = HSKK_PHRASES.retell;
+HSKK_PHRASES.picture_h4 = HSKK_PHRASES.picture_h6;
+HSKK_PHRASES.picture_h5 = HSKK_PHRASES.picture_h6;
+HSKK_PHRASES.open_h4 = HSKK_PHRASES.open_intermediate;
+HSKK_PHRASES.open_h5 = HSKK_PHRASES.open_advanced;
+HSKK_PHRASES.picture_h3 = [
+  { zh: "图片上有……", py: "túpiàn shang yǒu …", en: "in the picture there is …", id: "di gambar ada …" },
+  { zh: "他正在……", py: "tā zhèngzài …", en: "he is (doing) …", id: "dia sedang …" },
+  { zh: "他们在公园里跑步。", py: "Tāmen zài gōngyuán lǐ pǎobù.", en: "They are running in the park. (who + 在 + place + action)", id: "Mereka berlari di taman. (siapa + 在 + tempat + kegiatan)" },
+  { zh: "她看起来很高兴。", py: "Tā kàn qǐlai hěn gāoxìng.", en: "She looks very happy.", id: "Dia terlihat sangat senang." },
+  { zh: "今天天气很好。", py: "Jīntiān tiānqì hěn hǎo.", en: "The weather is fine today. (a detail you can see)", id: "Cuaca hari ini bagus. (detail yang terlihat)" },
+  { zh: "我也喜欢……", py: "wǒ yě xǐhuan …", en: "I like … too (your own link)", id: "saya juga suka … (kaitan dengan dirimu)" },
+  { zh: "我觉得……", py: "wǒ juéde …", en: "I think …", id: "menurut saya …" },
+];
+
 // What holds in every part: the plan for the preparation time, the rules of the recording, the day, a routine.
 const HSKK_TIPS = {
   en: {
@@ -672,11 +869,38 @@ const HSKK_TIPS = {
         "9:00 to 10:00. The opening sentence of each answer, then one more look at the hard characters.",
         "Part 1 cannot be prepared: its passages are only heard.",
       ],
+      h3: [
+        "The time is given per item: none for parts 1 and 2, three minutes before each question of part 3.",
+        "Each question, 0:00 to 0:30. Read the question twice and make sure you answer what it asks.",
+        "Each question, 0:30 to 2:30. Key words in the order you will say them: who or what, when or where, what you do, how you feel.",
+        "Each question, 2:30 to 3:00. Say the first and the last sentence in your head.",
+        "Part 1 is only heard and part 2 starts as soon as the picture is shown: neither can be prepared.",
+      ],
+      h4: [
+        "The time is given per item, on the screen of that item: none for part 1, three minutes for the picture story, three and a half minutes before each question of part 3.",
+        "Picture story, 0:00 to 0:30. Look at all three pictures and find the story: who, the problem, the result.",
+        "Picture story, 0:30 to 2:30. Three key words under each number, a name for the main person, and the sentence that ends the story.",
+        "Picture story, 2:30 to 3:00. Say the first and the last sentence in your head.",
+        "Each question, 0:00 to 2:30. View, two reasons, one example from your own life, closing, in key words.",
+        "Each question, 2:30 to 3:30. Say the opening sentence in your head, then go through the key words once in order.",
+        "Part 1 cannot be prepared: its passages are only heard.",
+      ],
+      h5: [
+        "The time is given per item, on the screen of that item: none for part 1, three minutes for the picture story, three and a half minutes before each question of part 3.",
+        "Picture story, 0:00 to 0:30. Look at all three pictures and find the story: who, the problem, the result.",
+        "Picture story, 0:30 to 2:30. Three key words under each number, a name for the main person, and the sentence that ends the story.",
+        "Picture story, 2:30 to 3:00. Say the first and the last sentence in your head.",
+        "Each question, 0:00 to 2:30. Position, two reasons, one example from your own life, closing, in key words.",
+        "Each question, 2:30 to 3:30. Say the opening sentence in your head, then go through the key words once in order.",
+        "Part 1 cannot be prepared: its passages are only heard.",
+      ],
       h6: [
-        "0:00 to 0:30. Look at the four pictures once and read both questions of part 3.",
-        "0:30 to 3:00. The pictures: three key words under each number, a name for the main person, and the sentence that ends the story.",
-        "3:00 to 6:30. Question 1: position, two reasons, one example from your own life, closing, in key words.",
-        "6:30 to 10:00. Question 2: the same, then say the opening sentence of both answers in your head.",
+        "The time is given per item, on the screen of that item: none for part 1, three minutes for the picture story, three and a half minutes before each question of part 3.",
+        "Picture story, 0:00 to 0:30. Look at all four pictures and find the story: who, the problem, the result.",
+        "Picture story, 0:30 to 2:30. Three key words under each number, a name for the main person, and the sentence that ends the story.",
+        "Picture story, 2:30 to 3:00. Say the first and the last sentence in your head.",
+        "Each question, 0:00 to 2:30. Position, two reasons, one example from your own life, other side and closing, in key words.",
+        "Each question, 2:30 to 3:30. Say the opening sentence in your head, then go through the key words once in order.",
         "Part 1 cannot be prepared: its passages are only heard.",
       ],
     },
@@ -728,11 +952,38 @@ const HSKK_TIPS = {
         "9:00 sampai 10:00. Kalimat pembuka tiap jawaban, lalu lihat sekali lagi aksara yang sulit.",
         "Bagian 1 tidak bisa disiapkan: teksnya hanya didengar.",
       ],
+      h3: [
+        "Waktunya diberikan per soal: tidak ada untuk bagian 1 dan 2, tiga menit sebelum tiap pertanyaan bagian 3.",
+        "Tiap pertanyaan, 0:00 sampai 0:30. Baca pertanyaannya dua kali dan pastikan kamu menjawab yang ditanyakan.",
+        "Tiap pertanyaan, 0:30 sampai 2:30. Kata kunci sesuai urutan yang akan diucapkan: siapa atau apa, kapan atau di mana, apa yang kamu lakukan, perasaanmu.",
+        "Tiap pertanyaan, 2:30 sampai 3:00. Ucapkan kalimat pertama dan terakhir dalam hati.",
+        "Bagian 1 hanya didengar dan bagian 2 mulai begitu gambarnya muncul: keduanya tidak bisa disiapkan.",
+      ],
+      h4: [
+        "Waktunya diberikan per soal, di layar soal itu: tidak ada untuk bagian 1, tiga menit untuk cerita bergambar, tiga setengah menit sebelum tiap pertanyaan bagian 3.",
+        "Cerita bergambar, 0:00 sampai 0:30. Lihat ketiga gambarnya dan temukan ceritanya: siapa, masalahnya, hasilnya.",
+        "Cerita bergambar, 0:30 sampai 2:30. Tiga kata kunci di bawah tiap nomor, nama untuk tokoh utama, dan kalimat penutup ceritanya.",
+        "Cerita bergambar, 2:30 sampai 3:00. Ucapkan kalimat pertama dan terakhir dalam hati.",
+        "Tiap pertanyaan, 0:00 sampai 2:30. Pendapat, dua alasan, satu contoh dari hidupmu sendiri, penutup, dalam kata kunci.",
+        "Tiap pertanyaan, 2:30 sampai 3:30. Ucapkan kalimat pembuka dalam hati, lalu telusuri kata kuncinya sekali sesuai urutan.",
+        "Bagian 1 tidak bisa disiapkan: teksnya hanya didengar.",
+      ],
+      h5: [
+        "Waktunya diberikan per soal, di layar soal itu: tidak ada untuk bagian 1, tiga menit untuk cerita bergambar, tiga setengah menit sebelum tiap pertanyaan bagian 3.",
+        "Cerita bergambar, 0:00 sampai 0:30. Lihat ketiga gambarnya dan temukan ceritanya: siapa, masalahnya, hasilnya.",
+        "Cerita bergambar, 0:30 sampai 2:30. Tiga kata kunci di bawah tiap nomor, nama untuk tokoh utama, dan kalimat penutup ceritanya.",
+        "Cerita bergambar, 2:30 sampai 3:00. Ucapkan kalimat pertama dan terakhir dalam hati.",
+        "Tiap pertanyaan, 0:00 sampai 2:30. Sikap, dua alasan, satu contoh dari hidupmu sendiri, penutup, dalam kata kunci.",
+        "Tiap pertanyaan, 2:30 sampai 3:30. Ucapkan kalimat pembuka dalam hati, lalu telusuri kata kuncinya sekali sesuai urutan.",
+        "Bagian 1 tidak bisa disiapkan: teksnya hanya didengar.",
+      ],
       h6: [
-        "0:00 sampai 0:30. Lihat keempat gambar sekali dan baca kedua pertanyaan bagian 3.",
-        "0:30 sampai 3:00. Gambar: tiga kata kunci di bawah tiap nomor, nama untuk tokoh utama, dan kalimat penutup ceritanya.",
-        "3:00 sampai 6:30. Pertanyaan 1: sikap, dua alasan, satu contoh dari hidupmu sendiri, penutup, dalam kata kunci.",
-        "6:30 sampai 10:00. Pertanyaan 2: sama, lalu ucapkan kalimat pembuka kedua jawaban dalam hati.",
+        "Waktunya diberikan per soal, di layar soal itu: tidak ada untuk bagian 1, tiga menit untuk cerita bergambar, tiga setengah menit sebelum tiap pertanyaan bagian 3.",
+        "Cerita bergambar, 0:00 sampai 0:30. Lihat keempat gambarnya dan temukan ceritanya: siapa, masalahnya, hasilnya.",
+        "Cerita bergambar, 0:30 sampai 2:30. Tiga kata kunci di bawah tiap nomor, nama untuk tokoh utama, dan kalimat penutup ceritanya.",
+        "Cerita bergambar, 2:30 sampai 3:00. Ucapkan kalimat pertama dan terakhir dalam hati.",
+        "Tiap pertanyaan, 0:00 sampai 2:30. Sikap, dua alasan, satu contoh dari hidupmu sendiri, sisi lain dan penutup, dalam kata kunci.",
+        "Tiap pertanyaan, 2:30 sampai 3:30. Ucapkan kalimat pembuka dalam hati, lalu telusuri kata kuncinya sekali sesuai urutan.",
         "Bagian 1 tidak bisa disiapkan: teksnya hanya didengar.",
       ],
     },
@@ -841,12 +1092,19 @@ function hskkCourseDraw(levelId, partIndex, count) {
     .slice(0, count);
 }
 
-// Preparation minutes of a drill: this part's share of the level's preparation time; none for a part that is only heard.
+// Preparation minutes of a drill: this part's share of the level's preparation time; none for a part that is only heard
+// (or, in HSK 3 of HSK 3.0, for the single pictures that are answered at once).
 function hskkCoursePrep(levelId, kind) {
   if (!HSKK_PREPARED.includes(kind)) {
     return 0;
   }
   const meta = HSKK_META[levelId];
+  const paper = hskkPaper(levelId, "A");
+  if (paper && paper.prepEach) {
+    // HSK 3.0: every item has its own preparation time, so a part gets the sum of its items.
+    const part = paper.parts.find((entry) => entry.kind === kind);
+    return Math.round(part.items.reduce((sum, item) => sum + (item.prep || 0), 0) / 60);
+  }
   const prepared = meta.parts.filter(([partKind]) => HSKK_PREPARED.includes(partKind)).reduce((sum, [, items]) => sum + items, 0);
   const own = meta.parts.find(([partKind]) => partKind === kind)[1];
   return Math.max(1, Math.round((meta.prep * own) / prepared));
@@ -977,7 +1235,7 @@ function renderHskkCourse(rest) {
     <div class="seg" role="radiogroup" aria-label="${is3 ? "HSK 3.0" : "HSKK"}">
       ${(is3 ? HSKK3_LEVELS : HSKK_LEVELS).map((id) => `<button class="seg-btn ${id === levelId ? "on" : ""}" role="radio" aria-checked="${id === levelId}" data-hkc-level="${id}">${is3 ? `HSK ${HSKK_META[id].hsk}` : ht(id)}</button>`).join("")}
     </div>
-    ${is3 ? `<p class="small muted tight" id="hkc-only6">${ht("only6")}</p>` : ""}
+    ${is3 ? `<p class="small muted tight" id="hkc-levels3">${ht("levels3")}</p>` : ""}
     <section class="card c3-progress hkc-progress">
       <div class="paper-head"><h2 class="h3" id="hkc-count">${hct("progress", { done, all: lessons.length })}</h2>
         <span class="pill">${ht("forHsk")} ${meta.hsk}</span></div>
@@ -995,9 +1253,9 @@ function renderHskkCourse(rest) {
     <section class="card hkc-numbers">
       <h2 class="h3">${hct("numbers")}</h2>
       <table class="paper-table">
-        <thead><tr><th>${ht("part")}</th><th class="num">${ht("items")}</th><th class="num">${ht("min")}</th><th class="num">${hct("colPoints")}</th></tr></thead>
+        <thead><tr><th>${ht("part")}</th><th class="num">${ht("items")}</th><th class="num">${ht("min")}</th><th class="num">${hct(is3 ? "colPoints3" : "colPoints")}</th></tr></thead>
         <tbody>${lessons.map((lesson) => `<tr><td><span lang="zh-CN">${HSKK_PART_ZH[lesson.n]}</span> · ${hskkKindName(levelId, lesson.kind)}</td><td class="num">${lesson.items}</td><td class="num">${lesson.minutes}</td><td class="num">${lesson.points ?? ""}</td></tr>`).join("")}
-          <tr><td>${ht("prep")}</td><td class="num"></td><td class="num">${meta.prep}</td><td class="num"></td></tr></tbody>
+          <tr><td>${ht("prep")}${is3 ? ` (${hct("prepEach")})` : ""}</td><td class="num"></td><td class="num">${meta.prep}</td><td class="num"></td></tr></tbody>
         <tfoot><tr><td>${ht("total")}</td><td class="num">${meta.items}</td><td class="num">${testMinutes + meta.prep}</td><td class="num">100</td></tr></tfoot>
       </table>
       <p class="small muted tight">${hct("numbersNote", { items: meta.items, minutes: testMinutes + meta.prep, prep: meta.prep })}</p>
@@ -1112,7 +1370,7 @@ function renderHskkLesson(levelId, lessons, lesson) {
     </section>
     <section class="card c3-drill hkc-drill">
       <h2 class="h3">${hct("s4")}</h2>
-      <p class="small">${hct("drillSub", { n: lesson.items, items: itemsWord, pass: HSKK_COURSE_PASS })} ${prep ? hct("drillPrep", { n: prep }) : hct("drillNoPrep")}</p>
+      <p class="small">${hct("drillSub", { n: lesson.items, items: itemsWord, pass: HSKK_COURSE_PASS })} ${prep ? hct("drillPrep", { n: prep }) : hct(HSKK_PREPARED.includes(lesson.kind) ? "drillNoPrepSeen" : "drillNoPrep")}</p>
       ${lesson.mark ? `<p class="small muted tight" id="hkc-mark">${hct("lastBest", { last: lesson.mark.last, best: lesson.mark.best, n: lesson.mark.n })}</p>` : ""}
       <a class="btn block" id="hkc-start" href="#exam/hskk-course/${levelId}/${lesson.n}/go">${icon("mic", 18)} ${hct(lesson.mark ? "again" : "start")}</a>
     </section>

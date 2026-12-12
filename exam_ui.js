@@ -26,6 +26,7 @@ const EXAM_TEXT = {
     mixResult: "Kertas soal acak: tiap bagian diambil dari bank soal.", mixStale: "Bank soal sudah diperbarui sejak ujian ini, jadi pembahasan per soal tidak bisa dibuka lagi. Nilainya tetap tersimpan.",
     mixOn: "Soal baru setiap kali", mixSub: "Susunan dan jumlah soal tetap sama dengan format 3.0, isinya diambil dari bank {n} soal (kertas tetap ini memuat {fixed}). Simulasi ke-{round}.",
     mixSubMade: "Termasuk {made} soal yang dibuat otomatis dari bank kalimat.",
+    mixSeen: "Belum pernah kamu jawab: {fresh} · sudah benar: {right} · perlu diulang: {wrong}. Soal yang belum pernah dijawab keluar lebih dulu, lalu yang salah; yang sudah benar baru kembali setelah yang lain habis.",
     pickTitle: "Pilih sendiri bagian soalnya", pickSub: "Centang yang ingin dikerjakan. Waktu dihitung sesuai bagian yang dipilih.",
     pickNone: "Kosongkan", pickAll: "Pilih semua", pickTimed: "Mulai berwaktu", pickPractice: "Latihan (jawaban langsung terlihat)",
     pickSum: "{n} soal · {min} menit", pickEmpty: "Pilih paling sedikit satu bagian soal.",
@@ -107,6 +108,7 @@ const EXAM_TEXT = {
     mixResult: "A mixed paper: each part was drawn from the question bank.", mixStale: "The question bank has been updated since this exam, so its questions cannot be opened again. The score is kept.",
     mixOn: "New questions every time", mixSub: "Same layout and counts as the 3.0 format, drawn from a bank of {n} questions (this fixed paper holds {fixed}). Mock no. {round}.",
     mixSubMade: "{made} of them are made automatically from the sentence bank.",
+    mixSeen: "Not answered yet: {fresh} · answered right: {right} · to repeat: {wrong}. Questions you have not answered come first, then the ones you got wrong; the ones you got right come back only when nothing else is left.",
     pickTitle: "Choose the parts yourself", pickSub: "Tick what you want to sit. The time follows the parts you pick.",
     pickNone: "Clear", pickAll: "Select all", pickTimed: "Start timed", pickPractice: "Practise (answers shown at once)",
     pickSum: "{n} questions · {min} min", pickEmpty: "Pick at least one part.",
@@ -418,8 +420,8 @@ function examSetLabel(set) {
   return set === EXAM_H3 ? et("fmt3Short") : set === EXAM_MORE ? et("fmt3More") : `${et("paperSet")} ${set || "A"}`;
 }
 
-// mix ({ round, v }) asks for the 3.0 paper with its parts drawn from the question bank (exam_bank.js) instead of
-// the fixed paper: the same sections, parts and counts, other questions.
+// mix ({ round, v, pick }) asks for the 3.0 paper with its parts drawn from the question bank (exam_bank.js) instead
+// of the fixed paper: the same sections, parts and counts, other questions.
 function flattenPaper(level, set = examSetFor(level), mix = null) {
   const wanted = (set === "B" || set === EXAM_H3 || set === EXAM_MORE) && examSetAvailable(level, set) ? set : "A";
   const used = wanted === "A" && !hasOldPaper(level) && examSetAvailable(level, EXAM_H3) ? EXAM_H3 : wanted;
@@ -437,8 +439,10 @@ function flattenPaper(level, set = examSetFor(level), mix = null) {
           questions.push({
             key: `${section.id}${part.part}-${b}-${i}`, n, sec: section.id, part: part.part, kind: block.kind,
             ins: block.ins || part.ins, block, item, index: i, first: i === 0,
-            // A question of a mixed paper remembers the paper it comes from ("A|L2-1-3"), for the mistake notebook.
+            // A question of a mixed paper remembers the paper it comes from ("A|L2-1-3"), for the mistake notebook,
+            // and its id in the question bank, for the history of what was answered.
             ...(block.origin && block.origin[i] ? { origin: block.origin[i] } : {}),
+            ...(block.bid && block.bid[i] ? { bid: block.bid[i] } : {}),
           });
         });
       });
@@ -1423,9 +1427,13 @@ function renderExamHome() {
   // A mixed 3.0 paper: the switch shows only where the bank holds more than the fixed paper.
   const bank = h3 && typeof mixBankSize === "function" ? mixBankSize(level) : null;
   const mixReady = Boolean(bank) && bank.total > totalItems;
-  const mixOn = mixReady && Boolean(state.examMix);
-  const mixNow = () => (mixOn ? nextMix(level) : null);
+  // New questions are the rule; the fixed paper is what the learner has to ask for.
+  const mixOn = mixReady && state.examFixed !== true;
   const allParts = paperParts(paper);
+  // parts: the parts that will be sat ({ L: [1, 3] }), null for the whole paper.
+  const mixNow = (parts = null) => (mixOn ? nextMix(level, parts) : null);
+  const mixOfSection = (id) => mixNow({ [id]: allParts[id] });
+  const seenCounts = mixReady && typeof mixSeenCounts === "function" ? mixSeenCounts(level) : null;
   view.innerHTML = `
     <h1>${et("title")}</h1>
     <p class="muted lead">${et("lead")}</p>
@@ -1479,7 +1487,7 @@ function renderExamHome() {
       ${level <= 2 && !h3 && typeof ht === "function" ? `<p class="small muted tight">${ht("hsk12Write")}</p>` : ""}
       ${level === EXAM_HIGH ? `<p class="small muted tight" id="note7">${et("note7")}</p>` : ""}
       ${mixReady ? `<label class="check-row mix-row"><input type="checkbox" id="mix-on" ${mixOn ? "checked" : ""}>
-        <span><b>${et("mixOn")}</b><span class="small muted block">${et("mixSub").replace("{n}", bank.total).replace("{fixed}", totalItems).replace("{round}", ((state.mixRound || {})[level] || 0) + 1)}${bank.made ? ` ${et("mixSubMade").replace("{made}", bank.made)}` : ""}</span></span></label>` : ""}
+        <span><b>${et("mixOn")}</b><span class="small muted block">${et("mixSub").replace("{n}", bank.total).replace("{fixed}", totalItems).replace("{round}", ((state.mixRound || {})[level] || 0) + 1)}${bank.made ? ` ${et("mixSubMade").replace("{made}", bank.made)}` : ""}</span>${seenCounts ? `<span class="small muted block" id="mix-seen">${et("mixSeen").replace("{fresh}", `<b>${seenCounts.fresh}</b>`).replace("{right}", seenCounts.right).replace("{wrong}", seenCounts.wrong)}</span>` : ""}</span></label>` : ""}
       <button class="btn block${nadaSection || nadaBook || nadaLesson ? " ghost" : ""}" id="start-full">${icon("exam", 18)} ${et("startFull")}</button>
       <p class="small muted center tight">${et("startFullSub")}</p>
       ${typeof renderAnswerBook === "function" ? `<a class="btn ghost block" id="open-answers" href="#exam/answers">${icon("book", 18)} ${abt("open")}</a>` : ""}
@@ -1549,13 +1557,13 @@ function renderExamHome() {
       renderExamHome();
     };
   }
-  bind("[data-ready-practice]", (el) => startExam(level, "practice", [el.dataset.readyPractice], paper.set, null, { mix: mixNow() }));
+  bind("[data-ready-practice]", (el) => startExam(level, "practice", [el.dataset.readyPractice], paper.set, null, { mix: mixOfSection(el.dataset.readyPractice) }));
   document.getElementById("start-full").onclick = () => startExam(level, "full", paper.sections.map((s) => s.id), paper.set, null, { mix: mixNow() });
-  bind("[data-practice]", (el) => startExam(level, "practice", [el.dataset.practice], paper.set, null, { mix: mixNow() }));
+  bind("[data-practice]", (el) => startExam(level, "practice", [el.dataset.practice], paper.set, null, { mix: mixOfSection(el.dataset.practice) }));
   const mixSwitch = document.getElementById("mix-on");
   if (mixSwitch) {
     mixSwitch.onchange = () => {
-      state.examMix = mixSwitch.checked;
+      state.examFixed = !mixSwitch.checked;
       saveState();
       renderExamHome();
     };
@@ -1607,7 +1615,7 @@ function renderExamHome() {
     const parts = pickedParts();
     const whole = partsAreAll(paper, parts);
     const ids = paper.sections.map((s) => s.id).filter((id) => (parts[id] || []).length);
-    startExam(level, !timed ? "practice" : whole ? "full" : "custom", ids, paper.set, null, { parts: whole ? null : parts, mix: mixNow() });
+    startExam(level, !timed ? "practice" : whole ? "full" : "custom", ids, paper.set, null, { parts: whole ? null : parts, mix: mixNow(whole ? null : parts) });
   };
   document.getElementById("pick-timed").onclick = () => pickStart(true);
   document.getElementById("pick-practice").onclick = () => pickStart(false);
@@ -1617,7 +1625,7 @@ function renderExamHome() {
   }
 }
 
-// extra.parts: a choice of parts ({ L: [1, 3] }); extra.mix: a mixed 3.0 paper ({ round, v }).
+// extra.parts: a choice of parts ({ L: [1, 3] }); extra.mix: a mixed 3.0 paper ({ round, v, pick }).
 function startExam(level, mode, sectionIds, set = examSetFor(level), only = null, extra = {}) {
   saveExamProgress({
     level, set, mode, sections: sectionIds, sectionIndex: 0, qIndex: 0, responses: {}, flags: [],
@@ -1644,7 +1652,7 @@ function runExamSession() {
     renderExamHome();
     return;
   }
-  if (progress.mix && (typeof mixPaperData !== "function" || progress.mix.v !== MIX_VERSION)) {
+  if (progress.mix && (typeof mixUsable !== "function" || !mixUsable(progress.level, progress.mix))) {
     // The question bank changed since this mixed paper was drawn: its questions cannot be rebuilt.
     saveExamProgress(null);
     renderExamHome();
@@ -1676,6 +1684,13 @@ function runExamSession() {
   const noteAnswer = (q, persist) => {
     progress.noted = progress.noted || [];
     progress.counted = progress.counted || [];
+    if (typeof noteExamSeen === "function") {
+      // The question bank remembers every answered question, so the next draw brings other ones first.
+      noteExamSeen(progress.level, paper.set, q, progress.responses[q.key]);
+      if (persist) {
+        saveState();
+      }
+    }
     if (persist && typeof guideActivity === "function" && !progress.counted.includes(q.key)) {
       // Nada's plan counts each checked question once: a redo towards the notebook step, section practice
       // towards "practise your weakest part".
@@ -2487,7 +2502,7 @@ function renderExamResult() {
   }
   // A mixed paper is rebuilt from its draw; after an update of the question bank it cannot be, and only the
   // scores remain.
-  const stale = Boolean(attempt.mix) && (typeof mixPaperData !== "function" || attempt.mix.v !== MIX_VERSION);
+  const stale = Boolean(attempt.mix) && (typeof mixUsable !== "function" || !mixUsable(attempt.level, attempt.mix));
   const whole = flattenPaper(attempt.level, attempt.set || "A", stale ? null : attempt.mix || null);
   const full = cutPaper(whole, attempt.parts || null);
   const paper = { ...full, sections: stale ? [] : full.sections.filter((s) => attempt.sections.includes(s.id)) };

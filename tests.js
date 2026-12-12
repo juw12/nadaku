@@ -3629,7 +3629,7 @@
     saveExamProgress(null);
     state.examFormat = "3";
     state.examLevel = 6;
-    state.examMix = false;
+    state.examFixed = true;
     renderExamHome();
     const pickBox = (id) => view.querySelector(`[data-pick="${id}"]`);
     const tick = (box, on) => {
@@ -3824,7 +3824,7 @@
     // --- the switch, the stale draw, the notebook ---
     state.examFormat = "3";
     state.examLevel = 6;
-    state.examMix = false;
+    state.examFixed = true;
     state.mixRound = {};
     saveExamProgress(null);
     renderExamHome();
@@ -3835,7 +3835,7 @@
     renderExamHome();
     document.getElementById("mix-on").checked = true;
     document.getElementById("mix-on").dispatchEvent(new Event("change"));
-    const switchOn = { state: state.examMix, checked: document.getElementById("mix-on").checked };
+    const switchOn = { state: state.examFixed, checked: document.getElementById("mix-on").checked };
     document.getElementById("start-full").click();
     const mixStart = loadExamProgress();
     saveExamProgress(null);
@@ -3859,7 +3859,7 @@
     const staleGone = loadExamProgress() === null && !view.querySelector(".ex-choice");
     check("mixed 3.0 paper: the Exam page has a switch that says how many questions the bank holds; off, a mock is the fixed paper; on, the full mock and section practice each take the next draw (1, then 2) and the choice is remembered; HSK 7-9 and the 2.0 format have no switch but keep the part picker; a draw saved before the bank changed is dropped instead of showing other questions",
       switchOff.there && !switchOff.checked && switchOff.text.includes(String(mixBankSize(6).total)) && !!fixedStart && !fixedStart.mix
-        && switchOn.state === true && switchOn.checked && !!mixStart && mixStart.mix.round === 1 && mixStart.mix.v === MIX_VERSION && mixStart.mode === "full"
+        && switchOn.state === false && switchOn.checked && !!mixStart && mixStart.mix.round === 1 && mixStart.mix.v === MIX_VERSION && !!mixStart.mix.pick && mixStart.mode === "full"
         && !!mixPractice && mixPractice.mix.round === 2 && mixPractice.mode === "practice"
         && !highSwitch && highPicker === 10 && !oldSwitch && oldPicker >= 6 && staleGone,
       `off ${JSON.stringify(switchOff).slice(0, 160)} fixed ${fixedStart && JSON.stringify(fixedStart.mix)} | on ${JSON.stringify(switchOn)} mock ${mixStart && JSON.stringify(mixStart.mix)} practice ${mixPractice && JSON.stringify(mixPractice.mix)} | high ${highSwitch}/${highPicker} old ${oldSwitch}/${oldPicker} | stale ${staleGone}`);
@@ -3916,14 +3916,14 @@
           if ([...q.item.ans].length !== 1 || !q.item.py || !q.item.ex_id || !q.item.ex_en || scoreExamQuestion(q, q.item.ans) !== 1) {
             moreIssues.push(`HSK${level} ${q.key}: character question`);
           }
-        } else if (!Number.isInteger(q.item.ans) || q.item.ans < 0 || q.item.ans >= (q.item.opts || []).length || !q.item.ex_id || !q.item.ex_en) {
+        } else if (!Number.isInteger(q.item.ans) || q.item.ans < 0 || q.item.ans >= (q.kind === "sentence_insert" ? q.block.sents : q.item.opts || []).length || !q.item.ex_id || !q.item.ex_en) {
           moreIssues.push(`HSK${level} ${q.key}: key or explanation`);
         }
       }
     }
     const pyTable = typeof EXAM_PY !== "undefined" ? Object.entries(EXAM_PY) : [];
-    check("question bank: the extra 3.0 texts (characters to write at HSK 2-3, short texts at HSK 4-5, word gaps, practical texts and essays at HSK 6) each have a key or a model answer of the asked length that scores full marks, an explanation and a translation, and none repeats the fixed paper; the pinyin table for borrowed options has a reading for every entry",
-      moreIssues.length === 0 && moreCount >= 50 && pyTable.length >= 100 && pyTable.every(([zh, py]) => /[\u4e00-\u9fff]/.test(zh) && typeof py === "string" && py.trim().length > 0 && !/[\u4e00-\u9fff]/.test(py)),
+    check("question bank: the extra 3.0 texts (characters to write at HSK 2-3, short texts at HSK 4-5, and at HSK 6 recordings, word gaps, sentences to place, long texts, practical texts and essays) each have a key or a model answer of the asked length that scores full marks, an explanation and a translation, and none repeats the fixed paper; the pinyin table for borrowed options has a reading for every entry",
+      moreIssues.length === 0 && moreCount >= 170 && pyTable.length >= 100 && pyTable.every(([zh, py]) => /[\u4e00-\u9fff]/.test(zh) && typeof py === "string" && py.trim().length > 0 && !/[\u4e00-\u9fff]/.test(py)),
       `${moreIssues.slice(0, 4).join(" | ")} ${moreCount} questions, ${pyTable.length} readings`);
 
     // --- the guide to passing HSK 3.0 ---
@@ -3962,7 +3962,7 @@
     }
     state.lang = "en";
     state.examLevel = 6;
-    state.examMix = false;
+    state.examFixed = true;
     renderExamGuide();
     const need6 = [...view.querySelectorAll(".guide-facts tbody tr")].map((row) => row.lastElementChild.textContent.trim());
     const essayLesson = view.querySelector('details.lesson[data-lesson="W.essay"]');
@@ -4015,7 +4015,7 @@
     state.examAttempts = [];
     state.course3 = {};
     state.examFormat = "3";
-    state.examMix = false;
+    state.examFixed = true;
 
     // Answers to a list of questions: `share` of them right (written tasks: that share of the sample text).
     const rightAnswer = (q) => (EXAM_SUBJECTIVE.has(q.kind) ? q.item.sample || (q.item.samples || [])[0] || (q.item.accept || [])[0] || "" : examKey(q));
@@ -4570,6 +4570,151 @@
     location.hash = "exam";
     route();
     await settle39();
+  }
+
+  // ---------- v45: mixed papers drawn by what was answered, a deeper HSK 6 bank ----------
+  if (typeof mixDraw === "function" && typeof noteExamSeen === "function" && typeof mixSeenCounts === "function" && typeof accountMergeSeen === "function" && typeof EXAM_PAPERS_H3_MORE !== "undefined") {
+    const settle45 = () => new Promise((resolve) => setTimeout(resolve, 40));
+    const keep45 = JSON.stringify(state);
+    const keepProgress45 = localStorage.getItem(EXAM_PROGRESS_KEY);
+    const questions45 = (paper) => paper.sections.flatMap((s) => s.questions);
+    const id45 = (paper) => (q) => examSeenId(paper.set, q);
+    const right45 = (q) => (EXAM_SUBJECTIVE.has(q.kind) ? q.item.sample : examKey(q));
+    const wrong45 = (q) => (q.item.ans === 0 ? 1 : 0);
+    const fresh45 = () => {
+      state.examSeen = {};
+      state.examSeenFilled = 1;
+      state.mixRound = {};
+      state.examAttempts = [];
+      state.mistakes = {};
+      saveExamProgress(null);
+    };
+    state.examFormat = "3";
+    state.examLevel = 6;
+    delete state.examFixed;
+    state.examMix = false;
+    fresh45();
+
+    // --- on unless switched off; the page counts what is still new ---
+    renderExamHome();
+    const bank45 = mixBankSize(6).total;
+    const home45 = { checked: document.getElementById("mix-on").checked, seen: (document.getElementById("mix-seen") || {}).textContent || "" };
+    document.getElementById("start-full").click();
+    const started45 = loadExamProgress();
+    saveExamProgress(null);
+    check("question bank: new questions are on at every 3.0 level unless the learner switches them off (the old opt-in choice no longer decides); the Exam page says how many questions of the bank were never answered, and a full mock started there names the questions it drew",
+      home45.checked && home45.seen.includes(String(bank45)) && !!started45 && !!started45.mix && started45.mix.round === 1 && Object.keys(started45.mix.pick || {}).length >= 8 && state.examFixed !== true,
+      `checked ${home45.checked} | ${home45.seen.slice(0, 70)} | bank ${bank45} | draw ${started45 && started45.mix && `${started45.mix.round} with ${Object.keys(started45.mix.pick || {}).length} slots`}`);
+
+    // --- papers answered right one after another ---
+    fresh45();
+    const everSeen45 = new Set();
+    const repeats45 = [];
+    const paperIssues45 = [];
+    for (let n = 1; n <= 4; n += 1) {
+      const mix = nextMix(6);
+      const paper = flattenPaper(6, EXAM_H3, mix);
+      const ids = questions45(paper).map(id45(paper));
+      const rebuilt = questions45(flattenPaper(6, EXAM_H3, JSON.parse(JSON.stringify(mix)))).map(id45(paper));
+      if (ids.length !== 82 || new Set(ids).size !== 82 || !mixUsable(6, mix) || rebuilt.join() !== ids.join() || examTotals(paper, {}).total !== 0) {
+        paperIssues45.push(`paper ${n}: ${ids.length} questions, ${new Set(ids).size} different`);
+      }
+      repeats45.push(ids.filter((id) => everSeen45.has(id)).length);
+      for (const q of questions45(paper)) {
+        everSeen45.add(examSeenId(paper.set, q));
+        noteExamSeen(6, paper.set, q, right45(q), (1000 + n) * MIX_MINUTE);
+      }
+    }
+    const counts45 = mixSeenCounts(6);
+    const depth45 = [...mixBank(6).needs].map(([signature, need]) => ((mixBank(6).pools.get(signature) || mixBank(6).blocks.get(signature) || []).length / need));
+    check("question bank: a learner who answers every question right gets three HSK 6 papers in a row (246 questions) without one question coming twice, and the fourth repeats at most one text; each paper is rebuilt the same from its stored draw; every part of the HSK 6 bank now holds at least three papers of questions",
+      paperIssues45.length === 0 && repeats45.slice(0, 3).join() === "0,0,0" && repeats45[3] <= 8 && counts45.right === everSeen45.size && counts45.wrong === 0 && counts45.fresh === bank45 - everSeen45.size
+        && bank45 >= 4 * 82 && Math.min(...depth45) >= 3,
+      `${paperIssues45.join(" | ")} repeats ${repeats45.join(" ")} | ${JSON.stringify(counts45)} | papers per part ${depth45.map((d) => d.toFixed(1)).join(" ")}`);
+
+    // --- wrong before right, and a drill that leaves the other parts alone ---
+    fresh45();
+    const first45 = flattenPaper(6, EXAM_H3, nextMix(6));
+    const cloze45 = questions45(first45).filter((q) => q.kind === "cloze");
+    cloze45.forEach((q, i) => noteExamSeen(6, first45.set, q, i < 5 ? wrong45(q) : right45(q), 2000 * MIX_MINUTE));
+    for (const donor of mixBank(6).blocks.get("R|cloze|5")) {
+      for (const id of donor.ids) {
+        if (!examSeenOf(6)[id]) {
+          examSeenOf(6)[id] = [1500, 1];
+        }
+      }
+    }
+    const seenBeforeDrill = Object.keys(examSeenOf(6)).length;
+    const drillMix45 = nextMix(6, { R: [1] });
+    const drill45 = flattenPaper(6, EXAM_H3, drillMix45);
+    const drillCloze = questions45(drill45).filter((q) => q.kind === "cloze").map(id45(drill45));
+    const wrongIds45 = cloze45.slice(0, 5).map(id45(first45));
+    const rightIds45 = cloze45.slice(5).map(id45(first45));
+    const othersFixed = questions45(drill45).filter((q) => q.kind !== "cloze").every((q) => examSeenId(drill45.set, q).startsWith(`${EXAM_H3}|`));
+    check("question bank: when every text of a part has been answered, the one answered wrong comes back first and the one answered right most recently comes back last; a drill of one part draws only that part, so the questions of the other parts stay new",
+      cloze45.length === 10 && Object.keys(drillMix45.pick).sort().join() === "R1-0,R1-1" && wrongIds45.every((id) => drillCloze.includes(id)) && !rightIds45.some((id) => drillCloze.includes(id))
+        && othersFixed && Object.keys(examSeenOf(6)).length === seenBeforeDrill,
+      `drill slots ${Object.keys(drillMix45.pick).join()} | wrong back ${wrongIds45.filter((id) => drillCloze.includes(id)).length}/5 right back ${rightIds45.filter((id) => drillCloze.includes(id)).length} | others fixed ${othersFixed}`);
+
+    // --- draws stored before this version, and draws the bank can no longer rebuild ---
+    const legacy45 = flattenPaper(6, EXAM_H3, { round: 3, v: MIX_VERSION });
+    const legacyNew = questions45(legacy45).filter((q) => q.block.wave).length;
+    const newTexts = questions45(flattenPaper(6, EXAM_MORE)).filter((q) => q.block.wave).length;
+    check("question bank: a draw stored before this version (a round number only) is still rebuilt from the bank as it was, without the texts added since; a draw that names a question the bank no longer holds, or one of another version, is refused instead of being shown as another paper",
+      questions45(legacy45).length === 82 && legacyNew === 0 && newTexts >= 100 && mixUsable(6, { round: 3, v: MIX_VERSION })
+        && !mixUsable(6, { round: 9, v: MIX_VERSION, pick: { "R1-0": "M|R1-99" } }) && !mixUsable(6, { round: 1, v: MIX_VERSION + 1, pick: {} }) && !mixUsable(6, null),
+      `legacy ${questions45(legacy45).length} questions, ${legacyNew} of the new texts | new texts hold ${newTexts} questions`);
+
+    // --- the history is filled from what was saved before it existed, and merged between devices ---
+    fresh45();
+    delete state.examSeenFilled;
+    const old45 = flattenPaper(6, "A");
+    const oldQs = old45.sections[0].questions.slice(0, 2);
+    state.examAttempts = [{ level: 6, set: "A", mode: "practice", date: 5 * MIX_MINUTE, sections: [old45.sections[0].id],
+      responses: { [oldQs[0].key]: examKey(oldQs[0]), [oldQs[1].key]: wrong45(oldQs[1]) } }];
+    state.mistakes = { [mistakeId(6, "B", "L1-0-0")]: { at: 7 * MIX_MINUTE, ok: 0 } };
+    examSeenBackfill();
+    const filled45 = JSON.stringify(examSeenOf(6));
+    const filledWant = JSON.stringify({ [`A|${oldQs[0].key}`]: [5, 1], [`A|${oldQs[1].key}`]: [5, 0], "B|L1-0-0": [7, 0] });
+    const merged45 = accountMergeSeen({ 6: { a: [10, 1], b: [10, 1], c: [9, 0] } }, { 6: { a: [12, 0], b: [10, 0], d: [3, 1] }, 5: { e: [1, 1] } });
+    const mergedText = ["a", "b", "c", "d"].map((id) => (merged45[6][id] || []).join(":")).join(" ");
+    check("question bank: the first time, the history is filled from the saved attempts and the mistake notebook (a practice question left blank does not count), so questions answered right before this version already stay away; between two devices the later answer to a question wins, and at the same minute the wrong one",
+      filled45 === filledWant && state.examSeenFilled === 1 && mergedText === "12:0 10:0 9:0 3:1" && (merged45[5].e || []).join(":") === "1:1",
+      `filled ${filled45} | merged ${mergedText}`);
+
+    // --- an answer given in a session is remembered ---
+    fresh45();
+    const uiMix45 = nextMix(6);
+    const uiPaper45 = flattenPaper(6, EXAM_H3, uiMix45);
+    const uiQ45 = uiPaper45.sections[1].questions[20];
+    saveExamProgress({ level: 6, set: EXAM_H3, mode: "practice", sections: ["R"], sectionIndex: 0, qIndex: 20, responses: {}, flags: [], mix: uiMix45,
+      started: Date.now(), sectionStarted: null, spent: {}, played: {}, intro: false, noted: [] });
+    runExamSession();
+    const uiChoice45 = view.querySelector(`.ex-choice[data-v="${uiQ45.item.ans}"]`);
+    if (uiChoice45) {
+      uiChoice45.click();
+      document.getElementById("ex-check").click();
+    }
+    const uiSeen45 = examSeenOf(6)[examSeenId(uiPaper45.set, uiQ45)];
+    saveExamProgress(null);
+    renderExamHome();
+    const uiLine45 = (document.getElementById("mix-seen") || {}).textContent || "";
+    check("question bank: a question answered and checked in practice is remembered at once under the paper it comes from, and the Exam page then counts one question fewer as new",
+      !!uiChoice45 && Array.isArray(uiSeen45) && uiSeen45[1] === 1 && Object.keys(examSeenOf(6)).length === 1 && uiLine45.includes(String(bank45 - 1)),
+      `${uiQ45.kind} ${examSeenId(uiPaper45.set, uiQ45)} -> ${JSON.stringify(uiSeen45)} | ${uiLine45.slice(0, 70)}`);
+
+    document.body.classList.remove("exam-focus");
+    document.querySelectorAll(".ex-dialog").forEach((dialog) => dialog.remove());
+    stopAudio();
+    state = JSON.parse(keep45);
+    if (keepProgress45 === null) {
+      localStorage.removeItem(EXAM_PROGRESS_KEY);
+    } else {
+      localStorage.setItem(EXAM_PROGRESS_KEY, keepProgress45);
+    }
+    location.hash = "exam";
+    route();
+    await settle45();
   }
 
   state = JSON.parse(saved);

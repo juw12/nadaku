@@ -2,6 +2,24 @@
   "note": "Built from the commit subjects and pull request titles of juw12/nadaku. It starts at v4, the first commit in the repository.",
   "releases": [
     {
+      "version": "45",
+      "date": "2026-12-12",
+      "title": "No more repeats: a paper is drawn from what you have not answered yet, and a much bigger HSK 6 bank",
+      "changes": [
+        "Asked for: why I still see repeated questions for HSK 3.0; fix this, make it many types so I do not keep repeating questions I already know the answer of.",
+        "Why it happened. 'New questions every time' (v38) was off until you switched it on, so the Exam page kept giving the same fixed paper. With it on, a draw followed one counter and not what you had answered, a drill of one part moved every part on, and a right answer was not remembered. And the HSK 6 bank was thin: 256 questions against 82 in a paper, with gapped texts for 2 papers and writing tasks for 3.",
+        "HSK 3.0, levels 1 to 6: new questions are now on from the start. The switch on the Exam page still turns the fixed paper back on.",
+        "The app now remembers every bank question you answer and whether it was right. A paper, a section, parts you pick and a lesson drill take questions you have never answered first, then the ones you got wrong, and the ones you got right last, oldest first.",
+        "Your earlier attempts and the mistake notebook are counted in once, so questions you answered before this version are already known. With an account the record is merged between your phone and your computer.",
+        "A drill or a practice of one part draws only that part; the other parts keep their unseen questions for the next paper.",
+        "The switch shows how many questions of the bank you have not answered yet, and how many you got right and wrong.",
+        "HSK 6: 116 new questions, 372 in the bank (was 256). 16 short recordings, 6 talks with 20 questions, 3 interviews with 12, 6 word-gap texts with 30 gaps, 4 sentence-gap texts with 20, 4 long texts with 16, one practical letter and one essay. Every part of the paper now holds 3.8 to 6.8 papers.",
+        "Measured at HSK 6, every question answered right: papers 1, 2 and 3 (246 questions) share no question, paper 4 repeats 4 (one long text), paper 5 repeats 54 of 82. Before, the third paper already repeated 10.",
+        "Limits: HSK 1 to 5 got no new texts. Their first paper has no repeat, but from the second one 10 to 14 questions come back because some parts hold a single text (HSK 1 10 of 40, HSK 2 10 of 60, HSK 3 14 of 70, HSK 4 10 of 70, HSK 5 11 of 72). HSK 7–9 has one paper. The HSKK speaking mock still has two sets, A and B. Once a part has no unanswered question left, repeats cannot be avoided; the ones you got wrong come back first. The new texts are written for Nadaku, not taken from real papers, and no teacher has reviewed them.",
+        "6 new checks (269 in all)."
+      ]
+    },
+    {
       "version": "44",
       "date": "2026-12-11",
       "title": "Answer book: the right answer is aligned like the other options",

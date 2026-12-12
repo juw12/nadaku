@@ -2,8 +2,13 @@
 
 Only parts that the two HSK 2.0 papers cannot feed are written here: characters from pinyin (HSK 2 and 3),
 the short text of HSK 4, the topic essay of HSK 5, and for HSK 6 the word cloze and both writing tasks.
+The second wave for HSK 6 (more6_listen.py, more6_read.py, more6_write.py) adds texts to every part, so that
+a learner who draws by what is still unanswered has several papers of new questions.
 PARTS maps level -> section -> part number -> list of blocks. scripts/build_h3_more.py checks and builds it.
 """
+from more6_listen import HSK6_HEARD_2, HSK6_INTERVIEWS_2, HSK6_TALKS_2
+from more6_read import HSK6_CLOZE_2, HSK6_INSERT_2, HSK6_LONG_2
+from more6_write import HSK6_ESSAY_2, HSK6_PRACTICAL_2
 
 
 def char(zh, py, ans, id_, en, word, gloss_id, gloss_en):
@@ -208,10 +213,24 @@ HSK6_ESSAY = [
     },
 ]
 
+# Texts added after the first mixed papers were drawn. The build marks them "wave": 2, and the bank leaves
+# them out when it rebuilds a paper that was drawn by its round number only.
+WAVE_2 = [
+    *HSK6_HEARD_2, *HSK6_TALKS_2, *HSK6_INTERVIEWS_2, *HSK6_CLOZE_2, *HSK6_INSERT_2, *HSK6_LONG_2,
+    *HSK6_PRACTICAL_2, *HSK6_ESSAY_2,
+]
+for _block in WAVE_2:
+    _block["wave"] = 2
+
 PARTS = {
     2: {"W": {2: blocks_of_five(HSK2_CHARS)}},
     3: {"W": {1: blocks_of_five(HSK3_CHARS)}},
     4: {"W": {2: HSK4_SHORT}},
     5: {"W": {2: HSK5_ESSAY}},
-    6: {"R": {1: HSK6_CLOZE}, "W": {1: HSK6_PRACTICAL, 2: HSK6_ESSAY}},
+    # The second wave (WAVE_2) is appended after the first: a bank id is the place of a text in its part.
+    6: {
+        "L": {1: HSK6_HEARD_2, 2: HSK6_TALKS_2, 3: HSK6_INTERVIEWS_2},
+        "R": {1: HSK6_CLOZE + HSK6_CLOZE_2, 2: HSK6_INSERT_2, 3: HSK6_LONG_2},
+        "W": {1: HSK6_PRACTICAL + HSK6_PRACTICAL_2, 2: HSK6_ESSAY + HSK6_ESSAY_2},
+    },
 }

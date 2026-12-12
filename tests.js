@@ -4761,7 +4761,8 @@
     const translated46 = Object.keys(HSKK_LESSONS.en).every((key) => HSKK_LESSONS.id[key].what !== HSKK_LESSONS.en[key].what
       && HSKK_LESSONS.id[key].steps.length === HSKK_LESSONS.en[key].steps.length);
     check("speaking course: every part of every HSKK level has a lesson in Indonesian and English (task, what the rater listens for, steps, traps, pace, home practice, sentences) and each level has its preparation plan, rules, exam day and routine",
-      gaps46.length === 0 && sameKeys46 && translated46 && Object.keys(HSKK_LESSONS.en).length === 11, gaps46.join(", "));
+      // 8 lessons of the HSKK and 12 of the 3.0 papers (three parts for each of HSK 3 to 6, v48)
+      gaps46.length === 0 && sameKeys46 && translated46 && Object.keys(HSKK_LESSONS.en).length === 20, gaps46.join(", "));
 
     // 2. The course page and the way to it from the Exam page.
     state.lang = "en";
@@ -4988,7 +4989,7 @@
       && meta47.format === 3 && meta47.items === 5 && meta47.prep === 10
       && meta47.parts.map((part) => part.join(":")).join(" ") === "retell:2:6 picture:1:2 open:2:5"
       && meta47.parts.reduce((sum, part) => sum + part[2], 0) + meta47.prep === meta47.minutes
-      && hskkKnownLevel("h6") && hskkIs3("h6") && !hskkIs3("advanced") && !hskkKnownLevel("h5"),
+      && hskkKnownLevel("h6") && hskkIs3("h6") && !hskkIs3("advanced") && !hskkKnownLevel("h2"),
       issues47.slice(0, 3).join(" | "));
 
     // 2. The texts of the course for this paper, in both languages.
@@ -5007,7 +5008,7 @@
       if ((HSKK_TIPS[lang].prep.h6 || []).length < 4) {
         gaps47.push(`${lang} prep`);
       }
-      for (const key of ["format", "formatNew", "formatOld", "h6", "card3", "cardSub3", "only6", "picture4", "insPicture4", "focus_picture4", "resultNote3"]) {
+      for (const key of ["format", "formatNew", "formatOld", "h6", "card3", "cardSub3", "levels3", "picture4", "insPicture4", "focus_picture4", "resultNote3"]) {
         if (!HSKK_TEXT[lang][key]) {
           gaps47.push(`${lang} ${key}`);
         }
@@ -5038,7 +5039,7 @@
       levels: [...card47().querySelectorAll("[data-hskk]")].map((el) => el.dataset.hskk).join(","),
       sets: [...card47().querySelectorAll("[data-hskk-set]")].map((el) => el.dataset.hskkSet).join(""),
       set: (card47().querySelector("[data-hskk-set].on") || { dataset: {} }).dataset.hskkSet,
-      start: attr47("hskk-start"), course: attr47("hskk-course-open"), note: Boolean(document.getElementById("hskk-only6")),
+      start: attr47("hskk-start"), course: attr47("hskk-course-open"), note: Boolean(document.getElementById("hskk-levels3")),
       title: card47().querySelector("h2").textContent,
     });
     const new47 = read47();
@@ -5049,29 +5050,36 @@
     await wait47(() => card47() && card47().querySelectorAll("[data-hskk]").length === 3);
     const old47 = { ...read47(), stored: state.hskkFormat };
     card47().querySelector('[data-hskk-format="3"]').click();
-    await wait47(() => card47() && card47().querySelectorAll("[data-hskk]").length === 1);
+    await wait47(() => card47() && card47().querySelectorAll("[data-hskk]").length === 4);
     const back47 = { ...read47(), stored: state.hskkFormat };
     delete state.hskkFormat;
     const defaults47 = [1, 2, 3, 4, 5, 6].map((hsk) => hskkFormat(hsk)).join("");
-    check("HSK 3.0 speaking: the speaking card of the Exam page has a switch HSK 3.0 (new) / HSKK (old); at HSK 6 the new format shows first with its four sets and a note that only HSK 6 has it, HSKK (old) brings back the three HSKK grades with their two sets, and each format remembers its own set",
-      homeOk47 && new47.format === "3" && new47.levels === "h6" && new47.sets === "ABCD" && new47.set === "A" && new47.start === "#exam/hskk-h6"
+    check("HSK 3.0 speaking: the speaking card of the Exam page has a switch HSK 3.0 (new) / HSKK (old); at HSK 6 the new format shows first with its four sets, the four levels that have a speaking paper (HSK 3 to 6) and a note about them, HSKK (old) brings back the three HSKK grades with their two sets, and each format remembers its own set",
+      homeOk47 && new47.format === "3" && new47.levels === "h3,h4,h5,h6" && new47.sets === "ABCD" && new47.set === "A" && new47.start === "#exam/hskk-h6"
       && new47.course === "#exam/hskk-course/h6" && new47.note && new47.title === ht("card3")
       && picked47.set === "C" && picked47.set3 === "C" && picked47.setOld === "B"
       && old47.format === "2" && old47.levels === "beginner,intermediate,advanced" && old47.sets === "AB" && old47.set === "B" && old47.start === "#exam/hskk-advanced"
       && old47.course === "#exam/hskk-course/advanced" && !old47.note && old47.title === ht("card") && old47.stored === "2"
-      && back47.format === "3" && back47.set === "C" && back47.start === "#exam/hskk-h6" && back47.stored === "3" && defaults47 === "222223",
+      && back47.format === "3" && back47.set === "C" && back47.start === "#exam/hskk-h6" && back47.stored === "3" && defaults47 === "223333",
       `${JSON.stringify(new47)} ${JSON.stringify(old47)} ${JSON.stringify(back47)} ${defaults47}`);
 
-    // 4. The mock: the whole paper of a set, the four pictures in the preparation and in the review, the attempt stored.
+    // 4. The mock: the whole paper of a set, the four pictures in their own preparation time and in the review, the attempt stored.
     const attempts47 = (state.hskkAttempts || []).length;
     state.hskkSeen = {};
-    const mock47 = hskkRun("h6", { ...fast47, set: "B" });
+    const mock47 = hskkRun("h6", { ...fast47, set: "B", holdPrep: true });
     const intro47 = view.querySelectorAll(".ex-parts li").length === 3 && view.querySelector(".hk-intro").textContent.includes(ht("h6"))
       && view.querySelector(".hk-intro").textContent.includes(ht("insPicture4")) && mock47.paper === HSKK3_PAPERS.h6.B;
     mock47.controls.begin();
-    const prep47 = mock47.phase === "prep" && view.querySelectorAll(".hk-prep .hk-panels .hk-panel").length === 4
-      && view.querySelectorAll(".hk-prep .hk-panel svg").length >= 4 && view.querySelectorAll(".hk-prep .hk-q").length === 3
-      && Boolean(view.querySelector(".hk-prep .hk-panels-note"));
+    // Since v48 the preparation comes right before its item, as on the paper: none before the retellings.
+    const noBlock47 = mock47.phase === "item" && !view.querySelector(".hk-prep");
+    await wait47(() => mock47.phase === "prep" && mock47.partIndex === 1, 12000);
+    const prep47 = noBlock47 && view.querySelectorAll(".hk-prep-item .hk-panels .hk-panel").length === 4
+      && view.querySelectorAll(".hk-prep-item .hk-panel svg").length >= 4 && view.querySelectorAll(".hk-prep-item .hk-q").length === 1
+      && Boolean(view.querySelector(".hk-prep-item .hk-panels-note")) && document.getElementById("hk-clock").textContent === "3:00";
+    for (const itemIndex of [0, 1]) {
+      mock47.controls.ready();
+      await wait47(() => mock47.phase === "prep" && mock47.partIndex === 2 && mock47.itemIndex === itemIndex, 12000);
+    }
     mock47.controls.ready();
     await wait47(() => mock47.phase === "review", 12000);
     const review47 = {
@@ -5089,10 +5097,10 @@
     };
     const afterMock47 = hskkCourseDrillPaper("h6", 1).drillIds;
     mock47.cleanup();
-    check("HSK 3.0 speaking: the mock runs the five items of the chosen set (the four numbered pictures are shown in the preparation time and again in the review), stores the attempt under HSK 6, links the weakest part's lesson and counts its items as practised",
+    check("HSK 3.0 speaking: the mock runs the five items of the chosen set (the four numbered pictures are shown in their own preparation time and again in the review), stores the attempt under HSK 6, links the weakest part's lesson and counts its items as practised",
       intro47 && prep47 && review47.items === 5 && review47.parts === 3 && review47.tips === 3 && review47.panels === 4
-      && (state.hskkAttempts || []).length === attempts47 + 1 && saved47.level === "h6" && saved47.set === "B" && saved47.total === 85
-      && result47.score === "85" && result47.lesson === "#exam/hskk-course/h6/2" && result47.note
+      && (state.hskkAttempts || []).length === attempts47 + 1 && saved47.level === "h6" && saved47.set === "B" && saved47.total === 80
+      && result47.score === "80" && result47.lesson === "#exam/hskk-course/h6/2" && result47.note
       && result47.seen === "h6|open|B|0,h6|open|B|1,h6|picture|B|0,h6|retell|B|0,h6|retell|B|1"
       && afterMock47.length === 2 && afterMock47.every((id) => !id.includes("|B|")),
       `intro ${intro47} prep ${prep47} ${JSON.stringify(review47)} ${JSON.stringify(saved47)} ${JSON.stringify(result47)} ${afterMock47.join(",")}`);
@@ -5106,7 +5114,7 @@
       rows: [...view.querySelectorAll(".hkc-lessons .c3-row")].map((row) => row.getAttribute("href")).join(" "),
       title: view.querySelector("h1").textContent, format: (view.querySelector("[data-hkc-format].on") || { dataset: {} }).dataset.hkcFormat,
       levels: [...view.querySelectorAll("[data-hkc-level]")].map((el) => el.dataset.hkcLevel).join(","),
-      note: Boolean(document.getElementById("hkc-only6")), limits: view.querySelector(".hkc-limits").textContent === hct("limits3"),
+      note: Boolean(document.getElementById("hkc-levels3")), limits: view.querySelector(".hkc-limits").textContent === hct("limits3"),
       total: (view.querySelector(".hkc-numbers tfoot") || {}).textContent.replace(/\s+/g, " ").trim(),
       prep: view.querySelectorAll(".hkc-prep li").length, day: (view.querySelector(".hkc-day li") || {}).textContent === hct("day3"),
       names: view.querySelector(".hkc-lessons").textContent.includes(ht("picture4")), mock: attr47("hkc-mock"),
@@ -5134,10 +5142,10 @@
     };
     await hash47("#exam/hskk-course/h6", () => view.querySelector('[data-hkc-format="3"]').click());
     route();
-    const returned47 = await wait47(() => location.hash === "#exam/hskk-course/h6" && view.querySelectorAll("[data-hkc-level]").length === 1);
+    const returned47 = await wait47(() => location.hash === "#exam/hskk-course/h6" && view.querySelectorAll("[data-hkc-level]").length === 4);
     check("HSK 3.0 speaking: the speaking course has the same switch; the HSK 6 course lists its three lessons with the test in numbers and its own preparation plan and limits, the picture lesson shows the four numbered pictures with a caption and the model story folded, and HSKK (old) opens the HSKK course again",
       courseOk47 && course47.rows === "#exam/hskk-course/h6/1 #exam/hskk-course/h6/2 #exam/hskk-course/h6/3" && course47.title === hct("title3")
-      && course47.format === "3" && course47.levels === "h6" && course47.note && course47.limits && course47.total.includes("23") && course47.total.includes("100")
+      && course47.format === "3" && course47.levels === "h3,h4,h5,h6" && course47.note && course47.limits && course47.total.includes("23") && course47.total.includes("100")
       && course47.prep >= 4 && course47.day && course47.names && course47.mock === "#exam/hskk-h6"
       && lessonOk47 && lesson47.head && lesson47.steps >= 4 && lesson47.traps >= 3 && lesson47.phrases >= 5 && lesson47.panels === 4 && lesson47.numbers === "1234"
       && lesson47.caption && lesson47.folded && lesson47.start === "#exam/hskk-course/h6/2/go" && lesson47.prep === "0/3/7"
@@ -5190,8 +5198,8 @@
     const oldMock47 = hskkRun("advanced", { ...fast47, set: "B" });
     const oldMockOk47 = oldMock47.paper === HSKK_PAPERS_B.advanced && view.querySelector(".hk-intro").textContent.includes(`HSKK ${ht("advanced")}`);
     oldMock47.cleanup();
-    await hash47("#exam/hskk-h5", () => {
-      location.hash = "#exam/hskk-h5";
+    await hash47("#exam/hskk-h2", () => {
+      location.hash = "#exam/hskk-h2";
     });
     await hash47("#exam", () => route());
     const unknown47 = location.hash === "#exam";
@@ -5208,6 +5216,446 @@
     location.hash = "exam";
     route();
     await wait47(() => view.querySelector(".hskk-card"));
+  }
+
+  // ---------- v48: speaking for HSK 3 to 5 too, preparation per item, a checklist for the rating, the syllabus and resources page ----------
+  {
+    const keep48 = JSON.stringify(state);
+    const wait48 = async (ready, limit = 6000) => {
+      for (let waited = 0; !ready() && waited < limit; waited += 50) {
+        await new Promise((resolve) => setTimeout(resolve, 50));
+      }
+      return Boolean(ready());
+    };
+    // As in v47: an address is set and its hashchange event awaited before the page is drawn.
+    const hash48 = (target, act) => new Promise((resolve) => {
+      const done = () => {
+        window.removeEventListener("hashchange", heard);
+        resolve();
+      };
+      const heard = (event) => {
+        if (event.newURL.endsWith(target)) {
+          done();
+        }
+      };
+      window.addEventListener("hashchange", heard);
+      setTimeout(done, 3000);
+      act();
+    });
+    const go48 = async (hash, selector) => {
+      const target = `#${hash}`;
+      if (location.hash !== target) {
+        await hash48(target, () => {
+          location.hash = target;
+        });
+      }
+      route();
+      return wait48(() => view.querySelector(selector));
+    };
+    const attr48 = (id, name = "href") => (document.getElementById(id) || { getAttribute: () => "" }).getAttribute(name);
+    const text48 = (selector) => (view.querySelector(selector) || { textContent: "" }).textContent.replace(/\s+/g, " ").trim();
+    await loadHskkData();
+    const fast48 = { speed: 0.002, noMic: true };
+    state.lang = "en";
+    await go48("exam/hskk-course", ".hkc-lessons");
+
+    // 1. The papers of all four levels, in the shape of their official sample paper.
+    const shapes48 = {
+      h3: ["repeat:8:4:10:0 picture:5:2:15:0 open:2:3:90:180", 3, 15, 6, 1],
+      h4: ["retell:2:4:40:0 picture:1:2:120:180 open:2:4:120:210", 3, 20, 10, 3],
+      h5: ["retell:2:6:90:0 picture:1:2:120:180 open:2:5:150:210", 3, 23, 10, 3],
+      h6: ["retell:2:6:90:0 picture:1:2:120:180 open:2:5:150:210", 4, 23, 10, 4],
+    };
+    const issues48 = [];
+    const said48 = [];
+    for (const [levelId, [shape, sets, minutes, prep, pictures]] of Object.entries(shapes48)) {
+      const meta = HSKK_META[levelId];
+      const names = Object.keys(HSKK3_PAPERS[levelId] || {});
+      if (names.length !== sets || meta.format !== 3 || meta.minutes !== minutes || meta.prep !== prep || meta.pictures !== pictures
+        || meta.parts.reduce((sum, part) => sum + part[2], 0) + meta.prep !== meta.minutes
+        || meta.items !== meta.parts.reduce((sum, part) => sum + part[1], 0) || String(meta.hsk) !== levelId.slice(1)) {
+        issues48.push(`${levelId} meta`);
+      }
+      for (const set of names) {
+        const paper = HSKK3_PAPERS[levelId][set];
+        const found = paper.parts.map((part) => `${part.kind}:${part.items.length}:${part.minutes}:${[...new Set(part.items.map((it) => it.sec))].join("/")}:${[...new Set(part.items.map((it) => it.prep || 0))].join("/")}`).join(" ");
+        const prepSeconds = paper.parts.reduce((sum, part) => sum + part.items.reduce((inner, it) => inner + (it.prep || 0), 0), 0);
+        if (found !== shape || paper.prepEach !== true || paper.format !== 3 || paper.set !== set || paper.pass !== 60 || paper.total !== 100
+          || paper.parts.reduce((sum, part) => sum + part.points, 0) !== 100 || prepSeconds !== paper.prep * 60 || paper.prep !== prep
+          || paper.parts.map((part) => `${part.kind}:${part.items.length}:${part.minutes}`).join(" ") !== meta.parts.map((part) => part.join(":")).join(" ")) {
+          issues48.push(`${levelId} ${set} ${found}`);
+        }
+        for (const part of paper.parts) {
+          for (const it of part.items) {
+            const base = [it.zh, it.py, it.id, it.en].every((value) => typeof value === "string" && value.length > 3);
+            const answer = part.kind === "repeat" || part.kind === "retell" || (it.model && it.model_py && it.model_py.length > it.model.length);
+            const drawn = part.kind !== "picture" || (it.story && it.story.id && it.story.en && it.story.id !== it.story.en
+              && (pictures === 1 ? Array.isArray(it.pics) && it.pics.length >= 1 && it.pics.every((pic) => Boolean(PICTURES[pic]))
+                : Array.isArray(it.panels) && it.panels.length === pictures && it.panels.every((panel) => panel.length >= 1 && panel.every((pic) => Boolean(PICTURES[pic])))));
+            if (!base || !answer || !drawn) {
+              issues48.push(`${levelId} ${set} ${part.kind} ${it.zh.slice(0, 8)}`);
+            }
+            said48.push(part.kind === "picture" ? it.model : it.zh);
+          }
+        }
+      }
+    }
+    check("HSK 3.0 speaking, all levels: HSK 3 (8 sentences to repeat, 5 single pictures, 2 questions, 15 min), HSK 4 (2 retellings, a story from three pictures, 2 questions, 20 min), HSK 5 and 6 (23 min) each have three or four sets in the shape of the official sample paper, 100 points, the preparation time on the item it belongs to, every item complete and no text used twice",
+      issues48.length === 0 && new Set(said48).size === said48.length && said48.length === 3 * 15 + 3 * 5 + 3 * 5 + 4 * 5
+      && HSKK3_LEVELS.join(",") === "h3,h4,h5,h6" && HSKK3_LEVELS.every((id) => hskkKnownLevel(id) && hskkIs3(id)),
+      `${issues48.slice(0, 4).join(" | ")} ${said48.length}/${new Set(said48).size}`);
+
+    // 2. Which paper a learner gets, and what the picture part is called at each level.
+    delete state.hskkFormat;
+    delete state.hskkLevel3;
+    const own48 = [1, 2, 3, 4, 5, 6, 7].map((hsk) => hskkLevelIn("3", hsk)).join(",");
+    const pictureKeys48 = HSKK3_LEVELS.map((id) => hskkPictureKey(id)).join(",");
+    state.hskkLevel3 = "h4";
+    const kept48 = hskkLevelIn("3", 6);
+    delete state.hskkLevel3;
+    check("HSK 3.0 speaking, all levels: the paper of the learner's own HSK level is picked (HSK 1 and 2 get HSK 3, HSK 7 gets HSK 6), a level picked by hand is kept, and the picture part has its own name and instruction per level (one picture, three pictures, four pictures) in both languages",
+      own48 === "h3,h3,h3,h4,h5,h6,h6" && kept48 === "h4" && pictureKeys48 === "picture1,picture3,picture3,picture4"
+      && hskkPictureKey("intermediate") === "picture"
+      && ["id", "en"].every((lang) => ["picture1", "picture3", "picture4", "insPicture1", "insPicture3", "insPicture4", "focus_picture1", "focus_picture3", "focus_picture4",
+        "levels3", "prepEachNote", "prepLeadEach", "prepReadyEach", "picturesShow", "h3", "h4", "h5", "h6",
+        "ckTitle", "ckLead", "ckContent", "ckQuality", "ckSuggest", "ckShort", "ckPicture", "ckLinked", "ckEnding", "ckWho", "ckDoing", "ckDetail",
+        "ckDirect", "ckPoint1", "ckPoint2", "ckExample", "ckClose", "ckPace", "ckSound"].every((key) => Boolean(HSKK_TEXT[lang][key])))
+      && ["id", "en"].every((lang) => HSKK_TEXT[lang].picture1 !== HSKK_TEXT[lang].picture3 && new Set(["insPicture1", "insPicture3", "insPicture4"].map((key) => HSKK_TEXT[lang][key])).size === 3),
+      `${own48} ${kept48} ${pictureKeys48} ${["id", "en"].map((lang) => Object.keys(HSKK_TEXT.en).filter((key) => !HSKK_TEXT[lang][key]).join("/")).join(" ")}`);
+
+    // 3. The speaking card at HSK 4: its own paper, three sets, the level buttons.
+    state.examLevel = 4;
+    state.hskkSet3 = "D";
+    const homeOk48 = await go48("exam", ".hskk-card");
+    const card48 = () => view.querySelector(".hskk-card");
+    const read48 = () => ({
+      on: (card48().querySelector("[data-hskk].on") || { dataset: {} }).dataset.hskk,
+      levels: [...card48().querySelectorAll("[data-hskk]")].map((el) => el.textContent.trim()).join(","),
+      sets: [...card48().querySelectorAll("[data-hskk-set]")].map((el) => el.dataset.hskkSet).join(""),
+      set: (card48().querySelector("[data-hskk-set].on") || { dataset: {} }).dataset.hskkSet,
+      start: attr48("hskk-start"), course: attr48("hskk-course-open"), pill: (card48().querySelector(".pill") || {}).textContent,
+      note: text48("#hskk-levels3") === ht("levels3"), each: text48("#hskk-prep-each") === ht("prepEachNote"),
+    });
+    const four48 = read48();
+    card48().querySelector('[data-hskk="h3"]').click();
+    await wait48(() => card48() && (card48().querySelector("[data-hskk].on") || { dataset: {} }).dataset.hskk === "h3");
+    const three48 = { ...read48(), stored: state.hskkLevel3 };
+    delete state.hskkLevel3;
+    delete state.hskkSet3;
+    check("HSK 3.0 speaking, all levels: at HSK 4 the speaking card opens the HSK 4 paper (5 items, 20 min, sets A to C; a set D picked at HSK 6 falls back to A), lists HSK 3 to 6 with the notes on the levels and on the preparation, and a tap on HSK 3 opens that paper (15 items, 15 min) and is remembered",
+      homeOk48 && four48.on === "h4" && four48.levels === "HSK 3,HSK 4,HSK 5,HSK 6" && four48.sets === "ABC" && four48.set === "A"
+      && four48.start === "#exam/hskk-h4" && four48.course === "#exam/hskk-course/h4" && four48.pill.includes("5 ") && four48.pill.includes("20") && four48.note && four48.each
+      && three48.on === "h3" && three48.start === "#exam/hskk-h3" && three48.course === "#exam/hskk-course/h3" && three48.pill.includes("15") && three48.stored === "h3",
+      `${JSON.stringify(four48)} ${JSON.stringify(three48)}`);
+
+    // 4. The HSK 3 mock: no block of preparation; 13 items run straight through, the two questions each wait with their own clock.
+    const attempts48 = (state.hskkAttempts || []).length;
+    const mock48 = hskkRun("h3", { ...fast48, set: "C", holdPrep: true });
+    const intro48 = view.querySelectorAll(".ex-parts li").length === 3 && view.querySelector(".hk-intro").textContent.includes(ht("insPicture1"))
+      && mock48.paper === HSKK3_PAPERS.h3.C;
+    mock48.controls.begin();
+    const straight48 = mock48.phase === "item" && !view.querySelector(".hk-prep");
+    const reached48 = await wait48(() => mock48.phase === "prep", 20000);
+    const first48 = {
+      at: `${mock48.partIndex}-${mock48.itemIndex}`, clock: text48("#hk-clock"), questions: view.querySelectorAll(".hk-prep-item .hk-q").length,
+      lead: view.querySelector(".hk-prep-item").textContent.includes(ht("prepLeadEach")), button: text48("#hk-ready") === ht("prepReadyEach"),
+    };
+    document.getElementById("hk-ready").click();
+    await wait48(() => mock48.phase === "prep" && mock48.itemIndex === 1, 12000);
+    const second48 = { at: `${mock48.partIndex}-${mock48.itemIndex}`, clock: text48("#hk-clock"), prepared: mock48.prepared };
+    mock48.controls.ready();
+    await wait48(() => mock48.phase === "review", 12000);
+    const review48 = {
+      items: view.querySelectorAll(".hk-rev-item").length, checks: view.querySelectorAll(".hk-check").length,
+      scenes: view.querySelectorAll(".hk-rev-item .hk-scene.small").length, folds: view.querySelectorAll(".hk-rev-item .hk-panels-fold").length,
+      pictureTicks: view.querySelectorAll('#hk-check-1-0 input[data-group="content"]').length, openTicks: view.querySelectorAll('#hk-check-2-0 input[data-group="content"]').length,
+      quality: view.querySelectorAll('#hk-check-2-0 input[data-group="quality"]').length,
+    };
+    mock48.controls.rateAll(4);
+    mock48.ratings["2-0"] = 0;
+    mock48.ratings["2-1"] = 0;
+    document.getElementById("hk-score").disabled = false;
+    document.getElementById("hk-score").click();
+    const saved48 = (state.hskkAttempts || []).slice(-1)[0] || {};
+    const result48 = { score: text48(".hk-score b"), lesson: attr48("hk-lesson") };
+    mock48.cleanup();
+    check("HSK 3.0 speaking, all levels: the HSK 3 mock has no block of preparation, runs its 8 sentences and 5 pictures straight through, gives each of the two questions 3:00 of its own right before it, shows a checklist under every picture and question in the review, and stores 46 of 100 when both questions fail (they weigh 54)",
+      intro48 && straight48 && reached48 && first48.at === "2-0" && first48.clock === "3:00" && first48.questions === 1 && first48.lead && first48.button
+      && second48.at === "2-1" && second48.clock === "3:00" && second48.prepared === "2-0"
+      && review48.items === 15 && review48.checks === 7 && review48.scenes === 5 && review48.folds === 0
+      && review48.pictureTicks === 3 && review48.openTicks === 5 && review48.quality === 2
+      && (state.hskkAttempts || []).length === attempts48 + 1 && saved48.level === "h3" && saved48.set === "C" && saved48.total === 46 && saved48.passed === false
+      && result48.score === "46" && result48.lesson === "#exam/hskk-course/h3/3",
+      `${intro48} ${straight48} ${reached48} ${JSON.stringify(first48)} ${JSON.stringify(second48)} ${JSON.stringify(review48)} ${JSON.stringify(saved48)} ${JSON.stringify(result48)}`);
+
+    // 5. The HSK 4 mock: three numbered pictures with 3:00, the questions with 3:30; in the review the checklist sets the rating.
+    const mockFour48 = hskkRun("h4", { ...fast48, set: "B", holdPrep: true });
+    mockFour48.controls.begin();
+    await wait48(() => mockFour48.phase === "prep" && mockFour48.partIndex === 1, 12000);
+    const picturePrep48 = {
+      clock: text48("#hk-clock"), panels: view.querySelectorAll(".hk-prep-item .hk-panels.three .hk-panel").length,
+      numbers: [...view.querySelectorAll(".hk-prep-item .hk-panel-n")].map((el) => el.textContent).join(""),
+      folded: Boolean(view.querySelector(".hk-prep-item details.hk-panels-fold")) && !view.querySelector(".hk-prep-item details.hk-panels-fold").open,
+      caption: text48(".hk-prep-item .hk-panels-note") === HSKK3_PAPERS.h4.B.parts[1].items[0].story.en,
+    };
+    mockFour48.controls.ready();
+    await wait48(() => mockFour48.phase === "prep" && mockFour48.partIndex === 2 && mockFour48.itemIndex === 0, 12000);
+    const openPrep48 = text48("#hk-clock");
+    mockFour48.controls.ready();
+    await wait48(() => mockFour48.phase === "prep" && mockFour48.partIndex === 2 && mockFour48.itemIndex === 1, 12000);
+    mockFour48.controls.ready();
+    await wait48(() => mockFour48.phase === "review", 12000);
+    const retell48 = HSKK3_PAPERS.h4.B.parts[0].items[0];
+    const points48 = hskkCheckPoints("retell", retell48);
+    const boxes48 = (k, group) => [...view.querySelectorAll(`#hk-check-${k} input[data-group="${group}"]`)];
+    const scoreButton48 = document.getElementById("hk-score");
+    const lockedAtFirst48 = scoreButton48.disabled;
+    boxes48("0-0", "content").forEach((box) => box.click());
+    const contentOnly48 = { rating: mockFour48.ratings["0-0"], out: text48("#hk-check-out-0-0"), on: (view.querySelector("#hk-rev-0-0 .hk-rate .seg-btn.on") || { dataset: {} }).dataset.v };
+    boxes48("0-0", "quality").forEach((box) => box.click());
+    const allTicked48 = { rating: mockFour48.ratings["0-0"], out: text48("#hk-check-out-0-0"), suggested: mockFour48.suggested["0-0"] };
+    view.querySelector('#hk-rev-0-0 .hk-rate [data-v="1"]').click();
+    const byHand48 = { rating: mockFour48.ratings["0-0"], suggested: Boolean(mockFour48.suggested["0-0"]) };
+    boxes48("1-0", "content").slice(0, 3).forEach((box) => box.click());
+    const pictureTicked48 = { rating: mockFour48.ratings["1-0"], boxes: boxes48("1-0", "content").length };
+    view.querySelectorAll("[data-fill]").forEach((btn) => btn.click());
+    const filled48 = { left: scoreButton48.disabled, kept: `${mockFour48.ratings["0-0"]}${mockFour48.ratings["1-0"]}${mockFour48.ratings["0-1"]}${mockFour48.ratings["2-1"]}` };
+    scoreButton48.click();
+    const savedFour48 = (state.hskkAttempts || []).slice(-1)[0] || {};
+    mockFour48.cleanup();
+    const rules48 = [hskkChecklistRating(1, 1, null), hskkChecklistRating(0, 0, null), hskkChecklistRating(1, 0, null), hskkChecklistRating(0.5, 1, null),
+      hskkChecklistRating(1, 1, { sec: 120, voiced: 20 }), hskkChecklistRating(1, 1, { sec: 100, voiced: 40 }), hskkChecklistRating(1, 1, { sec: 100, voiced: 80 })].join("");
+    // 0-0 rated 1 of 4 (18 points, two items), 1-0 rated 2 of 4 (27 points), the rest full: 18 * 5 / 8 + 27 / 2 + 55.
+    const expected48 = Math.round(18 * 5 / 8 + 27 / 2 + 55);
+    check("HSK 3.0 speaking, all levels: the HSK 4 mock shows its three numbered pictures with 3:00 of preparation (what they show stays folded) and each question with 3:30; in the review a retelling lists its own sentences to tick, ticking sets the rating (content 70 %, delivery 30 %; too short an answer is capped), a rating by hand wins, and 'fill' leaves rated answers alone",
+      picturePrep48.clock === "3:00" && picturePrep48.panels === 3 && picturePrep48.numbers === "123" && picturePrep48.folded && picturePrep48.caption && openPrep48 === "3:30"
+      && points48.content.length >= 3 && points48.content.every((point) => point.zh && retell48.zh.includes(point.zh)) && points48.content.map((point) => point.zh).join("") === retell48.zh
+      && lockedAtFirst48 && contentOnly48.rating === 3 && contentOnly48.out.includes("3 / 4") && contentOnly48.on === "3"
+      && allTicked48.rating === 4 && allTicked48.out.includes("4 / 4") && allTicked48.suggested === true
+      && byHand48.rating === 1 && !byHand48.suggested && pictureTicked48.boxes === 5 && pictureTicked48.rating === 2
+      && !filled48.left && filled48.kept === "1244" && savedFour48.level === "h4" && savedFour48.total === expected48 && expected48 === 80
+      && rules48 === "4033234",
+      `${JSON.stringify(picturePrep48)} ${openPrep48} ${points48.content.length} ${lockedAtFirst48} ${JSON.stringify(contentOnly48)} ${JSON.stringify(allTicked48)} ${JSON.stringify(byHand48)} ${JSON.stringify(pictureTicked48)} ${JSON.stringify(filled48)} ${savedFour48.total}/${expected48} ${rules48}`);
+
+    // 6. The course texts of every 3.0 level, in both languages.
+    const gaps48 = [];
+    const whats48 = [];
+    for (const lang of ["id", "en"]) {
+      for (const levelId of HSKK3_LEVELS) {
+        for (const [kind] of HSKK_META[levelId].parts) {
+          const key = hskkLessonKey(levelId, kind);
+          const lesson = HSKK_LESSONS[lang][key];
+          const phrases = HSKK_PHRASES[key] || [];
+          if (key !== `${kind}_${levelId}` || !lesson || ![lesson.what, lesson.rated, lesson.pace, lesson.home].every((line) => typeof line === "string" && line.length > 20)
+            || lesson.steps.length < 4 || lesson.traps.length < 3 || phrases.length < 5
+            || !phrases.every((phrase) => phrase.zh && phrase.py && phrase.id && phrase.en)) {
+            gaps48.push(`${lang} ${key}`);
+          } else {
+            whats48.push(lesson.what);
+          }
+        }
+        if ((HSKK_TIPS[lang].prep[levelId] || []).length < 4) {
+          gaps48.push(`${lang} prep ${levelId}`);
+        }
+      }
+      for (const key of ["colPoints3", "prepEach", "limits3", "title3", "day3"]) {
+        if (!HSKK_COURSE_TEXT[lang][key]) {
+          gaps48.push(`${lang} ${key}`);
+        }
+      }
+    }
+    const prepShare48 = HSKK3_LEVELS.map((id) => HSKK_META[id].parts.map(([kind]) => hskkCoursePrep(id, kind)).join("/")).join(" ");
+    check("HSK 3.0 speaking, all levels: each of the twelve parts (three per level, HSK 3 to 6) has a lesson in Indonesian and English with steps, traps and at least five sentences to use (two tasks that are the same at two levels share their lesson: the retelling of HSK 5 and 6, and the three-picture story of HSK 4 and 5 apart from its level notes), each level has its own plan for the preparation time, and a part's preparation is the sum of its items (HSK 3: 6 min for the questions; HSK 4 to 6: 3 min for the pictures, 7 for the questions)",
+      gaps48.length === 0 && whats48.length === 24 && new Set(whats48).size === 20 && HSKK_LESSONS.en.retell_h5.what === HSKK_LESSONS.en.retell_h6.what
+      && HSKK_LESSONS.en.open_h3.what !== HSKK_LESSONS.en.open_h4.what && HSKK_LESSONS.en.open_h5.what !== HSKK_LESSONS.en.open_h6.what
+      && HSKK_LESSONS.en.repeat_h3.what !== HSKK_LESSONS.en.retell_h4.what && prepShare48 === "0/0/6 0/3/7 0/3/7 0/3/7"
+      && new Set(HSKK3_LEVELS.map((id) => HSKK_TIPS.en.prep[id].join("|"))).size >= 3,
+      `${gaps48.join(", ")} ${whats48.length}/${new Set(whats48).size} ${prepShare48}`);
+
+    // 7. The course pages of the new levels.
+    state.hskkCourse = {};
+    state.hskkSeen = {};
+    const pages48 = {};
+    for (const levelId of ["h3", "h4", "h5"]) {
+      const ok = await go48(`exam/hskk-course/${levelId}`, ".hkc-lessons");
+      pages48[levelId] = {
+        ok, on: (view.querySelector("[data-hkc-level].on") || { dataset: {} }).dataset.hkcLevel,
+        rows: [...view.querySelectorAll(".hkc-lessons .c3-row")].map((row) => `${row.getAttribute("href").split("/").pop()}:${row.dataset.hkcLesson}`).join(" "),
+        head: text48(".hkc-numbers thead").includes(hct("colPoints3")), each: text48(".hkc-numbers tbody").includes(`(${hct("prepEach")})`),
+        foot: text48(".hkc-numbers tfoot"), weights: [...view.querySelectorAll(".hkc-numbers tbody tr")].slice(0, 3).map((row) => row.lastElementChild.textContent.trim()).join("/"),
+        plan: view.querySelectorAll(".hkc-prep li").length, note: text48("#hkc-levels3") === ht("levels3"), limits: text48(".hkc-limits") === hct("limits3").replace(/\s+/g, " ").trim(),
+        mock: attr48("hkc-mock"),
+      };
+    }
+    const lessonThree48 = await go48("exam/hskk-course/h3/2", ".hkc-method");
+    const single48 = { scenes: view.querySelectorAll(".hkc-example .hk-scene").length, panels: view.querySelectorAll(".hkc-example .hk-panels").length, name: view.querySelector("h1").textContent.includes(ht("picture1")) };
+    const lessonFour48 = await go48("exam/hskk-course/h4/2", ".hkc-method");
+    const triple48 = {
+      panels: view.querySelectorAll(".hkc-example .hk-panels.three .hk-panel").length, numbers: [...view.querySelectorAll(".hkc-example .hk-panel-n")].map((el) => el.textContent).join(""),
+      name: view.querySelector("h1").textContent.includes(ht("picture3")), phrases: view.querySelectorAll(".hkc-phrase-list li").length, start: attr48("hkc-start"),
+    };
+    check("HSK 3.0 speaking, all levels: the speaking course opens for HSK 3, 4 and 5 with three lessons each, the test in numbers (15, 20 and 23 minutes, the weight of each part of 100, preparation marked 'per item'), its own preparation plan and the limits; the HSK 3 picture lesson shows a single picture and the HSK 4 one three numbered pictures",
+      ["h3", "h4", "h5"].every((id) => pages48[id].ok && pages48[id].on === id && pages48[id].head && pages48[id].each && pages48[id].plan >= 4 && pages48[id].note && pages48[id].limits
+        && pages48[id].mock === `#exam/hskk-${id}` && pages48[id].foot.includes("100"))
+      && pages48.h3.rows === "1:repeat 2:picture 3:open" && pages48.h4.rows === "1:retell 2:picture 3:open" && pages48.h5.rows === "1:retell 2:picture 3:open"
+      && pages48.h3.weights === "24/22/54" && pages48.h4.weights === "18/27/55" && pages48.h5.weights === "30/20/50"
+      && pages48.h3.foot.includes("15") && pages48.h4.foot.includes("20") && pages48.h5.foot.includes("23")
+      && lessonThree48 && single48.scenes >= 1 && single48.panels === 0 && single48.name
+      && lessonFour48 && triple48.panels === 3 && triple48.numbers === "123" && triple48.name && triple48.phrases >= 5 && triple48.start === "#exam/hskk-course/h4/2/go",
+      `${JSON.stringify(pages48)} ${JSON.stringify(single48)} ${JSON.stringify(triple48)}`);
+
+    // 8. Drills of the new levels: the HSK 3 pictures start at once, the HSK 5 questions wait with their own clock.
+    state.hskkSeen = {};
+    const drillThree48 = hskkCourseStartDrill("h3", 2, fast48);
+    const drillShape48 = { items: drillThree48.paper.parts[0].items.length, prep: drillThree48.paper.prep, ids: drillThree48.paper.drillIds.map((id) => id.split("|")[2]).join("") };
+    drillThree48.controls.begin();
+    const drillNoPrep48 = drillThree48.phase === "item" && view.querySelectorAll(".hk-item .hk-scene svg").length >= 1;
+    drillThree48.cleanup();
+    const drillFive48 = hskkCourseStartDrill("h5", 3, { ...fast48, holdPrep: true });
+    drillFive48.controls.begin();
+    const drillWaits48 = { phase: drillFive48.phase, clock: text48("#hk-clock"), prep: drillFive48.paper.prep, each: drillFive48.paper.prepEach, questions: view.querySelectorAll(".hk-prep-item .hk-q").length };
+    drillFive48.cleanup();
+    check("HSK 3.0 speaking, all levels: a drill of the HSK 3 pictures draws five pictures from different sets and starts at once (no preparation, as on the paper), a drill of the HSK 5 questions shows one question at a time with 3:30 of preparation each (7 minutes in all)",
+      drillShape48.items === 5 && drillShape48.prep === 0 && new Set(drillShape48.ids).size === 3 && drillNoPrep48
+      && drillWaits48.phase === "prep" && drillWaits48.clock === "3:30" && drillWaits48.prep === 7 && drillWaits48.each === true && drillWaits48.questions === 1,
+      `${JSON.stringify(drillShape48)} ${drillNoPrep48} ${JSON.stringify(drillWaits48)}`);
+
+    // 9. The syllabus data and the texts of the resources page.
+    await loadResources();
+    const levels48 = RES_LEVELS.map((key) => SYLLABUS.levels[key]);
+    const column48 = (field) => levels48.map((level) => level[field]).join(",");
+    const dataIssues48 = [];
+    RES_LEVELS.forEach((key, index) => {
+      const level = levels48[index];
+      const zhNames = [...level.areas.flatMap(([first, seconds]) => [first, ...seconds]), ...level.groups.map(([name]) => name)];
+      if (zhNames.some((name) => !SYLLABUS.names[name] || !SYLLABUS.names[name][0] || !SYLLABUS.names[name][1])) {
+        dataIssues48.push(`${key} names`);
+      }
+      if (level.groups.reduce((sum, [, count]) => sum + count, 0) !== level.grammar || level.areas.length < 3) {
+        dataIssues48.push(`${key} groups`);
+      }
+      if (key !== "7-9" && (level.missing.length !== level.unique - level.have || level.have > level.unique || level.unique > level.words
+        || !level.missing.every(([word, pinyin]) => /[\u4e00-\u9fff]/.test(word) && pinyin))) {
+        dataIssues48.push(`${key} coverage`);
+      }
+      const exam = RES_EXAM[key];
+      if (exam.parts.reduce((sum, [, count]) => sum + count, 0) !== exam.items || !RES_MOCK[key] || RES_MOCK[key].exams < 6) {
+        dataIssues48.push(`${key} exam`);
+      }
+    });
+    const textGaps48 = ["id", "en"].flatMap((lang) => Object.keys(RES_TEXT[lang === "id" ? "en" : "id"]).filter((key) => !RES_TEXT[lang][key]).map((key) => `${lang} ${key}`));
+    const links48 = resAllLinks();
+    check("Syllabus and resources: the syllabus numbers of all seven levels are in (6,191 word entries for HSK 1 to 6 and 6,093 for HSK 7–9; characters, grammar points by category, topics, tasks), every topic and grammar category has an Indonesian and an English name, the words missing from Nadaku's decks add up, the 50 grammar points of HSK 6 are explained in both languages, and the page's texts exist in both",
+      column48("words") === "322,226,549,1172,1897,2025,6093" && column48("chars") === "246,225,434,591,581,563,1648" && column48("grammar") === "70,78,96,95,70,50,134"
+      && column48("topics") === "30,34,54,77,72,68,92" && column48("tasks") === "59,76,109,139,109,97,89"
+      && levels48.slice(0, 6).map((level) => `${level.have}/${level.unique}`).join(" ") === "293/300 201/202 497/506 948/1015 1456/1631 1103/1809"
+      && dataIssues48.length === 0 && SYLLABUS.grammar6.length === 50
+      && SYLLABUS.grammar6.every(([group, points, en, id]) => /[\u4e00-\u9fff]/.test(group) && /[\u4e00-\u9fff]/.test(points) && en.length > 5 && id.length > 5 && en !== id)
+      && textGaps48.length === 0 && Object.keys(RES_TEXT.en).length >= 80
+      && RES_LEVELS.map((key) => RES_EXAM[key].items).join(",") === "40,60,70,70,72,82,91",
+      `${dataIssues48.join(", ")} ${textGaps48.slice(0, 5).join(", ")} ${column48("words")} ${Object.keys(RES_TEXT.en).length} g6 ${SYLLABUS.grammar6.length}`);
+    check("Syllabus and resources: every outside link is an https address, none appears twice, each level has its own syllabus PDF, printable mock exam, online mock exams, word list and flashcards on chinesemocktest.com, the workbooks stop at HSK 4, and the official sources (chinesetest.cn, the 3.0 demo, the sample papers, the Grading Standards) are listed",
+      links48.length >= 60 && links48.every((href) => /^https:\/\/[a-z0-9.-]+(\/|$)/.test(href)) && new Set(links48).size === links48.length
+      && RES_LEVELS.every((key) => resMockLinks(key).length === 5 + (RES_WORKBOOKS[key] || []).length
+        && resMockLinks(key)[0][0] === `https://chinesemocktest.com/public/pdf/new-hsk${key}-syllabus.pdf`
+        && resMockLinks(key)[1][0] === `https://chinesemocktest.com/public/pdf/new-hsk${key}-test1.pdf`)
+      && resMockLinks("4").length === 7 && resMockLinks("5").length === 5
+      && links48.includes("https://chinesemocktest.com/exam/list") && links48.some((href) => href.includes("chinesetest.cn")) && links48.some((href) => href.includes("moe.gov.cn"))
+      && RES_LINKS.official.length >= 6 && RES_LINKS.other.length >= 5
+      && [...RES_LINKS.official, ...RES_LINKS.other].every(([, label]) => RES_TEXT.en[label] && RES_TEXT.id[label]),
+      `${links48.length} ${links48.filter((href) => !/^https:\/\/[a-z0-9.-]+(\/|$)/.test(href)).join(" ")}`);
+
+    // 10. The page for HSK 6.
+    state.examLevel = 6;
+    const pageOk48 = await go48("exam/resources/6", ".res-exam");
+    const page48 = {
+      title: view.querySelector("h1").textContent, levels: [...view.querySelectorAll("[data-res-level]")].map((el) => el.dataset.resLevel).join(","),
+      on: (view.querySelector("[data-res-level].on") || { dataset: {} }).dataset.resLevel,
+      items: text48("#res-items"), parts: [...view.querySelectorAll(".res-exam tbody .num")].map((el) => el.textContent).join("/"),
+      speaking: text48("#res-speaking"), speak: attr48("res-to-speak"), course: attr48("res-to-course"), mock: attr48("res-to-mock"),
+      words: text48('[data-res-new="words"]'), grammar: text48('[data-res-new="grammar"]'), upTo: text48(".res-syllabus tbody tr td:last-child"),
+      areas: view.querySelectorAll(".res-areas > ul > li").length, groups: view.querySelectorAll(".res-groups li").length, points: view.querySelectorAll(".res-grammar6 ol > li").length,
+      cover: text48("#res-cover-line"), bar: (view.querySelector(".res-bar span") || { style: {} }).style.width, missing: view.querySelectorAll(".res-missing .res-words li").length,
+      mockLinks: view.querySelectorAll("#res-mock-links a").length, next: text48("#res-next"), dates: view.querySelectorAll(".res-date-list li").length,
+      official: view.querySelectorAll(".res-official a").length, other: view.querySelectorAll(".res-other a").length, limits: text48(".res-limits") === rt("limits"),
+    };
+    const anchors48 = [...view.querySelectorAll(".papers-list a")];
+    const safe48 = anchors48.every((a) => a.target === "_blank" && a.rel.includes("noopener") && a.href.startsWith("https://") && a.textContent.trim().length > 5);
+    document.getElementById("res-to-mock").dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
+    const toMock48 = `${state.examLevel}/${state.examFormat}`;
+    check("Syllabus and resources: the page for HSK 6 shows the exam in numbers (40 + 40 + 2 = 82 items, the speaking paper 六级 with links to its mock and course), the syllabus (2,025 new words, 6,191 up to here; 50 grammar points listed one by one), how much of the word list Nadaku has (1,103 of 1,809, with the 706 missing words and their pinyin), the links of chinesemocktest.com, the test dates and the official sources; every link opens in a new window",
+      pageOk48 && page48.title === rt("title") && page48.levels === "1,2,3,4,5,6,7-9" && page48.on === "6" && page48.items === "82" && page48.parts === "40/40/2"
+      && page48.speaking.includes("六级") && page48.speaking.includes("23") && page48.speak === "#exam/hskk-h6" && page48.course === "#exam/hskk-course/h6" && page48.mock === "#exam"
+      && page48.words === "2,025" && page48.grammar === "50" && page48.upTo === "6,191" && page48.areas === SYLLABUS.levels["6"].areas.length && page48.groups === SYLLABUS.levels["6"].groups.length
+      && page48.points === 50 && page48.cover.includes("1,103") && page48.cover.includes("1,809") && page48.cover.includes("60%") && page48.bar === "60%" && page48.missing === 706
+      && page48.mockLinks === 10 && page48.dates === 11 && page48.official >= 9 && page48.other >= 5 && page48.limits && safe48 && toMock48 === "6/3",
+      `${JSON.stringify(page48)} ${safe48} ${toMock48}`);
+
+    // 11. Other levels, the level buttons, Indonesian.
+    const lowOk48 = await go48("exam/resources/1", ".res-exam");
+    const low48 = { items: text48("#res-items"), speaking: text48("#res-speaking") === rt("speakNone"), speak: Boolean(document.getElementById("res-to-speak")),
+      points: view.querySelectorAll(".res-grammar6").length, missing: view.querySelectorAll(".res-words li").length, workbook: view.querySelectorAll("#res-mock-links a").length };
+    await hash48("#exam/resources/7-9", () => view.querySelector('[data-res-level="7-9"]').click());
+    route();
+    const highOk48 = await wait48(() => text48("#res-items") === "91");
+    const high48 = { on: (view.querySelector("[data-res-level].on") || { dataset: {} }).dataset.resLevel, speaking: text48("#res-speaking") === rt("speakHigh"),
+      cover: text48(".res-cover").includes("6,093"), bar: view.querySelectorAll(".res-bar").length, parts: view.querySelectorAll(".res-exam tbody tr").length,
+      dates: view.querySelectorAll(".res-date-list li").length, note: text48(".res-exam").includes("98") };
+    state.examLevel = 5;
+    const ownOk48 = await go48("exam/resources", ".res-exam");
+    const own48b = { on: (view.querySelector("[data-res-level].on") || { dataset: {} }).dataset.resLevel, speak: attr48("res-to-speak"), missing: view.querySelectorAll(".res-words li").length };
+    state.lang = "id";
+    route();
+    await wait48(() => view.querySelector("h1") && view.querySelector("h1").textContent === RES_TEXT.id.title);
+    const indonesian48 = { title: view.querySelector("h1").textContent, cover: text48("#res-cover-line"), names: text48(".res-areas").includes(SYLLABUS.names[SYLLABUS.levels["5"].areas[0][0]][0]) };
+    state.lang = "en";
+    check("Syllabus and resources: HSK 1 has no speaking paper and its workbook, HSK 7–9 opens from the level buttons with its five sections (91 items on the sample cover, 98 noted), its own two dates and no deck coverage, the address without a level opens the learner's exam level, and the page reads in Indonesian",
+      lowOk48 && low48.items === "40" && low48.speaking && !low48.speak && low48.points === 0 && low48.missing === 7 && low48.workbook === 11
+      && highOk48 && high48.on === "7-9" && high48.speaking && high48.cover && high48.bar === 0 && high48.parts === 5 && high48.dates === 2 && high48.note
+      && ownOk48 && own48b.on === "5" && own48b.speak === "#exam/hskk-h5" && own48b.missing === 175
+      && indonesian48.title === "Silabus dan sumber" && indonesian48.cover.includes("1.456") && indonesian48.names,
+      `${JSON.stringify(low48)} ${highOk48} ${JSON.stringify(high48)} ${JSON.stringify(own48b)} ${JSON.stringify(indonesian48)}`);
+
+    // 12. The dates: the next sitting is marked whatever the day.
+    const dates48 = (key, iso) => {
+      const box = document.createElement("div");
+      box.innerHTML = resDatesHtml(key, new Date(`${iso}T09:00:00`).getTime());
+      return { next: (box.querySelector("li.next") || { textContent: "" }).textContent, past: box.querySelectorAll("li.past").length, line: box.querySelector("#res-next").textContent };
+    };
+    const january48 = dates48("6", "2026-01-01");
+    const today48 = dates48("6", "2026-12-12");
+    const onDay48 = dates48("6", "2026-12-13");
+    const after48 = dates48("6", "2027-02-01");
+    const highJune48 = dates48("7-9", "2026-06-01");
+    check("Syllabus and resources: the list of 2026 test dates marks the next sitting for any day (24 January at New Year, 13 December on 12 and on 13 December, 22 November for HSK 7–9 in June), strikes the past ones, and says so when every date has passed",
+      january48.next.includes("24") && january48.past === 0 && today48.next.includes("13 December 2026") && today48.past === 10 && today48.line === rt("datesNext", { date: today48.next })
+      && onDay48.next === today48.next && after48.next === "" && after48.past === 11 && after48.line === rt("datesPast")
+      && highJune48.next.includes("22 November") && highJune48.past === 1 && RES_DATES.main.length === 11 && RES_DATES.high.length === 2 && RES_DATES.launch === "2026-12-13",
+      `${JSON.stringify(january48)} ${JSON.stringify(today48)} ${JSON.stringify(after48)} ${JSON.stringify(highJune48)}`);
+
+    // 13. The way in from the Exam page.
+    const examOk48 = await go48("exam", "#jump-resources");
+    const chip48 = { href: attr48("jump-resources"), text: text48("#jump-resources") };
+    state.lang = "id";
+    route();
+    await wait48(() => text48("#jump-resources").includes(EXAM_TEXT.id.jumpResources));
+    const chipId48 = text48("#jump-resources");
+    state.lang = "en";
+    const worker48 = await (await fetch("sw.js")).text();
+    const cached48 = (worker48.match(/const CORE_FILES = \[([\s\S]*?)\];/) || ["", ""])[1];
+    check("Syllabus and resources: the Exam page has a chip 'Syllabus + resources' ('Silabus + sumber') that opens the page, and the page's two files are in the offline cache list",
+      examOk48 && chip48.href === "#exam/resources" && chip48.text.includes("Syllabus + resources") && chipId48.includes("Silabus + sumber")
+      && Boolean(EXAM_TEXT.id.resourcesFail) && Boolean(EXAM_TEXT.en.resourcesFail)
+      && cached48.includes('"exam_resources.js"') && cached48.includes('"syllabus_data.js"'),
+      `${JSON.stringify(chip48)} ${chipId48} ${cached48.includes("exam_resources.js")}`);
+
+    document.body.classList.remove("exam-focus", "hskk-on");
+    stopAudio();
+    state = JSON.parse(keep48);
+    saveState();
+    location.hash = "exam";
+    route();
+    await wait48(() => view.querySelector(".hskk-card"));
   }
 
   state = JSON.parse(saved);

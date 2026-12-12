@@ -1029,9 +1029,22 @@ body.exam-focus .nada-fab { display: none; }
 .hk-panels.small .hk-panel { min-height: 0; padding: 20px 4px 6px; gap: 4px; }
 .hk-panels.small .hk-panel-n { top: 3px; left: 4px; min-width: 16px; height: 16px; font-size: 11px; line-height: 16px; }
 .hk-panels-note { margin-top: 6px; text-align: center; }
+/* HSK 4 and 5 tell the story from three pictures: one row at every width. */
+.hk-panels.three, .hk-panels.three.small { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.hk-panels-fold { margin-top: 6px; text-align: center; }
+.hk-panels-fold > summary { cursor: pointer; display: inline-block; min-height: 32px; line-height: 32px; }
 @media (min-width: 720px) {
   .hk-panels { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
+/* Review checklist of a 3.0 answer: ticks for content and delivery that suggest the rating. */
+.hk-check { border: 1px solid var(--line); border-radius: var(--radius); padding: 10px 12px; margin: 6px 0 10px; }
+.hk-check > p { margin: 6px 0 2px; }
+.hk-check > p:first-child { margin-top: 0; }
+.hk-tick { display: flex; align-items: flex-start; gap: 10px; min-height: 36px; padding: 6px 0; font-size: 14px; cursor: pointer; }
+.hk-tick input { flex: none; width: 20px; height: 20px; margin: 1px 0 0; accent-color: var(--ink); }
+.hk-tick span[lang] { font-size: 16px; }
+.hk-check-out:empty { display: none; }
+.hk-check-out { font-weight: 600; }
 .hk-rec { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--radius); font-weight: 600; }
 .hk-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--line); flex: none; }
 .hk-rec.on .hk-dot { background: var(--red); animation: hk-pulse 1.2s ease-in-out infinite; }
@@ -1459,3 +1472,20 @@ button.cr-pace { min-height: 32px; }
 .ab-bank li { display: flex; align-items: flex-start; gap: 8px; }
 .ab-bank .ex-letter { flex: none; margin-top: 3px; }
 .ab-opt { flex: 1; }
+
+/* Syllabus and resources (#exam/resources): numbers per level, word-list coverage, outside links. */
+.seg.res-levels { flex-wrap: wrap; }
+.seg.res-levels .seg-btn { flex: 1 1 auto; padding: 0 10px; border-bottom: 1px solid var(--line); margin-bottom: -1px; }
+.res-actions { flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.res-bar { height: 8px; margin: 6px 0 10px; background: var(--soft2); border: 1px solid var(--line); border-radius: 4px; overflow: hidden; }
+.res-bar > span { display: block; height: 100%; background: var(--ok-ink); }
+.res-words { list-style: none; margin: 8px 0 4px; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.res-words li { padding: 4px 9px; border: 1px solid var(--line); border-radius: 4px; font-size: 13px; line-height: 1.4; }
+.res-words li span[lang] { font-size: 17px; }
+.res-date-list { list-style: none; margin: 8px 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.res-date-list li { padding: 5px 10px; border: 1px solid var(--line); border-radius: 4px; font-size: 14px; font-variant-numeric: tabular-nums; }
+.res-date-list li.past { color: var(--muted); text-decoration: line-through; }
+.res-date-list li.next { border-color: var(--ok-ink); background: var(--ok-bg); color: var(--ok-ink); font-weight: 600; }
+.res-grammar6 ol { padding-left: 26px; }
+.res-grammar6 li b { font-size: 17px; overflow-wrap: anywhere; }
+.res-official a, .res-other a, .res-mock a, .res-dates a { overflow-wrap: anywhere; }

@@ -67,7 +67,8 @@ const EXAM_TEXT = {
     startFull: "Mulai simulasi penuh", startFullSub: "Berwaktu, audio diputar sesuai aturan, nilai di akhir",
     practice: "Latihan per bagian", practiceSub: "Tanpa batas waktu: jam menunjukkan waktumu dibanding waktu ujian. Jawaban dan penjelasan langsung terlihat",
     resume: "Lanjutkan ujian", discard: "Buang", quick: "Kuis kosakata cepat (10 soal)",
-    jump: "Di halaman ini", jumpSim: "Simulasi", jumpPractice: "Per bagian", jumpCourse: "Kursus HSK 6", jumpSpeak: "Ujian lisan",
+    jump: "Di halaman ini", jumpSim: "Simulasi", jumpPractice: "Per bagian", jumpCourse: "Kursus HSK 6", jumpSpeak: "Ujian lisan", jumpResources: "Silabus + sumber",
+    resourcesFail: "Halaman ini belum bisa dimuat. Periksa sambungan, lalu buka lagi.",
     history: "Riwayat", noHistory: "Belum ada simulasi. Nilai, bagian lemah dan pembahasan akan muncul di sini.",
     note: "Soal latihan orisinal yang mengikuti format resmi HSK 2.0, bukan soal ujian asli. Kosakata dibatasi pada daftar HSK Nadaku sampai level ini. Audio memakai suara Mandarin di perangkatmu; tanpa suara itu, rekaman kata penutur asli dirangkai.",
     papersTitle: "Contoh soal resmi", papersSub: "Kertas contoh dari penyelenggara HSK dan Institut Konfusius, untuk latihan setelah simulasi di sini. Perlu internet; dibuka di tab baru.",
@@ -149,7 +150,8 @@ const EXAM_TEXT = {
     startFull: "Start full mock exam", startFullSub: "Timed, audio plays by the exam rules, score at the end",
     practice: "Practise one section", practiceSub: "No time limit: the clock shows your time against the exam time. You see the answer and explanation right away",
     resume: "Resume exam", discard: "Discard", quick: "Quick vocabulary quiz (10 questions)",
-    jump: "On this page", jumpSim: "Mock exam", jumpPractice: "One section", jumpCourse: "HSK 6 course", jumpSpeak: "Speaking",
+    jump: "On this page", jumpSim: "Mock exam", jumpPractice: "One section", jumpCourse: "HSK 6 course", jumpSpeak: "Speaking", jumpResources: "Syllabus + resources",
+    resourcesFail: "This page could not load. Check the connection, then open it again.",
     history: "History", noHistory: "No mock exams yet. Scores, weak parts and explanations will appear here.",
     note: "Original practice items that follow the official HSK 2.0 format, not real exam papers. Vocabulary stays within Nadaku's HSK lists up to this level. Audio uses your device's Mandarin voice; without one, native word recordings are chained.",
     papersTitle: "Official sample papers", papersSub: "Sample papers from the HSK organiser and Confucius Institutes, to practise after the mocks here. Needs internet; opens in a new tab.",
@@ -335,6 +337,23 @@ function loadScriptOnce(src, globalName) {
     script.onerror = () => reject(new Error(`could not load ${src}`));
     document.head.appendChild(script);
   });
+}
+
+// The syllabus + resources page: two files that load only when the page is opened.
+// SYLLABUS is a const, so it is not on window; the promise is kept instead.
+let resourcesLoading = null;
+
+function loadResources() {
+  if (!resourcesLoading) {
+    resourcesLoading = Promise.all([
+      typeof SYLLABUS !== "undefined" ? Promise.resolve() : loadScriptOnce("syllabus_data.js", "SYLLABUS"),
+      loadScriptOnce("exam_resources.js", "renderExamResources")
+    ]).catch((error) => {
+      resourcesLoading = null;
+      throw error;
+    });
+  }
+  return resourcesLoading;
 }
 
 function loadExamData() {
@@ -1368,6 +1387,19 @@ function renderExamScreen(arg) {
     return;
   }
   view.innerHTML = `<h1>${et("title")}</h1><p class="muted">${et("loading")}</p>`;
+  if (arg === "resources") {
+    // The router hands over the first part of the address only; the level comes after it.
+    loadResources()
+      .then(() => {
+        if (location.hash.startsWith("#exam/resources")) {
+          renderExamResources(location.hash.split("/")[2] || "");
+        }
+      })
+      .catch(() => {
+        view.innerHTML = `<h1>${et("title")}</h1><div class="card"><p id="res-fail">${et("resourcesFail")}</p></div>`;
+      });
+    return;
+  }
   loadExamData()
     .then(() => {
       if (!location.hash.startsWith("#exam")) {
@@ -1449,6 +1481,7 @@ function renderExamHome() {
       ${h3 && typeof renderExamGuide === "function" ? `<a class="jump go" id="jump-guide" href="#exam/guide">${et("jumpGuide")} ${icon("arrow", 16)}</a>` : ""}
       ${mistakeCounts().open ? `<a class="jump go" href="#exam/mistakes">${et("mbTitle")} (${mistakeCounts().open}) ${icon("arrow", 16)}</a>` : ""}
       ${typeof renderAnswerBook === "function" ? `<a class="jump go" id="jump-answers" href="#exam/answers">${abt("jump")} ${icon("arrow", 16)}</a>` : ""}
+      <a class="jump go" id="jump-resources" href="#exam/resources">${et("jumpResources")} ${icon("arrow", 16)}</a>
     </nav>
     ${progress ? `
       <div class="card resume-card">

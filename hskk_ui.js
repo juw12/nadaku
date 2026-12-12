@@ -8,13 +8,17 @@ const HSKK_META = {
   beginner: { hsk: "1-2", items: 27, prep: 7, minutes: 20, parts: [["repeat", 15, 6], ["answer", 10, 4], ["open", 2, 3]] },
   intermediate: { hsk: "3-4", items: 14, prep: 10, minutes: 23, parts: [["repeat", 10, 5], ["picture", 2, 4], ["open", 2, 4]] },
   advanced: { hsk: "5-6", items: 6, prep: 10, minutes: 25, parts: [["retell", 3, 8], ["read", 1, 2], ["open", 2, 5]] },
-  // HSK 3.0: speaking is a paper of the level itself (format: 3), no longer a separate HSKK grade. Papers in hskk3.js.
-  h6: { hsk: "6", format: 3, items: 5, prep: 10, minutes: 23, parts: [["retell", 2, 6], ["picture", 1, 2], ["open", 2, 5]] },
+  // HSK 3.0 (format: 3): each of HSK 3 to 6 has its own speaking paper, "HSK Speaking (Level N)"; HSK 1 and 2 have none.
+  // Numbers from the official sample papers; preparation is given right before the item it belongs to. Papers in hskk3.js.
+  h3: { hsk: "3", format: 3, items: 15, prep: 6, minutes: 15, pictures: 1, parts: [["repeat", 8, 4], ["picture", 5, 2], ["open", 2, 3]] },
+  h4: { hsk: "4", format: 3, items: 5, prep: 10, minutes: 20, pictures: 3, parts: [["retell", 2, 4], ["picture", 1, 2], ["open", 2, 4]] },
+  h5: { hsk: "5", format: 3, items: 5, prep: 10, minutes: 23, pictures: 3, parts: [["retell", 2, 6], ["picture", 1, 2], ["open", 2, 5]] },
+  h6: { hsk: "6", format: 3, items: 5, prep: 10, minutes: 23, pictures: 4, parts: [["retell", 2, 6], ["picture", 1, 2], ["open", 2, 5]] },
 };
 const HSKK_LEVELS = ["beginner", "intermediate", "advanced"];
-const HSKK3_LEVELS = ["h6"];
+const HSKK3_LEVELS = ["h3", "h4", "h5", "h6"];
 const HSKK_PART_ZH = { 1: "第一部分", 2: "第二部分", 3: "第三部分" };
-const HSKK_VOICE_LEVEL = { beginner: 1, intermediate: 3, advanced: 5, h6: 6 };
+const HSKK_VOICE_LEVEL = { beginner: 1, intermediate: 3, advanced: 5, h3: 3, h4: 4, h5: 5, h6: 6 };
 
 function hskkKnownLevel(levelId) {
   return HSKK_LEVELS.includes(levelId) || HSKK3_LEVELS.includes(levelId);
@@ -30,7 +34,7 @@ function hskkHskLevel() {
 }
 
 // "3" = speaking as HSK 3.0 tests it, "2" = the separate HSKK. Until the learner picks one, the new format is shown
-// where Nadaku has its paper (HSK 6).
+// where HSK 3.0 has a speaking paper (HSK 3 to 6).
 function hskkFormat(hskLevel = hskkHskLevel()) {
   if (state.hskkFormat === "2" || state.hskkFormat === "3") {
     return state.hskkFormat;
@@ -40,7 +44,12 @@ function hskkFormat(hskLevel = hskkHskLevel()) {
 
 function hskkLevelIn(format, hskLevel = hskkHskLevel()) {
   if (format === "3") {
-    return HSKK3_LEVELS.includes(state.hskkLevel3) ? state.hskkLevel3 : HSKK3_LEVELS[0];
+    if (HSKK3_LEVELS.includes(state.hskkLevel3)) {
+      return state.hskkLevel3;
+    }
+    // The paper of the learner's own level; below HSK 3 the first paper there is, above HSK 6 the last.
+    const own = `h${Number(hskLevel)}`;
+    return HSKK3_LEVELS.includes(own) ? own : Number(hskLevel) < 3 ? HSKK3_LEVELS[0] : HSKK3_LEVELS[HSKK3_LEVELS.length - 1];
   }
   return HSKK_LEVELS.includes(state.hskkLevel) ? state.hskkLevel : hskkLevelFor(hskLevel);
 }
@@ -73,18 +82,59 @@ function hskkLevelTitle(levelId) {
   return hskkIs3(levelId) ? ht(levelId) : `HSKK ${ht(levelId)}`;
 }
 
-// The picture part asks for a description of one picture in the HSKK and for one story from four pictures in HSK 3.0.
-function hskkKindName(levelId, kind) {
-  return ht(kind === "picture" && hskkIs3(levelId) ? "picture4" : kind);
+// The picture part: one picture to describe in the HSKK; in HSK 3.0 a few sentences about each of five single pictures
+// (HSK 3), or one story from three (HSK 4, 5) or four (HSK 6) pictures.
+function hskkPictureKey(levelId) {
+  return hskkIs3(levelId) ? `picture${HSKK_META[levelId].pictures}` : "picture";
 }
 
-// The picture of an item: one scene of icons (HSKK), or four numbered panels and a line that says what they show (HSK 3.0).
+function hskkKindName(levelId, kind) {
+  return ht(kind === "picture" ? hskkPictureKey(levelId) : kind);
+}
+
+// The picture of an item: one scene of icons, or numbered panels. The real paper prints pictures only; Nadaku's are
+// icon drawings, so a line that says what they show is kept folded under them for when a drawing is unclear.
 function hskkSceneHtml(it, size, lang, small = false) {
+  const caption = it.story ? it.story[lang] : it[lang];
+  const fold = small || !it.story ? "" : `<details class="hk-panels-fold"><summary class="small muted">${ht("picturesShow")}</summary>
+      <p class="small muted tight hk-panels-note">${esc(caption)}</p></details>`;
   if (it.panels) {
-    return `<div class="hk-panels${small ? " small" : ""}" role="img" aria-label="${esc(it.story[lang])}">${it.panels.map((panel, i) => `<div class="hk-panel"><b class="hk-panel-n">${i + 1}</b>${panel.map((pic) => pictureSvg(pic, size)).join("")}</div>`).join("")}</div>
-      ${small ? "" : `<p class="small muted tight hk-panels-note">${esc(it.story[lang])}</p>`}`;
+    return `<div class="hk-panels${it.panels.length === 3 ? " three" : ""}${small ? " small" : ""}" role="img" aria-label="${esc(caption)}">${it.panels.map((panel, i) => `<div class="hk-panel"><b class="hk-panel-n">${i + 1}</b>${panel.map((pic) => pictureSvg(pic, size)).join("")}</div>`).join("")}</div>
+      ${fold}`;
   }
-  return `<div class="hk-scene${small ? " small" : ""}" role="img" aria-label="${esc(it[lang])}">${it.pics.map((pic) => pictureSvg(pic, size)).join("")}</div>`;
+  return `<div class="hk-scene${small ? " small" : ""}" role="img" aria-label="${esc(caption)}">${it.pics.map((pic) => pictureSvg(pic, size)).join("")}</div>${fold}`;
+}
+
+// The points a 3.0 answer is checked against in the review (retell, pictures, questions): what was said, then how.
+function hskkCheckPoints(kind, it) {
+  let content;
+  if (kind === "retell") {
+    content = (it.zh.match(/[^。！？]+[。！？]+[”’]?/g) || [it.zh]).map((sentence) => ({ zh: sentence.trim() }));
+  } else if (kind === "picture" && it.panels) {
+    content = [...it.panels.map((_panel, i) => ({ text: `${ht("ckPicture")} ${i + 1}` })), { text: ht("ckLinked") }, { text: ht("ckEnding") }];
+  } else if (kind === "picture") {
+    content = ["ckWho", "ckDoing", "ckDetail"].map((name) => ({ text: ht(name) }));
+  } else {
+    content = ["ckDirect", "ckPoint1", "ckPoint2", "ckExample", "ckClose"].map((name) => ({ text: ht(name) }));
+  }
+  return { content, quality: [{ text: ht("ckPace") }, { text: ht("ckSound") }] };
+}
+
+// Rating 0 to 4 from the checklist: content counts 70 %, delivery 30 %. An answer that fills under a quarter of its
+// time cannot pass 2, under half cannot pass 3 (take = the recording's speaking time, when there is one).
+function hskkChecklistRating(contentShare, qualityShare, take) {
+  let rating = Math.round(4 * (0.7 * contentShare + 0.3 * qualityShare));
+  if (take && take.sec && typeof take.voiced === "number") {
+    const filled = take.voiced / take.sec;
+    rating = Math.min(rating, filled < 0.25 ? 2 : filled < 0.5 ? 3 : 4);
+  }
+  return rating;
+}
+
+// 180 -> "3", 210 -> "3.5" (minutes of preparation before an item).
+function hskkPrepMinutes(seconds) {
+  const minutes = String(Math.round(seconds / 6) / 10);
+  return state.lang === "id" ? minutes.replace(".", ",") : minutes;
 }
 
 const HSKK_TEXT = {
@@ -127,14 +177,32 @@ const HSKK_TEXT = {
     part: "Bagian", of: "dari", leave: "Simulasi lisan dihentikan.", items: "soal", min: "menit",
     hsk12Write: "Format resmi HSK 1–2 hanya Mendengar dan Membaca; menulis mulai di HSK 3. Bicara diuji di HSKK di bawah.",
     course: "Kursus lisan", courseLessons: "pelajaran", courseLesson: "Buka pelajaran bagian ini",
-    format: "Format", formatNew: "HSK 3.0 (baru)", formatOld: "HSKK (lama)", h6: "Lisan HSK 6 (3.0)",
+    format: "Format", formatNew: "HSK 3.0 (baru)", formatOld: "HSKK (lama)",
+    h3: "Lisan HSK 3 (3.0)", h4: "Lisan HSK 4 (3.0)", h5: "Lisan HSK 5 (3.0)", h6: "Lisan HSK 6 (3.0)",
     card3: "Ujian lisan (HSK 3.0)",
-    cardSub3: "Di HSK 3.0 bicara menjadi bagian dari ujian levelnya, bukan lagi tingkat HSKK terpisah: dengar lalu ceritakan ulang, bercerita dari empat gambar, jawab dua pertanyaan.",
-    only6: "Ujian lisan 3.0 tersedia untuk HSK 6. HSK 3, 4 dan 5 belum ada (HSK 1 dan 2 tidak punya ujian lisan di 3.0); untuk level itu pakai HSKK (lama).",
-    picture4: "Bercerita dari gambar",
+    cardSub3: "Di HSK 3.0, HSK 3 sampai 6 masing-masing punya kertas lisan sendiri (HSK 口语), diambil bersama levelnya. HSK 3: ulangi kalimat, bicara tentang gambar, jawab pertanyaan. HSK 4–6: ceritakan ulang, bercerita dari gambar, jawab pertanyaan.",
+    levels3: "HSK 1 dan 2 tidak punya ujian lisan di 3.0. Di HSK 7–9 bicara ada di dalam kertas utamanya (belum ada di Nadaku). HSKK yang lama tetap ada di bawah HSKK (lama).",
+    picture1: "Bicara tentang gambar", picture3: "Bercerita dari gambar", picture4: "Bercerita dari gambar",
+    insPicture1: "Ucapkan dua atau tiga kalimat tentang gambar: siapa, sedang apa, dan satu hal lagi. Tidak ada waktu persiapan.",
+    insPicture3: "Ceritakan satu cerita utuh yang menghubungkan ketiga gambar, sesuai urutannya.",
     insPicture4: "Ceritakan satu cerita utuh yang menghubungkan keempat gambar, sesuai urutannya.",
+    focus_picture1: "Satu gambar, 15 detik: siapa, sedang apa, lalu satu hal lagi (di mana, kapan, kenapa, perasaannya). Dua atau tiga kalimat lengkap sudah cukup.",
+    focus_picture3: "Jadikan ketiga gambar satu cerita: keadaan, kejadian yang mengubahnya, hasil. Sambungkan dengan 没想到, 于是, 后来, 结果 dan tutup dengan pelajarannya.",
     focus_picture4: "Jadikan keempat gambar satu cerita: keadaan, masalah, tindakan tokohnya, hasil. Sambungkan dengan 没想到, 于是, 后来, 结果 dan tutup dengan pelajarannya.",
-    resultNote3: "Nilai ini dihitung dari penilaianmu sendiri dengan rubrik di atas. Di ujian asli, jawaban dinilai oleh penguji.",
+    resultNote3: "Nilai ini dihitung dari penilaianmu sendiri (daftar periksa dan rubrik). Resminya: 100 poin, lulus 60 (menurut cnhsk.org). Contoh soal resmi tidak mencetak rubrik maupun poin per bagian, jadi Nadaku membobot tiap bagian menurut waktu jawab yang tercetak. Di ujian asli, jawaban dinilai oleh penguji.",
+    prepEachNote: "Di 3.0 waktu persiapan diberikan tepat sebelum soalnya, bukan satu blok di awal.",
+    prepPer: "mnt persiapan sebelum tiap soal",
+    prepLeadEach: "Seperti di ujian asli, waktu persiapan ini hanya untuk soal ini. Catat kata kunci di kertas; saat waktunya habis, rekaman langsung mulai.",
+    prepReadyEach: "Saya siap, jawab sekarang",
+    picturesShow: "Isi gambarnya (bantuan)",
+    ckTitle: "Daftar periksa", ckLead: "Centang yang ada di rekamanmu; Nadaku menyarankan nilainya. Kamu tetap bisa mengubahnya.",
+    ckContent: "Isi", ckQuality: "Cara bicara", ckSuggest: "Saran dari daftar periksa",
+    ckShort: "dibatasi karena waktu bicara pendek",
+    ckPicture: "Gambar", ckLinked: "Gambar-gambarnya tersambung jadi satu cerita (于是, 后来, 结果…)", ckEnding: "Ada akhir cerita atau pelajarannya",
+    ckWho: "Siapa atau apa yang ada di gambar", ckDoing: "Sedang apa", ckDetail: "Satu hal lagi (di mana, kapan, kenapa, perasaan)",
+    ckDirect: "Kalimat pertama langsung menjawab pertanyaan", ckPoint1: "Poin atau alasan pertama", ckPoint2: "Poin atau alasan kedua",
+    ckExample: "Satu contoh atau pengalaman", ckClose: "Kalimat penutup",
+    ckPace: "Tempo rata, sedikit jeda panjang", ckSound: "Pelafalan dan nada sebagian besar benar",
   },
   en: {
     paperSet: "Set",
@@ -175,14 +243,32 @@ const HSKK_TEXT = {
     part: "Part", of: "of", leave: "Speaking mock stopped.", items: "items", min: "min",
     hsk12Write: "The official HSK 1–2 papers have only Listening and Reading; writing starts at HSK 3. Speaking is tested in the HSKK below.",
     course: "Speaking course", courseLessons: "lessons", courseLesson: "Open the lesson for this part",
-    format: "Format", formatNew: "HSK 3.0 (new)", formatOld: "HSKK (old)", h6: "HSK 6 speaking (3.0)",
+    format: "Format", formatNew: "HSK 3.0 (new)", formatOld: "HSKK (old)",
+    h3: "HSK 3 speaking (3.0)", h4: "HSK 4 speaking (3.0)", h5: "HSK 5 speaking (3.0)", h6: "HSK 6 speaking (3.0)",
     card3: "Speaking exam (HSK 3.0)",
-    cardSub3: "In HSK 3.0 speaking is a paper of the level itself, no longer a separate HSKK grade: listen and retell, tell a story from four pictures, answer two questions.",
-    only6: "The 3.0 speaking paper is in for HSK 6. HSK 3, 4 and 5 are not in yet (HSK 1 and 2 have no speaking test in 3.0); use HSKK (old) for those levels.",
-    picture4: "Tell a story from pictures",
+    cardSub3: "In HSK 3.0 each of HSK 3 to 6 has its own speaking paper (HSK 口语), taken with the level. HSK 3: repeat sentences, talk about pictures, answer questions. HSK 4–6: listen and retell, tell a story from pictures, answer questions.",
+    levels3: "HSK 1 and 2 have no speaking test in 3.0. In HSK 7–9 speaking is inside the main paper (not in Nadaku yet). The old HSKK stays under HSKK (old).",
+    picture1: "Talk about a picture", picture3: "Tell a story from pictures", picture4: "Tell a story from pictures",
+    insPicture1: "Say two or three sentences about the picture: who, doing what, and one more thing. There is no preparation time.",
+    insPicture3: "Tell one complete story that links the three pictures, in their order.",
     insPicture4: "Tell one complete story that links the four pictures, in their order.",
+    focus_picture1: "One picture, 15 seconds: who, doing what, then one more thing (where, when, why, how they feel). Two or three full sentences are enough.",
+    focus_picture3: "Make the three pictures one story: situation, the event that changes it, result. Join them with 没想到, 于是, 后来, 结果 and close with the lesson.",
     focus_picture4: "Make the four pictures one story: situation, problem, what the person does, result. Join them with 没想到, 于是, 后来, 结果 and close with the lesson.",
-    resultNote3: "This score comes from your own ratings with the rubric above. In the real test, answers are rated by examiners.",
+    resultNote3: "This score comes from your own ratings (checklist and rubric). Official: 100 points, 60 passes (as listed by cnhsk.org). The official sample paper prints no rubric and no points per part, so Nadaku weights each part by its printed answer time. In the real test, answers are rated by examiners.",
+    prepEachNote: "In 3.0 the preparation time is given right before the item it belongs to, not as one block at the start.",
+    prepPer: "min to prepare before each item",
+    prepLeadEach: "As in the real test, this preparation time is for this item only. Note key words on paper; when it runs out, the recording starts.",
+    prepReadyEach: "I'm ready, answer now",
+    picturesShow: "What the pictures show (help)",
+    ckTitle: "Checklist", ckLead: "Tick what your recording has; Nadaku suggests the rating. You can still change it.",
+    ckContent: "Content", ckQuality: "Delivery", ckSuggest: "Suggested by the checklist",
+    ckShort: "capped because the speaking time was short",
+    ckPicture: "Picture", ckLinked: "The pictures are linked into one story (于是, 后来, 结果…)", ckEnding: "The story has an ending or a lesson",
+    ckWho: "Who or what is in the picture", ckDoing: "What they are doing", ckDetail: "One more thing (where, when, why, feeling)",
+    ckDirect: "The first sentence answers the question directly", ckPoint1: "First point or reason", ckPoint2: "Second point or reason",
+    ckExample: "One example or experience", ckClose: "A closing sentence",
+    ckPace: "Even pace, few long pauses", ckSound: "Pronunciation and tones mostly right",
   },
 };
 
@@ -297,7 +383,7 @@ function hskkHomeCardHtml(hskLevel, nadaTag = "") {
     <div class="seg seg-small set-seg" role="radiogroup" aria-label="${format === "3" ? "HSK 3.0" : "HSKK"}">
       ${levels.map((id) => `<button class="seg-btn ${id === levelId ? "on" : ""}" role="radio" aria-checked="${id === levelId}" data-hskk="${id}">${format === "3" ? `HSK ${HSKK_META[id].hsk}` : ht(id)}</button>`).join("")}
     </div>
-    ${format === "3" ? `<p class="small muted tight" id="hskk-only6">${ht("only6")}</p>` : ""}
+    ${format === "3" ? `<p class="small muted tight" id="hskk-levels3">${ht("levels3")}</p>` : ""}
     <div class="seg seg-small set-seg" role="radiogroup" aria-label="${ht("paperSet")}">
       ${hskkSetsOf(levelId).map((set) => `<button class="seg-btn ${set === paperSet ? "on" : ""}" role="radio" aria-checked="${set === paperSet}" data-hskk-set="${set}" data-of="${levelId}">${ht("paperSet")} ${set}</button>`).join("")}
     </div>
@@ -307,7 +393,7 @@ function hskkHomeCardHtml(hskLevel, nadaTag = "") {
       <tbody>${meta.parts.map(([kind, n, m], i) => `<tr><td><span lang="zh-CN">${HSKK_PART_ZH[i + 1]}</span> · ${hskkKindName(levelId, kind)}</td><td class="num">${n}</td><td class="num">${m}</td></tr>`).join("")}
         <tr><td>${ht("prep")}</td><td class="num"></td><td class="num">${meta.prep}</td></tr></tbody>
       <tfoot><tr><td>${ht("total")}</td><td class="num">${meta.items}</td><td class="num">${testMinutes + meta.prep}</td></tr></tfoot>
-    </table></details>
+    </table>${format === "3" ? `<p class="small muted tight" id="hskk-prep-each">${ht("prepEachNote")}</p>` : ""}</details>
     <p class="small muted">${ht("passLine")}: <b>60</b> / 100 · ${ht("forHsk")} ${meta.hsk}${last ? ` · ${ht("last")}: <b>${last.total}</b>` : ""}</p>
     <a class="btn block${nadaTag ? " nada-pick" : " ghost"}" id="hskk-start" href="#exam/hskk-${levelId}">${icon("mic", 18)} ${ht("start")}${nadaTag}</a>
     <a class="btn ghost block" id="hskk-course-open" href="#exam/hskk-course/${levelId}">${icon("book", 18)} ${ht("course")} · ${hskkCourseDone(levelId)} / ${meta.parts.length} ${ht("courseLessons")}</a>
@@ -555,7 +641,8 @@ function hskkRun(levelId, opts = {}) {
   }
 
   function insFor(kind) {
-    return ht(kind === "picture" && hskkIs3(levelId) ? "insPicture4" : `ins${kind[0].toUpperCase()}${kind.slice(1)}`);
+    const name = kind === "picture" ? hskkPictureKey(levelId) : kind;
+    return ht(`ins${name[0].toUpperCase()}${name.slice(1)}`);
   }
 
   function clock(seconds) {
@@ -606,7 +693,7 @@ function hskkRun(levelId, opts = {}) {
         <p class="eyebrow">${levelName} · ${ht("forHsk")} ${HSKK_META[levelId].hsk}</p>
         <h1>${paper.drill ? hskkKindName(levelId, paper.drill) : ht(hskkIs3(levelId) ? "card3" : "card")}</h1>
         <p class="ex-intro-meta">${itemCount} ${ht("items")} · ${paper.minutes} ${ht("min")} · ${ht("passLine")} 60 / 100</p>
-        <ol class="ex-parts">${paper.parts.map((p) => `<li><b lang="zh-CN">${HSKK_PART_ZH[p.part]}</b> <span class="muted">${hskkKindName(levelId, p.kind)} · ${p.items.length} ${ht("items")} · ${p.minutes} ${ht("min")}</span><br><span class="small">${insFor(p.kind)}</span></li>`).join("")}</ol>
+        <ol class="ex-parts">${paper.parts.map((p) => `<li><b lang="zh-CN">${HSKK_PART_ZH[p.part]}</b> <span class="muted">${hskkKindName(levelId, p.kind)} · ${p.items.length} ${ht("items")} · ${p.minutes} ${ht("min")}</span><br><span class="small">${insFor(p.kind)}</span>${paper.prepEach && p.items[0].prep ? `<br><span class="small muted hk-prep-per">${hskkPrepMinutes(p.items[0].prep)} ${ht("prepPer")}</span>` : ""}</li>`).join("")}</ol>
         <p class="small muted">${hasMicApi ? ht("introMic") : ht("introNoMic")} ${ht("introStay")}</p>
         <button class="btn block" id="hk-begin">${icon("mic", 18)} ${ht("begin")}</button>
       </div>`;
@@ -623,12 +710,46 @@ function hskkRun(levelId, opts = {}) {
   }
 
   // A part that is only heard has no preparation time (a drill of it starts straight away).
+  // HSK 3.0 papers (prepEach) give the preparation right before each item instead: showItem() opens it.
   function start() {
-    if (paper.prep) {
+    if (paper.prep && !paper.prepEach) {
       prep();
     } else {
       showItem();
     }
+  }
+
+  // Preparation for one item (HSK 3.0): the item is shown with its own clock; the answer starts when it runs out.
+  function prepItem() {
+    clearInterval(session.timer);
+    session.phase = "prep";
+    const p = part();
+    const it = item();
+    const k = key();
+    view.innerHTML = `
+      <div class="card hk-prep hk-prep-item">
+        <p class="eyebrow">${levelName} · ${ht("part")} ${p.part} · ${session.itemIndex + 1} ${ht("of")} ${p.items.length}</p>
+        <div class="row hk-prep-head"><h1>${ht("prepTitle")}</h1><span class="spacer"></span><span class="hk-clock" id="hk-clock">${clock(it.prep)}</span></div>
+        <p class="small muted">${ht("prepLeadEach")}</p>
+        <div class="hk-prep-part"><p class="hk-part-label"><b lang="zh-CN">${HSKK_PART_ZH[p.part]}</b> · ${hskkKindName(levelId, p.kind)}</p>
+          ${promptHtml(p.kind, it, true)}</div>
+        <button class="btn block" id="hk-ready">${ht("prepReadyEach")}</button>
+      </div>`;
+    const done = () => {
+      if (hskkSession !== session || session.phase !== "prep" || key() !== k) {
+        return;
+      }
+      session.prepared = k;
+      showItem();
+    };
+    session.prepDone = done;
+    const clockEl = document.getElementById("hk-clock");
+    if (!opts.holdPrep) {
+      countdown(it.prep, (left) => {
+        clockEl.textContent = clock(left);
+      }, done);
+    }
+    document.getElementById("hk-ready").onclick = done;
   }
 
   function prepMaterials() {
@@ -672,9 +793,13 @@ function hskkRun(levelId, opts = {}) {
 
   function showItem() {
     clearInterval(session.timer);
-    session.phase = "item";
     const p = part();
     const it = item();
+    if (paper.prepEach && it.prep && session.prepared !== key()) {
+      prepItem();
+      return;
+    }
+    session.phase = "item";
     const n = session.itemIndex + 1;
     view.innerHTML = `
       <div class="card hk-item">
@@ -778,6 +903,14 @@ function hskkRun(levelId, opts = {}) {
     const model = it.model ? `<details class="hk-model"><summary>${ht("modelAnswer")}</summary>
         <p><span class="ex-py">${esc(it.model_py)}</span><span lang="zh-CN">${esc(it.model)}</span></p></details>` : "";
     const scene = p.kind === "picture" ? hskkSceneHtml(it, 36, lang, true) : "";
+    const points = hskkIs3(levelId) && hskkMaxRating(p.kind) === 4 ? hskkCheckPoints(p.kind, it) : null;
+    const tick = (group) => (point) => `<label class="hk-tick"><input type="checkbox" data-tick="${k}" data-group="${group}"> ${point.zh ? `<span lang="zh-CN">${esc(point.zh)}</span>` : esc(point.text)}</label>`;
+    const checklist = points ? `<div class="hk-check" id="hk-check-${k}">
+        <p class="small tight"><b>${ht("ckTitle")}</b> <span class="muted">${ht("ckLead")}</span></p>
+        <p class="tiny muted tight">${ht("ckContent")}</p>${points.content.map(tick("content")).join("")}
+        <p class="tiny muted tight">${ht("ckQuality")}</p>${points.quality.map(tick("quality")).join("")}
+        <p class="small muted tight hk-check-out" id="hk-check-out-${k}" aria-live="polite"></p>
+      </div>` : "";
     return `<li class="hk-rev-item" id="hk-rev-${k}">
       ${scene}
       ${it.zh.length > 40
@@ -785,6 +918,7 @@ function hskkRun(levelId, opts = {}) {
             <p class="hk-rev-text"><span class="ex-py">${esc(it.py)}</span><span lang="zh-CN">${esc(it.zh)}</span><span class="muted small">${esc(it[lang])}</span></p></details>`
         : `<p class="hk-rev-text"><span class="ex-py">${esc(it.py)}</span><span lang="zh-CN">${esc(it.zh)}</span><span class="muted small">${esc(it[lang])}</span></p>`}
       ${model}
+      ${checklist}
       <div class="row hk-rev-audio">
         <button class="btn ghost small" data-model="${k}">${icon("sound", 16)} ${ht("model")}</button>
         ${take && take.url ? `<audio controls preload="none" src="${take.url}" aria-label="${ht("yourTake")}"></audio>` : `<span class="muted small">${ht("noTake")}</span>`}
@@ -835,11 +969,36 @@ function hskkRun(levelId, opts = {}) {
       btn.disabled = left > 0;
       btn.title = left > 0 ? ht("needRate") : "";
     };
+    const showRating = (k) => {
+      const group = document.querySelector(`#hk-rev-${k} .hk-rate`);
+      if (group) {
+        group.querySelectorAll(".seg-btn").forEach((b) => {
+          const on = Number(b.dataset.v) === session.ratings[k];
+          b.classList.toggle("on", on);
+          b.setAttribute("aria-checked", String(on));
+        });
+      }
+    };
     view.onclick = (event) => {
       const rate = event.target.closest("[data-rate]");
       const fill = event.target.closest("[data-fill]");
       const model = event.target.closest("[data-model]");
-      if (rate) {
+      const ticked = event.target.matches && event.target.matches("input[data-tick]") ? event.target : null;
+      if (ticked) {
+        // The checklist suggests the rating; a rating picked by hand afterwards still wins.
+        const k = ticked.dataset.tick;
+        const share = (group) => {
+          const boxes = [...document.querySelectorAll(`#hk-check-${k} input[data-group="${group}"]`)];
+          return boxes.filter((box) => box.checked).length / boxes.length;
+        };
+        const uncapped = hskkChecklistRating(share("content"), share("quality"), null);
+        const rating = hskkChecklistRating(share("content"), share("quality"), session.takes[k]);
+        session.ratings[k] = rating;
+        session.suggested[k] = true;
+        document.getElementById(`hk-check-out-${k}`).textContent = `${ht("ckSuggest")}: ${rating} / 4${rating < uncapped ? ` (${ht("ckShort")})` : ""}`;
+        showRating(k);
+        refresh();
+      } else if (rate) {
         session.ratings[rate.dataset.rate] = Number(rate.dataset.v);
         delete session.suggested[rate.dataset.rate];
         rate.parentElement.querySelectorAll(".seg-btn").forEach((b) => {
@@ -919,7 +1078,7 @@ function hskkRun(levelId, opts = {}) {
       <section class="card hk-focus">
         <p class="eyebrow">${ht("focusTitle")}</p>
         <h2 class="h3"><span lang="zh-CN">${HSKK_PART_ZH[weakPart.part]}</span> · ${hskkKindName(levelId, weakPart.kind)} <span class="muted small">${score.parts[weakIndex]} / ${weakPart.points}</span></h2>
-        <p class="small">${ht(weakPart.kind === "picture" && hskkIs3(levelId) ? "focus_picture4" : "focus_" + weakPart.kind)}</p>
+        <p class="small">${ht(`focus_${weakPart.kind === "picture" ? hskkPictureKey(levelId) : weakPart.kind}`)}</p>
         ${typeof renderHskkCourse === "function" ? `<a class="btn small" id="hk-lesson" href="#exam/hskk-course/${levelId}/${weakPart.part}">${icon("book", 16)} ${ht("courseLesson")}</a>` : ""}
         <a class="btn ghost small" href="#talk">${icon("mic", 16)} ${ht("practiceTalk")}</a>
       </section>
@@ -936,7 +1095,13 @@ function hskkRun(levelId, opts = {}) {
       session.mic = null;
       start();
     },
-    ready: () => showItem(),
+    ready: () => {
+      if (session.phase === "prep" && paper.prepEach && session.prepDone) {
+        session.prepDone();
+      } else {
+        showItem();
+      }
+    },
     next: () => {
       const btn = document.getElementById("hk-next");
       if (btn && !btn.disabled) {

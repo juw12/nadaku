@@ -1,12 +1,21 @@
-"""Builds hskk3.js: the speaking papers in the HSK 3.0 format (HSK 6: listen and retell 2, picture story 1,
-answer questions 2; about 23 minutes with 10 minutes of preparation), after the official sample paper of
-HSK (Level 6) Speaking (中外语言交流合作中心). The items are written for Nadaku; they are not official test items.
+"""Builds hskk3.js: the speaking papers in the HSK 3.0 format, after the official sample papers of
+HSK Speaking, Levels 3 to 6 (中外语言交流合作中心):
+
+    HSK 3  听后重复 8, 看图说话 5 (one picture each), 回答问题 2   about 15 minutes, 6 of them preparation
+    HSK 4  听后复述 2, 看图说话 1 (three pictures), 回答问题 2      about 20 minutes, 10 of them preparation
+    HSK 5  听后复述 2, 看图说话 1 (three pictures), 回答问题 2      about 23 minutes, 10 of them preparation
+    HSK 6  听后复述 2, 看图说话 1 (four pictures), 回答问题 2       about 23 minutes, 10 of them preparation
+
+Preparation comes right before the item it belongs to, so it is stored on the item (prep, in seconds).
+The items are written for Nadaku; they are not official test items. HSK 3 to 5 live in hskk3_sets.py.
 
 Pinyin is generated (jieba words, pypinyin readings, tone change of 一 and 不) and then read through by hand;
-FIXES holds the corrections.
+FIXES holds the corrections. A second pass (--check) reads every line again with plain pypinyin, without
+Nadaku's word tables, and prints each syllable where the two disagree, to be settled by hand.
 
     python scripts/build_hskk3.py            writes hskk3.js
-    python scripts/build_hskk3.py --review   also prints every character with more than one reading, in context
+    python scripts/build_hskk3.py --review   also prints every pinyin line
+    python scripts/build_hskk3.py --check    also prints where the second pinyin pass disagrees
 """
 import json
 import re
@@ -17,19 +26,62 @@ import jieba
 from pypinyin import Style, lazy_pinyin
 
 ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-RETELL_SECONDS = 90
-PICTURE_SECONDS = 120
-OPEN_SECONDS = 150
-PICTURE_PROMPT = {
-    "zh": "请根据这四幅图片讲一个完整的故事。",
-    "id": "Ceritakan satu cerita yang utuh berdasarkan empat gambar ini.",
-    "en": "Tell one complete story from these four pictures.",
+from hskk3_sets import SETS_H3, SETS_H4, SETS_H5  # noqa: E402
+
+PICTURE_PROMPTS = {
+    1: {
+        "zh": "请根据图片说几句话。",
+        "id": "Ucapkan beberapa kalimat tentang gambar ini.",
+        "en": "Say a few sentences about this picture.",
+    },
+    3: {
+        "zh": "请根据这三幅图片讲一个完整的故事。",
+        "id": "Ceritakan satu cerita yang utuh berdasarkan tiga gambar ini.",
+        "en": "Tell one complete story from these three pictures.",
+    },
+    4: {
+        "zh": "请根据这四幅图片讲一个完整的故事。",
+        "id": "Ceritakan satu cerita yang utuh berdasarkan empat gambar ini.",
+        "en": "Tell one complete story from these four pictures.",
+    },
+}
+
+# Per level: seconds to answer and seconds to prepare per item, as printed on the official sample paper.
+# Points: the paper prints 100 points and no split per part, so each part is weighted by its answer time.
+LEVELS = {
+    "h3": {
+        "hsk": "3", "prep": 6, "minutes": 15, "pictures": 1,
+        "first": {"kind": "repeat", "seconds": 10, "prep": 0, "minutes": 4, "points": 24},
+        "picture": {"seconds": 15, "prep": 0, "minutes": 2, "points": 22},
+        "open": {"seconds": 90, "prep": 180, "minutes": 3, "points": 54},
+    },
+    "h4": {
+        "hsk": "4", "prep": 10, "minutes": 20, "pictures": 3,
+        "first": {"kind": "retell", "seconds": 40, "prep": 0, "minutes": 4, "points": 18},
+        "picture": {"seconds": 120, "prep": 180, "minutes": 2, "points": 27},
+        "open": {"seconds": 120, "prep": 210, "minutes": 4, "points": 55},
+    },
+    "h5": {
+        "hsk": "5", "prep": 10, "minutes": 23, "pictures": 3,
+        "first": {"kind": "retell", "seconds": 90, "prep": 0, "minutes": 6, "points": 30},
+        "picture": {"seconds": 120, "prep": 180, "minutes": 2, "points": 20},
+        "open": {"seconds": 150, "prep": 210, "minutes": 5, "points": 50},
+    },
+    "h6": {
+        "hsk": "6", "prep": 10, "minutes": 23, "pictures": 4,
+        "first": {"kind": "retell", "seconds": 90, "prep": 0, "minutes": 6, "points": 30},
+        "picture": {"seconds": 120, "prep": 180, "minutes": 2, "points": 20},
+        "open": {"seconds": 150, "prep": 210, "minutes": 5, "points": 50},
+    },
 }
 
 NAMES = {
     "小张": "Xiǎo Zhāng", "小王": "Xiǎo Wáng", "小林": "Xiǎo Lín", "李女士": "Lǐ nǚshì", "王奶奶": "Wáng nǎinai",
-    "北京": "Běijīng", "中国": "Zhōngguó", "中国人": "Zhōngguórén",
+    "北京": "Běijīng", "中国": "Zhōngguó", "中国人": "Zhōngguórén", "上海": "Shànghǎi", "成都": "Chéngdū", "西安": "Xī'ān",
+    "孔子": "Kǒngzǐ", "小李": "Xiǎo Lǐ", "小明": "Xiǎo Míng", "小美": "Xiǎo Měi", "小陈": "Xiǎo Chén", "小周": "Xiǎo Zhōu",
+    "老李": "Lǎo Lǐ", "小红": "Xiǎo Hóng", "小刚": "Xiǎo Gāng", "老王": "Lǎo Wáng", "小马": "Xiǎo Mǎ", "小高": "Xiǎo Gāo",
 }
 # Words jieba must know so that they come out as one token.
 KEEP = ["点外卖", "外卖", "量体温", "一点儿", "有点儿", "匆匆忙忙"]
@@ -55,6 +107,30 @@ SPLIT = {
     "常有": "常 有", "很快": "很 快", "很多": "很 多", "不好": "不 好", "不敢": "不 敢", "不会": "不 会", "不能": "不 能", "不是": "不 是",
     "不见": "不 见", "还有": "还 有", "有人": "有 人", "山上": "山 上", "书上": "书 上", "手里": "手 里", "在家": "在 家", "做起": "做 起",
     "做好": "做 好", "大事": "大 事", "小事": "小 事", "几十": "几 十", "正是": "正 是", "小房子": "小 房子",
+    # HSK 3 to 5 (v48)
+    "偷偷地": "偷偷 地", "很漂亮": "很 漂亮", "很着急": "很 着急", "很感": "很 感", "很有": "很 有", "很少": "很 少",
+    "很久没": "很 久 没", "没过": "没 过", "洗衣服": "洗 衣服", "看看书": "看看 书", "睡睡觉": "睡 睡觉", "从那": "从 那",
+    "刚跑": "刚 跑", "时会": "时 会", "说走": "说 走", "我会": "我 会", "本书": "本 书", "顿饭": "顿 饭", "带我去": "带 我 去",
+    "迟早会": "迟早 会", "总会": "总 会", "上课时": "上课 时", "跑去": "跑 去", "跑来": "跑 来", "扔回": "扔 回", "打个": "打 个",
+    "只用": "只 用", "出了门": "出 了 门", "成本低": "成本 低", "比较慢": "比较 慢", "太差": "太 差", "太贵": "太 贵",
+    "大吵": "大 吵", "一封信": "一 封 信", "一辆车": "一 辆 车", "一顿饭": "一 顿 饭", "五公里": "五 公里", "十公里": "十 公里",
+    "五十块": "五十 块", "几百米": "几 百 米", "两三个": "两 三 个", "前三天": "前 三 天", "一两天": "一 两 天",
+    "一两点": "一 两 点", "十分钟": "十 分钟", "几分钟": "几 分钟", "喝一杯": "喝 一 杯", "吃完饭": "吃 完 饭",
+    "多喝水": "多 喝 水", "各忙各": "各 忙 各", "十一点": "十一 点", "七点": "七 点", "八点": "八 点", "九点": "九 点",
+    "六点": "六 点", "六点半": "六 点 半", "三次": "三 次", "两次": "两 次", "几次": "几 次", "几句": "几 句", "几件": "几 件",
+    "几位": "几 位", "几层": "几 层", "几千": "几 千", "一件": "一 件", "一句": "一 句", "一只": "一 只", "一块": "一 块",
+    "一幅": "一 幅", "一条": "一 条", "一架": "一 架", "一段": "一 段", "一班": "一 班", "一门": "一 门", "一顿": "一 顿",
+    "上个月": "上 个 月", "好几年": "好 几 年", "买好": "买 好", "学好": "学 好", "得到处": "得 到处", "睡不着觉": "睡不着 觉",
+    "三人行": "三 人 行", "必有": "必 有", "我师": "我 师", "听不懂": "听 不 懂", "看不懂": "看 不 懂", "看不到": "看 不 到",
+    "比不上": "比 不 上", "帮不": "帮 不", "上忙": "上 忙", "打开门": "打开 门", "坐地铁": "坐 地铁", "坐火车": "坐 火车",
+    "打电话": "打 电话", "打篮球": "打 篮球", "看电视": "看 电视", "吃零食": "吃 零食", "发消息": "发 消息", "发高烧": "发 高烧",
+    "订房间": "订 房间", "看一看": "看 一 看", "说一说": "说 一 说", "谈一谈": "谈 一 谈", "尝一尝": "尝 一 尝",
+    "冲上来": "冲 上来", "读出来": "读 出来", "咬着牙": "咬 着 牙", "老同事": "老 同事", "这件": "这 件",
+    "几句话": "几 句 话", "打着": "打 着", "大大的": "大大 的", "来看": "来 看", "也好": "也 好", "歌唱": "歌 唱",
+    "去过": "去 过", "不远": "不 远", "不想": "不 想", "十岁": "十 岁", "三点": "三 点", "两遍": "两 遍", "坐在": "坐 在",
+    "家里人": "家里 人", "再也": "再 也", "不吃": "不 吃", "远亲不如近邻": "远亲 不如 近邻", "得不到": "得 不 到",
+    "就走": "就 走", "很小": "很 小", "并不": "并 不", "十点": "十 点",
+    "三幅": "三 幅", "整幅": "整 幅", "去向": "去 向", "第一步": "第一 步", "第一次": "第一 次", "老奶奶": "老 奶奶",
 }
 
 # Readings by hand for a whole token: neutral tones as Nadaku writes them elsewhere, and readings pypinyin gets wrong.
@@ -76,6 +152,14 @@ WORD_READINGS = {
     "挑战": "tiǎo zhàn", "了解": "liǎo jiě", "不得了": "bù dé liǎo", "宿舍": "sù shè", "教授": "jiào shòu", "教育": "jiào yù",
     "干活": "gàn huó", "放假": "fàng jià", "相比": "xiāng bǐ", "匆匆忙忙": "cōng cōng máng máng", "应该": "yīng gāi",
     "过分": "guò fèn", "照片": "zhào piàn", "降低": "jiàng dī", "当地": "dāng dì", "当时": "dāng shí", "当场": "dāng chǎng",
+    # HSK 3 to 5 (v48)
+    "哪儿": "nǎr", "这儿": "zhèr", "玩儿": "wánr", "早点儿": "zǎo diǎnr", "一会儿": "yí huìr", "商量": "shāng liang",
+    "擦干": "cā gān", "月亮": "yuè liang", "没关系": "méi guān xi", "衣服": "yī fu", "清楚": "qīng chu", "眼睛": "yǎn jing",
+    "睡不着": "shuì bu zháo", "看看": "kàn kan", "窗户": "chuāng hu", "舒服": "shū fu", "行李": "xíng li", "认识": "rèn shi",
+    "电子书": "diàn zǐ shū", "待在": "dāi zài", "漂亮": "piào liang", "招呼": "zhāo hu", "打招呼": "dǎ zhāo hu",
+    "消息": "xiāo xi", "脾气": "pí qi", "发脾气": "fā pí qi", "多少": "duō shao", "上来": "shàng lai", "妈妈": "mā ma",
+    "爸爸": "bà ba", "爷爷": "yé ye", "奶奶": "nǎi nai", "哥哥": "gē ge", "姐姐": "jiě jie", "妹妹": "mèi mei",
+    "弟弟": "dì di", "谢谢": "xiè xie", "朋友们": "péng you men", "同事们": "tóng shì men", "同学们": "tóng xué men", "我们": "wǒ men", "他们": "tā men", "她们": "tā men", "你们": "nǐ men",
 }
 
 # Readings by hand for a character that stands alone as a token.
@@ -85,6 +169,7 @@ SINGLE_READINGS = {
     "和": "hé", "给": "gěi", "看": "kàn", "中": "zhōng", "当": "dāng", "没": "méi", "种": "zhǒng", "挣": "zhèng",
     "省": "shěng", "难": "nán", "几": "jǐ", "卷": "juàn", "会": "huì", "个": "gè", "上": "shàng", "里": "lǐ", "吗": "ma",
     "那": "nà", "这": "zhè", "家": "jiā", "累": "lèi", "发": "fā", "空": "kōng", "作": "zuò", "过": "guò", "正": "zhèng",
+    "弹": "tán", "倒": "dào", "背": "bèi", "处": "chù", "觉": "jiào",
 }
 
 SETS = {
@@ -227,7 +312,16 @@ SETS = {
 }
 
 # Corrections after reading the generated pinyin: (wrong, right), applied to the finished line.
-FIXES = [("dōu de kào zìjǐ", "dōu děi kào zìjǐ"), ("yí bù yi bù", "yí bù yí bù"), ("——", " — ")]
+FIXES = [
+    ("dōu de kào zìjǐ", "dōu děi kào zìjǐ"), ("yí bù yi bù", "yí bù yí bù"), ("——", " — "),
+    # HSK 3 to 5 (v48): 得 as "must", measure words said twice
+    ("hái de huàn", "hái děi huàn"), ("zìjǐ de xiān", "zìjǐ děi xiān"), ("yì tiáo yi tiáo", "yì tiáo yì tiáo"),
+    ("shuǐliú dédào chù", "shuǐ liú de dàochù"), ("cháng shuō dehuà", "cháng shuō de huà"),
+    ("biéren dehuà", "biéren de huà"), ("huángěi wǒ sònglái", "hái gěi wǒ sònglái"), ("yuèlái yuèshǎo", "yuèláiyuè shǎo"),
+    ("óngxué men", "óngxuémen"), ("óngshì men", "óngshìmen"), ("éngyou men", "éngyoumen"), ("débúdào", "dé bú dào"),
+    # Found by listing every reading of the common polyphonic characters: 只 as a measure word, 得 in 得不到
+    ("yì zhǐ xiǎogǒu", "yì zhī xiǎogǒu"), ("dōu de bú dào", "dōu dé bú dào"),
+]
 
 PUNCTUATION = {
     "，": ", ", "。": ". ", "？": "? ", "！": "! ", "：": ": ", "；": "; ", "、": ", ", "——": " — ",
@@ -258,9 +352,15 @@ def cut_again(word):
     return [word]
 
 
+WORDS_ADDED = []
+
+
 def words_of(text):
-    for word in KEEP + list(NAMES):
-        jieba.add_word(word)
+    # Once only: every add_word call raises jieba's total count, and the cut of later lines would drift with it.
+    if not WORDS_ADDED:
+        for word in KEEP + list(NAMES):
+            jieba.add_word(word)
+        WORDS_ADDED.append(True)
     return [piece for word in jieba.lcut(text, HMM=False) if word for piece in cut_again(word)]
 
 
@@ -356,8 +456,10 @@ def pinyin_line(text):
     return line
 
 
-def item(base, seconds, extra=None):
+def item(base, seconds, extra=None, prep=0):
     out = {"zh": base["zh"], "py": pinyin_line(base["zh"]), "id": base["id"], "en": base["en"], "sec": seconds}
+    if prep:
+        out["prep"] = prep
     if extra:
         out.update(extra)
     if base.get("model"):
@@ -366,41 +468,114 @@ def item(base, seconds, extra=None):
     return out
 
 
-def paper(set_name, content):
-    picture = content["picture"]
+def picture_items(level, content):
+    """HSK 3 has five single pictures; HSK 4 to 6 have one story told from three or four pictures."""
+    config = LEVELS[level]
+    spec = config["picture"]
+    prompt = PICTURE_PROMPTS[config["pictures"]]
+    pictures = content["picture"] if isinstance(content["picture"], list) else [content["picture"]]
+    out = []
+    for picture in pictures:
+        scene = {"pics": picture["pics"]} if "pics" in picture else {"panels": picture["panels"]}
+        if "panels" in scene and len(scene["panels"]) != config["pictures"]:
+            raise SystemExit(f"{level}: a picture story needs {config['pictures']} pictures, got {len(scene['panels'])}")
+        scene["story"] = {"id": picture["id"], "en": picture["en"]}
+        out.append(item({**prompt, "model": picture["model"]}, spec["seconds"], scene, spec["prep"]))
+    return out
+
+
+def paper(level, set_name, content):
+    config = LEVELS[level]
+    first, picture, last = config["first"], config["picture"], config["open"]
+    parts = [
+        {"part": 1, "kind": first["kind"], "minutes": first["minutes"], "points": first["points"],
+         "items": [item(entry, first["seconds"]) for entry in content[first["kind"]]]},
+        {"part": 2, "kind": "picture", "minutes": picture["minutes"], "points": picture["points"],
+         "items": picture_items(level, content)},
+        {"part": 3, "kind": "open", "minutes": last["minutes"], "points": last["points"],
+         "items": [item(entry, last["seconds"], None, last["prep"]) for entry in content["open"]]},
+    ]
+    if sum(part["points"] for part in parts) != 100:
+        raise SystemExit(f"{level}: the part points must add up to 100")
+    prepared = sum(entry.get("prep", 0) for part in parts for entry in part["items"])
+    if prepared != config["prep"] * 60:
+        raise SystemExit(f"{level}: preparation per item adds up to {prepared} s, the paper says {config['prep']} min")
     return {
-        "id": "h6", "hsk": "6", "format": 3, "set": set_name, "prep": 10, "minutes": 23, "total": 100, "pass": 60,
-        "parts": [
-            {"part": 1, "kind": "retell", "minutes": 6, "points": 46, "items": [item(entry, RETELL_SECONDS) for entry in content["retell"]]},
-            {"part": 2, "kind": "picture", "minutes": 2, "points": 15, "items": [
-                item({**PICTURE_PROMPT, "model": picture["model"]}, PICTURE_SECONDS, {"panels": picture["panels"], "story": {"id": picture["id"], "en": picture["en"]}}),
-            ]},
-            {"part": 3, "kind": "open", "minutes": 5, "points": 39, "items": [item(entry, OPEN_SECONDS) for entry in content["open"]]},
-        ],
+        "id": level, "hsk": config["hsk"], "format": 3, "set": set_name, "prep": config["prep"], "prepEach": True,
+        "minutes": config["minutes"], "total": 100, "pass": 60, "parts": parts,
     }
 
 
-HEADER = """// Nadaku speaking papers in the HSK 3.0 format: HSK (Level 6) Speaking, after the official sample paper
-// (听后复述 2 题, 看图说话 1 题, 回答问题 2 题; about 23 minutes with 10 minutes of preparation).
-// Original practice items written for Nadaku, not official test items. Built by scripts/build_hskk3.py;
-// pinyin is generated and read through by hand. Part points are an estimate weighted by part time.
+HEADER = """// Nadaku speaking papers in the HSK 3.0 format: HSK Speaking, Levels 3 to 6, after the official sample papers
+// (HSK 3: 听后重复 8, 看图说话 5, 回答问题 2; HSK 4 to 6: 听后复述 2, 看图说话 1, 回答问题 2).
+// Preparation belongs to the item it stands before (prep, in seconds). Original practice items written for Nadaku,
+// not official test items. Built by scripts/build_hskk3.py; pinyin is generated, checked by a second pass and read
+// by hand. The official paper prints 100 points and no split per part: part points are weighted by answer time.
 """
+
+ALL_SETS = {"h3": SETS_H3, "h4": SETS_H4, "h5": SETS_H5}
+
+
+def second_pass(text):
+    """Plain pypinyin on the whole line: no Nadaku word tables, no tone change. One syllable per Chinese character."""
+    syllables = lazy_pinyin(text, style=Style.TONE, neutral_tone_with_five=False, errors=lambda chars: list(chars))
+    chinese = [char for char in text if is_chinese(char)]
+    out = [syllable for syllable in syllables if syllable and not any(is_chinese(c) for c in syllable) and syllable[0].isalpha()]
+    return out if len(out) == len(chinese) else None
+
+
+def bare(syllable):
+    plain = syllable.lower()
+    for marks, letter in (("āáǎà", "a"), ("ēéěè", "e"), ("īíǐì", "i"), ("ōóǒò", "o"), ("ūúǔù", "u"), ("ǖǘǚǜ", "ü")):
+        for mark in marks:
+            plain = plain.replace(mark, letter)
+    return plain
+
+
+def disagreements(text):
+    """Characters where Nadaku's reading and the second pass differ in more than tone change of 一/不 or a neutral tone."""
+    first = [(entry[0], entry[1]) for entry in apply_tone_change(readings(text)) if entry[1] and not entry[5] and is_chinese(entry[0])]
+    names = [word for word in words_of(text) if word in NAMES]
+    plain_text = text
+    for name in names:
+        plain_text = plain_text.replace(name, "")
+    second = second_pass(plain_text)
+    if second is None or len(second) != len(first):
+        return [("?", "length differs", "")]
+    out = []
+    for index, ((char, mine), theirs) in enumerate(zip(first, second)):
+        if mine == theirs or char in "一不":
+            continue
+        neutral_only = bare(mine) == bare(theirs) and tone_of(mine) == 0
+        context = "".join(pair[0] for pair in first[max(0, index - 3): index + 4])
+        out.append((char, f"{mine} / {theirs}", context, neutral_only))
+    return out
 
 
 def main():
-    papers = {"h6": {name: paper(name, content) for name, content in SETS.items()}}
+    all_sets = {**ALL_SETS, "h6": SETS}
+    papers = {level: {name: paper(level, name, content) for name, content in all_sets[level].items()} for level in LEVELS}
     text = HEADER + "const HSKK3_PAPERS = " + json.dumps(papers, ensure_ascii=False, separators=(",", ":")) + ";\n"
     (ROOT / "hskk3.js").write_text(text, encoding="utf-8", newline="\n")
-    print("hskk3.js written:", len(text), "characters,", len(SETS), "sets")
-    if "--review" in sys.argv:
-        for name, set_paper in papers["h6"].items():
+    counts = ", ".join(f"{level} {len(sets)} sets" for level, sets in papers.items())
+    print("hskk3.js written:", len(text), "characters;", counts)
+    only = [arg for arg in sys.argv[1:] if arg in LEVELS] or list(LEVELS)
+    for level in only:
+        for name, set_paper in papers[level].items():
             for part in set_paper["parts"]:
                 for index, entry in enumerate(part["items"]):
-                    print(f"\n== {name} {part['kind']} {index + 1} ({len(entry['zh'])} chars)")
-                    print(entry["py"])
-                    if entry.get("model_py"):
-                        print(f"-- model ({len(entry['model'])} chars)")
-                        print(entry["model_py"])
+                    label = f"{level} {name} {part['kind']} {index + 1}"
+                    lines = [("", entry["zh"], entry["py"])]
+                    if entry.get("model"):
+                        lines.append(("model ", entry["model"], entry["model_py"]))
+                    for prefix, chinese, pinyin in lines:
+                        if "--review" in sys.argv:
+                            print(f"\n== {label} {prefix}({len(chinese)} chars)\n{pinyin}")
+                        if "--check" in sys.argv:
+                            for found in disagreements(chinese):
+                                if len(found) == 4 and found[3] and "--all" not in sys.argv:
+                                    continue
+                                print(f"{label} {prefix}| {found[0]} {found[1]} | {found[2]}")
 
 
 if __name__ == "__main__":

@@ -35,7 +35,8 @@ SEED = """
   state.examDate = `${day.getFullYear()}-${String(day.getMonth() + 1).padStart(2, "0")}-${String(day.getDate()).padStart(2, "0")}`;
 }
 """
-PAGES = ["home", "exam", "exam/guide", "exam/course", "exam/course/4", "exam/answers", "exam/mistakes", "exam/hskk-course", "exam/hskk-course/advanced/1", "exam/hskk-course/h6", "exam/hskk-course/h6/2", "practice", "me", "course", "course/l1", "course/l4", "course/l5", "course/l7b"]
+PAGES = ["home", "exam", "exam/guide", "exam/course", "exam/course/4", "exam/answers", "exam/mistakes", "exam/hskk-course", "exam/hskk-course/advanced/1", "exam/hskk-course/h6", "exam/hskk-course/h6/2", "exam/hskk-course/h3", "exam/hskk-course/h4/2",
+         "exam/resources", "exam/resources/4", "exam/resources/7-9", "practice", "me", "course", "course/l1", "course/l4", "course/l5", "course/l7b"]
 
 
 def serve():
@@ -94,7 +95,8 @@ def main():
                 if shots:
                     page.screenshot(path=str(shots / f"{name.replace('/', '_')}_{width}.png"), full_page=True)
                 # Lesson pages: open every worked example and check again, since the answers hold tables and long text.
-                opened = page.evaluate("() => { const all = [...document.querySelectorAll('details.cr-reveal')]; all.forEach((d) => { d.open = true; }); return all.length; }")
+                # The resources page: open the topic, grammar and missing-word lists.
+                opened = page.evaluate("() => { const all = [...document.querySelectorAll('details.cr-reveal, .res-syllabus details, .res-cover details')]; all.forEach((d) => { d.open = true; }); return all.length; }")
                 if opened:
                     page.wait_for_timeout(200)
                     overflow = page.evaluate("() => document.documentElement.scrollWidth - window.innerWidth")

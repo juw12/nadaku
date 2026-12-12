@@ -65,6 +65,7 @@ self.addEventListener("fetch", (event) => {
   // Query parameters select client-side views; the HTML shell is always the same.
   if (event.request.mode === "navigate" && url.search) {
     url.search = "";
+    url.hash = "";
     if (url.href === new URL("./", location.href).href || url.href === new URL("index.html", location.href).href) {
       event.respondWith(answer(new Request(url.href), CORE, true));
       return;

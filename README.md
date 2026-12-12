@@ -2,7 +2,7 @@
 
 **Live:** https://juw12.github.io/nadaku/ (HTTPS → mic, install and offline cache work out of the box).
 **Local:** double-click `start.bat`, or open `index.html` in Chrome/Edge.
-`?demo=1` shows sample progress · `?test=1` runs the 332 automated checks.
+`?demo=1` shows sample progress · `?test=1` runs the 338 automated checks.
 
 ## Get it on your device
 
@@ -14,6 +14,8 @@
 The Windows, Mac and Android apps are the web app in its own window ([`desktop/`](desktop/README.md), [`android/`](android/README.md)) and change with it. Each build is opened on GitHub's machines before it is published: on Windows and on a Mac the page loads, the app starts and can store data; on an Android emulator it installs, opens and stays up. They are not code-signed or notarised, and no real phone or PC has run them yet.
 
 ## What it does
+- **Quick sprint (v52):** start from Home or Practice. Five words, alternating recall in both directions. Hear each answer, read examples where available, resume after leaving and retry only missed words. First-try answers earn 2 XP each without moving the spaced-review schedule. Use 1–4 for answers and Enter to continue.
+- **Exam desk (v52):** choose Study, One section, Mock exam or Speaking. Moving between these views preserves selected parts. Study includes resources, flashcards, word scores and official samples.
 - **Nada, your study guide:** a steamed-bun (bakpao) mascot with four expressions leads the home screen with today's ordered queue (review due cards, new words, your weakest tone, writing, then conversation or one mock-exam section), always shows one next step and why, and hands you to the next step on every session-complete screen until the queue is empty. On the other screens a floating Nada shows the next step as a label (it tucks away while you scroll down and stays a small round button when the screen already offers that step), and opens a tip for that screen plus the queue. The next step appears once: the first unfinished queue row is the primary button, with its reason attached. Nada sits on a square of bakpao steamer paper stamped with the app's red seal. The plan drives every hub: the vocabulary screen fills only the tile for Nada's next step, the exam home fills the section Nada picked, each timed exam section's intro says where Nada goes next, and a step you just finished pops once with its check. Home stays lean: one progress signal (ticked steps plus the daily-goal ring), words remembered and level, no duplicate streak or memory chart (that lives in Statistics). Red marks only actions and things that need you; vocabulary rows carry one neutral meter that turns red only for fading words. Rule-based and fully offline: no chatbot, no server.
 - **Content:** all 5,363 HSK 3.0 words (levels 1–6) with Indonesian (CC-CIDICT) + English glosses, tone-coloured pinyin cross-checked against 3 sources, 4 Indonesian-context roleplays.
 - **Real example sentences for 3,728 words** (was 111): 6,054 native sentences from Tatoeba, kept only when every word is an HSK word at or below the word's level. Every sentence has Indonesian: 1,672 human translations from Tatoeba (direct, or via the linked English sentence) and 4,868 machine translations, marked **MT** in the app. Each links back to its Tatoeba entry.

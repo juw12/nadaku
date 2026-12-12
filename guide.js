@@ -500,7 +500,7 @@ function guideMountFab(routeName, force = false) {
     sheet.remove();
   }
   // The Profile page is a form; the floating button sat on top of its controls, so it stays away there.
-  const hidden = ["home", "", "onboarding", "me"].includes(routeName) || !state.onboarded || document.body.classList.contains("exam-focus")
+  const hidden = ["home", "", "onboarding", "me", "sprint"].includes(routeName) || !state.onboarded || document.body.classList.contains("exam-focus")
     || (!force && location.search.includes("test=1"));
   if (hidden) {
     return;

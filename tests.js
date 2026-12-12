@@ -6269,6 +6269,327 @@
     await wait50(() => view.querySelector(".hskk-card"));
   }
 
+  // ---------- v51: the official HSK 3.0 sample papers inside the app (#exam/official) ----------
+  {
+    const keep51 = JSON.stringify(state);
+    const wait51 = async (ready, limit = 6000) => {
+      for (let waited = 0; !ready() && waited < limit; waited += 50) {
+        await new Promise((resolve) => setTimeout(resolve, 50));
+      }
+      return Boolean(ready());
+    };
+    const go51 = async (hash, ready) => {
+      const target = `#${hash}`;
+      if (location.hash !== target) {
+        await new Promise((resolve) => {
+          const done = () => {
+            window.removeEventListener("hashchange", done);
+            resolve();
+          };
+          window.addEventListener("hashchange", done);
+          setTimeout(done, 3000);
+          location.hash = target;
+        });
+      }
+      route();
+      return wait51(ready);
+    };
+    const text51 = (selector) => (view.querySelector(selector) || { textContent: "" }).textContent.replace(/\s+/g, " ").trim();
+    const count51 = (selector) => view.querySelectorAll(selector).length;
+    state.lang = "en";
+    delete state.officialDrafts;
+    delete state.officialRuns;
+    await loadScriptOnce("exam_official.js", "renderOfficial");
+    // A store of its own, so a test run in the learner's own browser never touches the files they loaded.
+    offDbName = "nadaku-official-test";
+    offDbOpen = null;
+    offFiles = null;
+    await offRemoveFiles();
+
+    // 1. The answer sheets against the cover pages and the keys.
+    const sheetProblems51 = [];
+    for (const [level, sheet] of Object.entries(OFFICIAL_SHEETS)) {
+      let next = 1;
+      for (const [section, from, to, type] of sheet.parts) {
+        if (from !== next || to < from || !sheet.minutes[section]) {
+          sheetProblems51.push(`${level}: part ${from}-${to}`);
+        }
+        next = to + 1;
+        for (let n = from; n <= to; n += 1) {
+          const letter = sheet.key[n - 1] || "";
+          const lettered = !["char", "short", "sentence", "essay"].includes(type);
+          const options = type === "judge" ? "YNO" : type;
+          const fine = type === "essay" ? !letter && !sheet.text[n]
+            : lettered ? (letter === "." ? Boolean(sheet.text[n]) : options.includes(letter) && letter !== "" && !sheet.text[n])
+              : Boolean(sheet.text[n]) && !letter;
+          if (!fine) {
+            sheetProblems51.push(`${level}: question ${n}`);
+          }
+        }
+      }
+      if (next - 1 !== (level === "7-9" ? 84 : sheet.items)) {
+        sheetProblems51.push(`${level}: ends at ${next - 1}`);
+      }
+    }
+    const counted51 = OFF_LEVELS.map((level) => offScore(level).total).join(" ");
+    const items51 = OFF_LEVELS.map((level) => `${OFFICIAL_SHEETS[level].items}/${OFFICIAL_SHEETS[level].total}`).join(" ");
+    const two51 = OFFICIAL_SHEETS["2"];
+    check("Official sample papers: the answer sheets of the seven levels follow the cover pages (40, 60, 70, 70, 72, 82 and 91 questions; 40 to 200 minutes), their parts follow each other without a gap, every answer of the key is one of the choices of its part, and the HSK 6 key is the official one (80 letters, two writing tasks not counted). The HSK 2 writing answers sit at questions 51 to 60, where the paper has them",
+      sheetProblems51.length === 0 && items51 === "40/40 60/60 70/83 70/85 72/110 82/125 91/200" && counted51 === "40 60 70 69 70 80 80"
+      && OFFICIAL_SHEETS["6"].key === "DBABADCDADACACCCACBCCDDCABADDCCCBBDBAADBBCDBCBABCDBFECDFADBEABDDABCBBCACABDDCDAA"
+      && two51.key.slice(50) === "BDCAF" && [56, 57, 58, 59, 60].map((n) => two51.text[n]).join("") === "的可好学洗",
+      `${sheetProblems51.slice(0, 6).join("; ")} | ${items51} | ${counted51} | ${two51.key.slice(50)}`);
+
+    // 2. Marking.
+    const marks51 = [
+      offMark("6", 1, "D"), offMark("6", 1, "A"), offMark("6", 1, ""), offMark("6", 81, "很长的作文"),
+      offMark("3", 61, "方"), offMark("3", 61, "万"), offMark("3", 66, " 姐姐羽毛球打得很好 "), offMark("3", 67, "我饱了"), offMark("3", 67, "我饱了", { 67: 1 }),
+      offMark("7-9", 1, "N"), offMark("7-9", 3, "N"), offMark("7-9", 14, "激光"), offMark("7-9", 67, "中原地区"), offMark("7-9", 67, "黄河"), offQuestion("7-9", 14).kind, offQuestion("7-9", 13).kind,
+    ].join(" ");
+    const mixed51 = offScore("3", { 1: "B", 2: "A", 61: "方", 66: "姐姐羽毛球打得很好。", 67: "我饱了" }, { 67: 1 });
+    check("Official sample papers, marking: a choice is right when it is the letter of the key, a character when it is the character of the key, a sentence when it equals the reference without its punctuation; another sentence waits for the learner's own mark, and a short answer of HSK 7–9 is right with either of the key's wordings. Writing tasks are never counted and a blank is not right",
+      marks51 === "right wrong blank open right wrong right self right right wrong right right self short choice"
+      && mixed51.right === 4 && mixed51.total === 70 && mixed51.sections.listening.right === 1 && mixed51.sections.writing.right === 3,
+      `${marks51} | ${mixed51.right}/${mixed51.total}`);
+
+    // 3. The package: a small ZIP built like CTI's (names in GBK with the UTF-8 name in an extra field, stored and deflated files).
+    const utf51 = (text) => new TextEncoder().encode(text);
+    const gbkPaper51 = new Uint8Array([72, 83, 75, 47, 72, 83, 75, 163, 168, 193, 249, 188, 182, 163, 169, 209, 249, 190, 237, 46, 112, 100, 102]);
+    const gbkAudio51 = new Uint8Array([72, 83, 75, 47, 210, 244, 198, 181, 47, 72, 83, 75, 163, 168, 193, 249, 188, 182, 163, 169, 209, 249, 190, 237, 46, 109, 112, 51]);
+    const extraName51 = (name) => {
+      const bytes = utf51(name);
+      const extra = new Uint8Array(9 + bytes.length);
+      new DataView(extra.buffer).setUint16(0, 0x7075, true);
+      new DataView(extra.buffer).setUint16(2, 5 + bytes.length, true);
+      extra[4] = 1;
+      extra.set(bytes, 9);
+      return extra;
+    };
+    const deflate51 = async (bytes) => new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(new CompressionStream("deflate-raw"))).arrayBuffer());
+    const zip51 = async (entries) => {
+      const chunks = [];
+      const central = [];
+      let offset = 0;
+      for (const entry of entries) {
+        const data = entry.deflate ? await deflate51(entry.data) : entry.data;
+        const extra = entry.extra || new Uint8Array(0);
+        const local = new Uint8Array(30 + entry.name.length + extra.length);
+        const lv = new DataView(local.buffer);
+        lv.setUint32(0, 0x04034b50, true);
+        lv.setUint16(6, entry.flags || 0, true);
+        lv.setUint16(8, entry.deflate ? 8 : 0, true);
+        lv.setUint32(18, data.length, true);
+        lv.setUint32(22, entry.data.length, true);
+        lv.setUint16(26, entry.name.length, true);
+        lv.setUint16(28, extra.length, true);
+        local.set(entry.name, 30);
+        local.set(extra, 30 + entry.name.length);
+        const dir = new Uint8Array(46 + entry.name.length + extra.length);
+        const dv = new DataView(dir.buffer);
+        dv.setUint32(0, 0x02014b50, true);
+        dv.setUint16(8, entry.flags || 0, true);
+        dv.setUint16(10, entry.deflate ? 8 : 0, true);
+        dv.setUint32(20, data.length, true);
+        dv.setUint32(24, entry.data.length, true);
+        dv.setUint16(28, entry.name.length, true);
+        dv.setUint16(30, extra.length, true);
+        dv.setUint32(42, offset, true);
+        dir.set(entry.name, 46);
+        dir.set(extra, 46 + entry.name.length);
+        chunks.push(local, data);
+        central.push(dir);
+        offset += local.length + data.length;
+      }
+      const dirSize = central.reduce((sum, part) => sum + part.length, 0);
+      const end = new Uint8Array(22);
+      const ev = new DataView(end.buffer);
+      ev.setUint32(0, 0x06054b50, true);
+      ev.setUint16(8, entries.length, true);
+      ev.setUint16(10, entries.length, true);
+      ev.setUint32(12, dirSize, true);
+      ev.setUint32(16, offset, true);
+      return new File([...chunks, ...central, end], "HSK3.0.zip");
+    };
+    const paperText51 = `%PDF-1.4 ${"the sample paper of the test ".repeat(40)}`;
+    const audioBytes51 = new Uint8Array(3000).map((unused, index) => (index * 7) % 251);
+    const pack51 = await zip51([
+      { name: utf51("HSK/"), data: new Uint8Array(0) },
+      { name: gbkPaper51, extra: extraName51("HSK/HSK（六级）样卷.pdf"), data: utf51(paperText51), deflate: true },
+      { name: gbkAudio51, data: audioBytes51 },
+      { name: utf51("HSK/HSK（六级）样卷答案.pdf"), flags: 0x800, data: utf51("%PDF-1.4 key"), deflate: true },
+      { name: utf51("HSK口语/HSK（六级）口语样卷.pdf"), flags: 0x800, data: utf51("%PDF-1.4 speaking") },
+      { name: utf51("HSK口语/HSK（六级）口语样卷.mp3"), flags: 0x800, data: audioBytes51.slice(0, 500), deflate: true },
+      { name: utf51("HSK/音频/HSK（七—九级）样卷口试.mp3"), flags: 0x800, data: audioBytes51.slice(0, 200) },
+      { name: utf51("readme.txt"), flags: 0x800, data: utf51("not a paper") },
+    ]);
+    const names51 = (await offZipEntries(pack51)).map((entry) => entry.name).join(" | ");
+    const steps51 = [];
+    const saved51 = await offImport([pack51, new File([audioBytes51.slice(0, 100)], "HSK（二级）样卷.mp3")], (key, fill) => steps51.push(`${key}${fill.done || ""}`));
+    await offLoadFiles();
+    const ids51 = Object.keys(offFiles).sort().join(" ");
+    const paperBack51 = await offFile("6", "paper").blob.text();
+    const audioBack51 = new Uint8Array(await offFile("6", "audio").blob.arrayBuffer());
+    const types51 = `${offFile("6", "paper").blob.type} ${offFile("6", "audio").blob.type} ${offFile("6", "paper").name}`;
+    const kinds51 = ["HSK（一级）样卷.pdf", "x/HSK（七—九级）样卷听力.mp3", "HSK（七-九级）样卷答案.pdf", "HSK（三级）口语样卷.mp3", "HSK 6 answer key.pdf", "HSK3.0.zip", "notes.pdf", "HSK（六级）样卷.docx"]
+      .map((name) => {
+        const what = offClassify(name);
+        return what ? `${what.level}/${what.kind}` : "-";
+      }).join(" ");
+    const refuse51 = async (files) => {
+      try {
+        await offImport(files);
+        return "saved";
+      } catch (error) {
+        return error.message;
+      }
+    };
+    const refused51 = `${await refuse51([new File(["this is not a zip file"], "HSK3.0.zip")])} ${await refuse51([new File(["text"], "notes.pdf")])}`;
+    check("Official sample papers, the package: Nadaku reads the ZIP itself (the file list at its end, names stored in GBK or UTF-8, stored and deflated files), keeps each paper, key and audio on the device under its level, and gives the same bytes back; single PDF and MP3 files with the level in their name work too. A file that is not a ZIP, or holds no sample paper, is refused with a reason",
+      saved51 === 7 && names51.includes("HSK/HSK（六级）样卷.pdf | HSK/音频/HSK（六级）样卷.mp3 | HSK/HSK（六级）样卷答案.pdf") && names51.includes("HSK/音频/HSK（七—九级）样卷口试.mp3")
+      && ids51 === "2/audio 6/audio 6/key 6/paper 6/speakAudio 6/speakPaper 7-9/oralAudio" && paperBack51 === paperText51
+      && audioBack51.length === 3000 && audioBack51.every((byte, index) => byte === audioBytes51[index]) && types51 === "application/pdf audio/mpeg HSK（六级）样卷.pdf"
+      && kinds51 === "1/paper 7-9/audio 7-9/key 3/speakAudio 6/key - - -" && refused51 === "zip none" && steps51[0] === "reading" && steps51.includes("saving7"),
+      `${saved51} | ${names51} | ${ids51} | ${paperBack51.length} ${audioBack51.length} | ${types51} | ${kinds51} | ${refused51} | ${steps51.join(",")}`);
+
+    // 4. The list of levels and the paper with its sheet.
+    const homeOk51 = await go51("exam/official", () => document.getElementById("off-list"));
+    const home51 = `${text51("#off-status")} | ${[...view.querySelectorAll("[data-off-state]")].map((el) => el.dataset.offState[0]).join("")} | ${count51("[data-off-row]")} ${count51("[data-off-speak]")} ${count51("[data-off-key]")} | ${text51('[data-off-row="6"] [data-off-sit]')}`;
+    const download51 = document.getElementById("off-download").href;
+    const sitOk51 = await go51("exam/official/6", () => document.getElementById("off-sheet"));
+    const player51 = document.getElementById("off-audio");
+    const sit51 = `${count51("#off-sheet .off-q")} ${count51("#off-sheet .off-o")} ${count51("#off-sheet textarea")} ${count51("[data-off-clock]")} | ${text51("#off-count")} | ${text51("#off-clock span")}`;
+    // "Load it again" puts a new frame with the same address in place of the old one.
+    const frame51 = document.getElementById("off-frame");
+    if (frame51) view.querySelector("[data-off-again]").click();
+    const paper51 = frame51 ? /^blob:.+#zoom=page-width$/.test(frame51.getAttribute("src"))
+        && document.getElementById("off-frame") !== frame51 && document.getElementById("off-frame").getAttribute("src") === frame51.getAttribute("src")
+        && text51(".off-again") === "Paper still grey after a few seconds? Load it again"
+      : count51('#off-outside a[href^="blob:"]') === 2 && view.querySelector("#off-outside a[download]").getAttribute("download") === "HSK（六级）样卷.pdf";
+    const noFab51 = document.body.classList.contains("official-page");
+    view.querySelector('.off-o[data-n="1"][data-v="D"]').click();
+    view.querySelector('.off-o[data-n="2"][data-v="A"]').click();
+    view.querySelector('.off-o[data-n="2"][data-v="A"]').click();
+    view.querySelector('.off-o[data-n="3"][data-v="C"]').click();
+    view.querySelector('.off-o[data-n="3"][data-v="A"]').click();
+    const essay51 = document.getElementById("off-a-81");
+    essay51.value = "我认为坚持最重要。";
+    essay51.dispatchEvent(new Event("input", { bubbles: true }));
+    const picked51 = `${JSON.stringify(state.officialDrafts["6"].answers)} | ${text51("#off-count")} | ${count51("#off-sheet .off-o.on")} ${view.querySelector('.off-o[data-n="3"][data-v="A"]').getAttribute("aria-pressed")} | ${text51('[data-off-chars="81"]')}`;
+    view.querySelector('[data-off-clock="reading"]').click();
+    const clock51 = `${document.getElementById("off-clock").dataset.offRunning} ${text51("#off-clock span")} ${document.getElementById("off-clock-stop").hidden}`;
+    state.officialDrafts["6"].clock.started -= 41 * 60 * 1000;
+    offClockDraw("6");
+    const over51 = `${text51("#off-clock span")} ${document.getElementById("off-clock").classList.contains("over")}`;
+    document.getElementById("off-clock-stop").click();
+    const stopped51 = `${document.getElementById("off-clock").dataset.offRunning}|${state.officialDrafts["6"].times.reading} ${document.getElementById("off-clock-stop").hidden}`;
+    check("Official sample papers, the list: with the package loaded HSK 6 is marked as on this device (a level with only part of its files says so, one with none says so too), HSK 3 to 6 offer the speaking sample, and the page links CTI's own download. The HSK 6 page shows the paper from the device (in the page, or as open and save links where the browser shows no PDF in a page), plays the audio from the device and draws the sheet of the cover page: 82 questions, 80 of them with four or six letters, two writing boxes, a clock per section",
+      homeOk51 && home51 === "7 files on this device (0 MB). | mpmmmrp | 7 4 1 | Start the paper" && download51 === OFFICIAL_PAPERS.h3sample
+      && sitOk51 && player51 && player51.src.startsWith("blob:") && paper51 && noFab51 && sit51 === "82 340 2 3 | 0 of 82 answered | The clock is not running. Start it at the section you begin.",
+      `${home51} | ${download51} | ${player51 && player51.src.slice(0, 5)} ${paper51} ${noFab51} | ${sit51}`);
+    check("Official sample papers, the sheet: a letter is chosen with one tap, changed with a tap on another and taken back with a second tap; the answers are kept as they are given, the writing box counts its characters, and the clock of a section counts down from the minutes of the cover page, says so when the time is over without locking the sheet, and keeps the time used when it is stopped",
+      picked51 === '{"1":"D","3":"A","81":"我认为坚持最重要。"} | 3 of 82 answered | 2 true | 8 characters'
+      && /^reading Reading: (40:00|39:5\d) left false$/.test(clock51) && /^Reading: time is up, 01:0\d over true$/.test(over51) && /^\|246\d true$/.test(stopped51),
+      `${picked51} | ${clock51} | ${over51} | ${stopped51}`);
+
+    // 5. Checking the sheet: the result, and the draft that becomes a run.
+    const key51 = OFFICIAL_SHEETS["6"].key;
+    const full51 = Object.fromEntries(key51.split("").map((letter, index) => [index + 1, letter]));
+    full51[5] = full51[5] === "A" ? "B" : "A";
+    full51[45] = full51[45] === "A" ? "B" : "A";
+    delete full51[60];
+    full51[81] = "我认为坚持最重要。";
+    const started51 = state.officialDrafts["6"].at;
+    state.officialDrafts["6"].answers = full51;
+    document.getElementById("off-check").click();
+    const ask51 = `${text51("#off-confirm-text")} ${document.getElementById("off-confirm").hidden} ${document.getElementById("off-finish-row").hidden}`;
+    document.getElementById("off-no").click();
+    const back51 = `${document.getElementById("off-confirm").hidden} ${Boolean(state.officialDrafts["6"])}`;
+    document.getElementById("off-check").click();
+    document.getElementById("off-yes").click();
+    const hash51 = location.hash;
+    // The app only listens to hashchange outside test mode, so the page the button went to is drawn here.
+    const resultOk51 = hash51 === "#exam/official/6/result" && await go51("exam/official/6/result", () => document.getElementById("off-score"));
+    const result51 = `${location.hash} | ${text51("#off-score")} | ${[...view.querySelectorAll("[data-off-section]")].map((el) => el.textContent.replace(/\s+/g, " ").trim()).join(", ")} | ${[...view.querySelectorAll("[data-off-wrong]")].map((el) => el.textContent.replace(/\s+/g, " ").trim()).join(", ")}`;
+    const run51 = (state.officialRuns || [])[0] || {};
+    const after51 = `${(state.officialRuns || []).length} ${run51.level} ${run51.started === started51} ${Boolean((state.officialDrafts || {})["6"])} ${view.querySelector(".off-essay-text") ? view.querySelector(".off-essay-text").textContent : ""} ${run51.times.reading > 2400}`;
+    const tabs51 = document.getElementById("off-frame") ? count51("[data-off-tab]") === 2 : count51('#off-outside a[href^="blob:"]') === 4;
+    await go51("exam/official", () => document.getElementById("off-list"));
+    const last51 = text51('[data-off-row="6"] [data-off-last]');
+    check("Official sample papers, the result: 'Finish and check' asks first and says how many questions have no answer; after 'Check now' the sheet is checked against the official key: the number right of the 80 counted questions, the score of each section, every wrong or empty question with the learner's answer and the key, the writing task shown without a mark, and the paper next to its answer key. The sheet is gone, the result is kept with the time used, and the list shows it",
+      ask51 === "2 questions have no answer. Check now? You cannot change the answers afterwards. false true" && back51 === "true true" && resultOk51
+      && result51 === `#exam/official/6/result | 77 of 80 right (96%) | Listening 39 / 40, Reading 38 / 40 | 5 you: ${full51[5]} key: ${key51[4]}, 45 you: ${full51[45]} key: ${key51[44]}, 60 you: no answer key: ${key51[59]}`
+      && after51 === "1 6 true false 我认为坚持最重要。 true" && tabs51 && last51 === "Last result: 77 of 80 (96%)",
+      `${ask51} | ${back51} | ${result51} | ${after51} | ${tabs51} | ${last51}`);
+
+    // 6. A sentence the learner marks, in place.
+    state.officialRuns.push({ level: "3", date: Date.now() + 1000, started: 5, answers: { 1: "B", 66: "姐姐打羽毛球打得很好", 67: "我已经饱了,不吃了" }, self: {}, times: {} });
+    const selfOk51 = await go51("exam/official/3/result", () => document.getElementById("off-self"));
+    const before51 = `${text51("#off-score")} ${count51("[data-off-self]")} ${text51('[data-off-self="66"]')}`;
+    view.querySelector('[data-off-self="66"]').click();
+    const marked51 = `${text51("#off-score")} ${view.querySelector('[data-off-self="66"]').getAttribute("aria-pressed")} ${text51('[data-off-self="66"]')} ${JSON.stringify(offRuns("3")[0].self)}`;
+    view.querySelector('[data-off-self="66"]').click();
+    const unmarked51 = `${text51("#off-score")} ${JSON.stringify(offRuns("3")[0].self)}`;
+    check("Official sample papers, the learner's own mark: a written sentence that equals the reference is right by itself; one with other words is shown next to the reference answer with the button 'Count as right', which adds it to the score and takes it back with a second tap",
+      selfOk51 && before51 === "2 of 70 right (3%) 1 Count as right" && marked51 === '3 of 70 right (4%) true Counted as right {"66":1}' && unmarked51 === "2 of 70 right (3%) {}",
+      `${before51} | ${marked51} | ${unmarked51}`);
+
+    // 7. The speaking sample, HSK 7-9, and leaving the pages.
+    const speakOk51 = await go51("exam/official/6/speaking", () => document.getElementById("off-speak-parts"));
+    const speak51 = `${text51("#off-speak-cover")} | ${[...view.querySelectorAll("#off-speak-parts li")].map((el) => el.textContent).join(" | ")} | ${(document.getElementById("off-speak-audio") || { src: "" }).src.slice(0, 5)} ${count51("#off-rec")} ${document.getElementById("off-rec-play").hidden}`;
+    const three51 = OFFICIAL_SPEAKING["3"];
+    const highOk51 = await go51("exam/official/7-9", () => document.getElementById("off-sheet"));
+    const high51 = `${count51("#off-sheet .off-q")} ${count51('#off-sheet .off-o[data-n="1"]')} ${text51('#off-sheet .off-o[data-n="1"][data-v="O"]')} ${count51("#off-sheet input.off-in")} ${count51("#off-sheet textarea")} ${(document.getElementById("off-oral") || { src: "" }).src.slice(0, 5)} ${count51("#off-noaudio")} ${count51("#off-nopaper")}`;
+    const urls51 = Object.keys(offFileUrls).sort().join(" ");
+    const paperUrl51 = offUrl("6", "paper");
+    await go51("exam", () => document.getElementById("jump-official"));
+    // The address of a file is kept after the page is left: giving it back with a PDF viewer open blanks every later paper in Edge.
+    const left51 = `${urls51} ${offUrl("6", "paper") === paperUrl51} ${offUrls.length} ${document.body.classList.contains("official-wide")} ${document.body.classList.contains("official-page")} ${offTick}`;
+    const chip51 = `${document.getElementById("jump-official").getAttribute("href")} ${text51("#jump-official")} ${EXAM_TEXT.id.jumpOfficial}`;
+    const inApp51 = [...officialPapersHtml(6, EXAM_H3).matchAll(/href="([^"]+)"/g)].map((m) => m[1]).filter((href) => href.startsWith("#")).join(" ") + ` ${officialPapersHtml(6, "A").includes("papers-inapp")}`;
+    check("Official sample papers, speaking: the HSK 6 speaking sample opens with its paper and its audio from the device, the tasks and times of its cover page (5 tasks, about 23 minutes, 10 of them to prepare) and a recorder; HSK 3 has 15 tasks in 15 minutes. HSK 7–9 has 84 questions on the sheet (true, false or not said for the first ten, six short answers among the choices, 14 short reading answers, four writing boxes) and the audio of its speaking part. Leaving the pages stops the clock and keeps one address per file (they are given back when the files are removed); the Exam page has the chip 'Official sample papers' and, in the 3.0 format, the papers card opens the level's paper inside the app",
+      speakOk51 && speak51 === "5 tasks · about 23 minutes, 10 of them to prepare | Part 1: Listen and retell · 2 tasks · 1.5 minutes each | Part 2: Talk about the picture · 1 task · 3 minutes to prepare, 2 minutes to speak | Part 3: Answer the question · 2 tasks · 3.5 minutes to prepare, 2.5 minutes to speak | blob: 1 true"
+      && three51.items === 15 && three51.total === 15 && three51.parts.map((part) => part[1]).join("+") === "8+5+2"
+      && highOk51 && high51 === "84 3 〇 20 4 blob: 1 1" && left51 === "6/audio 6/key 6/paper 6/speakAudio 6/speakPaper 7-9/oralAudio true 0 false false null"
+      && chip51 === "#exam/official Official sample papers Soal contoh resmi" && inApp51 === "#exam/official/6 false",
+      `${speak51} | ${high51} | ${left51} | ${chip51} | ${inApp51}`);
+
+    // 8. Without the files, in Indonesian, the offline list, and two devices.
+    await offRemoveFiles();
+    const forgotten51 = Object.keys(offFileUrls).length;
+    state.lang = "id";
+    const emptyOk51 = await go51("exam/official", () => document.getElementById("off-list"));
+    const empty51 = `${text51("h1")} | ${text51("#off-status")} | ${[...view.querySelectorAll("[data-off-state]")].map((el) => el.dataset.offState[0]).join("")} ${count51("#off-remove")}`;
+    state.lang = "en";
+    const bareOk51 = await go51("exam/official/6", () => document.getElementById("off-sheet"));
+    const bare51 = `${count51("#off-sheet .off-q")} ${text51("#off-nopaper b")} ${view.querySelector('#off-nopaper a[target="_blank"]').href === driveFile(H3_DRIVE[6].paper)} ${view.querySelector("#off-noaudio a").href === driveFile(H3_DRIVE[6].audio)} ${document.body.classList.contains("official-wide")}`;
+    // "fileTitle" is "HSK {n} · {what}" in both languages.
+    const missing51 = Object.keys(OFF_TEXT.en).filter((key) => key !== "fileTitle" && (!OFF_TEXT.id[key] || OFF_TEXT.id[key] === OFF_TEXT.en[key]));
+    const worker51 = await (await fetch("sw.js")).text();
+    const cached51 = (worker51.match(/const CORE_FILES = \[([\s\S]*?)\];/) || ["", ""])[1].includes('"exam_official.js"');
+    const runA51 = { level: "6", date: 100, started: 50, answers: { 1: "D" }, self: {}, times: {} };
+    const runB51 = { level: "3", date: 200, started: 60, answers: {}, self: { 66: 1 }, times: {}, saved: 300 };
+    const merged51 = mergeStates(
+      { touched: 2, officialRuns: [runA51, { ...runB51, self: {}, saved: 250 }], officialDrafts: { 4: { at: 70, saved: 500, answers: { 1: "A" } } } },
+      { touched: 1, officialRuns: [runB51], officialDrafts: { 6: { at: 50, saved: 90, answers: { 1: "D" } }, 4: { at: 70, saved: 400, answers: {} }, 5: { at: 80, saved: 10, answers: { 2: "B" } } } });
+    const sync51 = `${merged51.officialRuns.map((run) => `${run.level}:${run.date}:${JSON.stringify(run.self)}`).join(" ")} | ${Object.keys(merged51.officialDrafts).sort().join(",")} ${JSON.stringify(merged51.officialDrafts[4].answers)}`;
+    const plain51 = mergeStates({ touched: 2 }, { touched: 1 });
+    check("Official sample papers, without the files: the page says there are none and how to get them, in Indonesian too ('Soal contoh resmi', every sentence translated); the answer sheet still opens for a paper of the learner's own, with links to the paper and the audio of the level on Google Drive. The page's file is in the offline list. Results and sheets sync: both devices' results are kept, a sheet keeps the copy changed last, and a sheet finished on one device does not come back from the other",
+      emptyOk51 && forgotten51 === 0 && empty51 === "Soal contoh resmi | Belum ada berkas di perangkat ini. | mmmmmmm 0" && bareOk51 && bare51 === "82 The paper is not on this device. true true false"
+      && missing51.length === 0 && cached51 && sync51 === '6:100:{} 3:200:{"66":1} | 4,5 {"1":"A"}' && !("officialRuns" in plain51) && !("officialDrafts" in plain51),
+      `${empty51} | ${bare51} | ${missing51.join(",")} | ${cached51} | ${sync51}`);
+
+    (await offDb()).close();
+    offDbOpen = null;
+    offFiles = null;
+    indexedDB.deleteDatabase("nadaku-official-test");
+    offDbName = "nadaku-official";
+    state = JSON.parse(keep51);
+    saveState();
+    location.hash = "exam";
+    route();
+    await wait51(() => view.querySelector(".hskk-card"));
+  }
+
   state = JSON.parse(saved);
 
   const failed = results.filter((r) => !r.pass);

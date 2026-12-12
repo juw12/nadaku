@@ -2,6 +2,24 @@
   "note": "Built from the commit subjects and pull request titles of juw12/nadaku. It starts at v4, the first commit in the repository.",
   "releases": [
     {
+      "version": "47",
+      "date": "2026-12-12",
+      "title": "Speaking in the HSK 3.0 format for HSK 6, with a switch between the new format and the HSKK",
+      "changes": [
+        "Asked for: make it the latest version, can pick if old or new, then open the new one for me. It followed the question: the speaking is also based on HSK 6 3.0, right.",
+        "Why it was missing. The speaking mock and the speaking course (v10, v46) were built on the HSKK, the separate speaking test of HSK 2.0 with its grades Beginner, Intermediate and Advanced. In HSK 3.0 speaking is a paper of the level itself, and HSK 6 has other tasks than HSKK Advanced: no read-aloud, a story told from four pictures instead.",
+        "New: HSK 6 speaking in the 3.0 format, after the official sample paper. Part 1, listen and retell: 2 passages, 1.5 minutes each. Part 2, tell a story from four pictures: 1 item, 2 minutes. Part 3, answer questions: 2 questions, 2.5 minutes each. 10 minutes of preparation, about 23 minutes in all.",
+        "A switch 'HSK 3.0 (new) / HSKK (old)' on the speaking card of the Exam page and at the top of the speaking course. At HSK 6 the new format is shown first. The HSKK is still there with everything it had; each format remembers its own level and set.",
+        "Four sets, A to D, written for the new format: 8 passages to retell, 4 picture stories and 8 questions, 20 items, each with a model answer in characters and pinyin and its meaning in Indonesian and English. None repeats an HSKK item.",
+        "The mock runs the whole paper of a set: the four numbered pictures and both questions are on screen in the preparation time, each answer is recorded against its countdown, and the review shows the pictures and the model answers again.",
+        "The speaking course has three lessons for this paper. The lesson for the picture story is new (one story from four pictures: situation, problem, action, result) with its own 10 sentences; the lessons for retelling and for the questions are written for the new lengths. There is a plan for the 10 minutes of preparation.",
+        "A drill of one part takes the items you practised longest ago from all four sets, so four drills of the picture story are four different stories.",
+        "The address of each page names the format, for example #exam/hskk-h6 for the mock and #exam/hskk-course/h6 for the course.",
+        "Limits: the 3.0 speaking paper is in for HSK 6 only. HSK 3, 4 and 5 are not in yet (HSK 1 and 2 have no speaking test in 3.0); the HSKK stays for them. The items follow the format of the official sample paper but are written for Nadaku, are not official test items and were not checked by a teacher; the pinyin was made by a script and read through once. The four pictures are simple icon drawings with a line that says what they show, not a drawn picture story. The points per part are an estimate and the score is still your own rating.",
+        "7 new checks (283 in all)."
+      ]
+    },
+    {
       "version": "46",
       "date": "2026-12-12",
       "title": "Speaking course: a lesson, a drill and tips for every part of the HSKK",

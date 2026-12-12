@@ -1021,6 +1021,17 @@ body.exam-focus .nada-fab { display: none; }
 .hk-passage { font-size: 19px; line-height: 1.9; margin: 0; padding: 14px 16px; background: var(--soft); border-radius: var(--radius); }
 .hk-scene { display: flex; gap: 14px; justify-content: center; flex-wrap: wrap; padding: 16px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); color: var(--ink); }
 .hk-scene.small { justify-content: flex-start; padding: 6px 8px; gap: 8px; margin-bottom: 6px; }
+/* HSK 3.0 picture story: four numbered panels, 2 x 2 on a phone and one row on a wide screen. */
+.hk-panels { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; color: var(--ink); }
+.hk-panel { position: relative; display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 10px; min-height: 96px; padding: 22px 10px 12px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+.hk-panel-n { position: absolute; top: 6px; left: 8px; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 10px; background: var(--ink); color: var(--surface); font-size: 12px; line-height: 20px; text-align: center; }
+.hk-panels.small { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin-bottom: 6px; }
+.hk-panels.small .hk-panel { min-height: 0; padding: 20px 4px 6px; gap: 4px; }
+.hk-panels.small .hk-panel-n { top: 3px; left: 4px; min-width: 16px; height: 16px; font-size: 11px; line-height: 16px; }
+.hk-panels-note { margin-top: 6px; text-align: center; }
+@media (min-width: 720px) {
+  .hk-panels { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
 .hk-rec { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--radius); font-weight: 600; }
 .hk-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--line); flex: none; }
 .hk-rec.on .hk-dot { background: var(--red); animation: hk-pulse 1.2s ease-in-out infinite; }
@@ -1087,7 +1098,7 @@ body.hskk-on .nada-fab { display: none; }
 .hkc-phrase-list { list-style: none; margin: 8px 0 0; padding: 0; }
 .hkc-phrase-list li { border-top: 1px solid var(--line); padding: 8px 0 2px; }
 .hkc-phrase-list .hk-rev-text { overflow-wrap: anywhere; }
-.hkc-example .hk-scene, .hkc-example .hk-passage { margin: 6px 0 8px; }
+.hkc-example .hk-scene, .hkc-example .hk-panels, .hkc-example .hk-passage { margin: 6px 0 8px; }
 .hkc-py { line-height: 1.7; color: var(--muted); overflow-wrap: anywhere; }
 .hkc-limits { margin: 14px 0; max-width: 70ch; }
 .hkc-result .small { max-width: 46ch; margin-left: auto; margin-right: auto; }

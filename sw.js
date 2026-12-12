@@ -1,10 +1,10 @@
 // Offline-first service worker. Core files are precached; audio and stroke files are cached the first time they are used.
 // No step waits for the browser's cache without a limit. Measured in the Windows app on 2026-12-09: the cache stopped
 // answering, the page waited for it, and the window stayed blank for 5.5 minutes while the network had every file in 3 seconds.
-const CORE = "nadaku-core-v55";
+const CORE = "nadaku-core-v56";
 const MEDIA = "nadaku-media-v2";
 const CORE_FILES = [
-  "./", "index.html", "styles.css", "app.js", "words.js", "data.js", "sentences.js", "syllables.js", "indo.js", "tatoeba.js", "exam_ui.js", "exam_bank.js", "exam_guide.js", "exam_course3.js", "exam_answers.js", "hskk_ui.js", "guide.js", "course.js", "course_gen.js", "course_ui.js", "account.js", "exam.js", "exam_b.js", "exam_h3.js", "exam_h3_low.js", "exam_h3_high.js", "exam_h3_more.js", "hskk.js", "hskk3.js", "hskk_course.js", "exam_resources.js", "syllabus_data.js", "exam_syllabus.js", "exam_level.js", "exam_official.js", "pictures.js", "manifest.json", "versions.json",
+  "./", "index.html", "styles.css", "app.js", "words.js", "data.js", "sentences.js", "syllables.js", "indo.js", "tatoeba.js", "exam_ui.js", "exam_bank.js", "exam_guide.js", "exam_course3.js", "exam_answers.js", "hskk_ui.js", "guide.js", "course.js", "course_gen.js", "course_ui.js", "account.js", "exam.js", "exam_b.js", "exam_h3.js", "exam_h3_low.js", "exam_h3_high.js", "exam_h3_more.js", "hskk.js", "hskk3.js", "hskk_course.js", "exam_resources.js", "syllabus_data.js", "exam_syllabus.js", "exam_level.js", "exam_official.js", "exam_grammar.js", "dictation.js", "pictures.js", "manifest.json", "versions.json",
   "syllabus/hsk1.js", "syllabus/hsk2.js", "syllabus/hsk3.js", "syllabus/hsk4.js", "syllabus/hsk5.js", "syllabus/hsk6.js", "syllabus/hsk7-9.js",
   "icons/icon-192.png", "icons/icon-512.png",
   "fonts/source-sans-3-latin-400-normal.woff2", "fonts/source-sans-3-latin-600-normal.woff2", "fonts/source-sans-3-latin-ext-400-normal.woff2", "fonts/source-sans-3-latin-ext-600-normal.woff2", "fonts/source-serif-4-latin-600-normal.woff2", "fonts/source-serif-4-latin-ext-600-normal.woff2",

@@ -32,6 +32,7 @@ const SYL_TEXT = {
     charWrite: "also to write by hand", cAll: "To recognise", cWrite: "To write by hand", loading: "Loading the list…",
     grammarNote: "The points and their categories are those of the syllabus; the example sentences are in the syllabus PDF.",
     grammarNote6: "The points and their categories are those of the syllabus. The short explanations are Nadaku's own; the example sentences are in the syllabus PDF.",
+    grammarPractise: "Practise these {n} points: lessons, examples and questions",
     topicsNote: "{n} topics in {areas} areas. The areas are translated; the topics are given as the syllabus names them.",
     tasksNote: "{n} tasks of {types} kinds. The number after each kind is how many tasks (can-do statements) the syllabus lists for it; their full wording is in the syllabus PDF.",
     source: "Source: the level syllabus compiled by chinesemocktest.com (2026 edition) from the official HSK syllabus of November 2025. Words and pinyin as printed there, with five misprints corrected; the character lists were compared with the official syllabus.",
@@ -74,6 +75,7 @@ const SYL_TEXT = {
     charWrite: "juga harus bisa ditulis tangan", cAll: "Untuk dikenali", cWrite: "Untuk ditulis tangan", loading: "Memuat daftar…",
     grammarNote: "Butir dan kategorinya sesuai silabus; contoh kalimatnya ada di PDF silabus.",
     grammarNote6: "Butir dan kategorinya sesuai silabus. Penjelasan singkatnya dari Nadaku sendiri; contoh kalimatnya ada di PDF silabus.",
+    grammarPractise: "Latih {n} butir ini: pelajaran, contoh, dan soal",
     topicsNote: "{n} topik dalam {areas} bidang. Bidangnya diterjemahkan; topiknya ditulis seperti di silabus.",
     tasksNote: "{n} tugas dalam {types} jenis. Angka di belakang tiap jenis adalah jumlah tugas (pernyataan kemampuan) yang didaftar silabus; rumusan lengkapnya ada di PDF silabus.",
     source: "Sumber: silabus per tingkat yang disusun chinesemocktest.com (edisi 2026) dari silabus resmi HSK November 2025. Kata dan pinyin seperti tercetak di sana, dengan lima salah cetak diperbaiki; daftar aksaranya sudah dibandingkan dengan silabus resmi.",
@@ -321,6 +323,7 @@ function sylGrammarHtml(key) {
       ? `<span class="block">${typeof hskkCourseRich === "function" ? hskkCourseRich(note) : esc(note)}</span>` : ""}</li>`);
   });
   return `<p class="small muted">${st(explained ? "grammarNote6" : "grammarNote")}</p>
+    ${explained ? `<p class="tight"><a class="btn small" id="syl-grammar-practise" href="#exam/grammar">${st("grammarPractise", { n: rows.length })}</a></p>` : ""}
     <div id="syl-list">${groups.map((group) => `<h2 class="h3 syl-head"><span lang="zh-CN">${esc(group.type)}</span> ${esc(resName(group.type))} <span class="muted">(${group.items.length})</span></h2>
       <ol class="guide-list small syl-grammar" start="${group.first}">${group.items.join("")}</ol>`).join("")}</div>`;
 }

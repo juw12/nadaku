@@ -4,6 +4,18 @@ Generated from `versions.json` by `scripts/make_changelog.py`. Do not edit by ha
 
 Built from the commit subjects and pull request titles of juw12/nadaku. It starts at v4, the first commit in the repository.
 
+## v52 - 2026-12-12: Grammar practice for HSK 6 (50 points, 148 questions) and dictation
+
+- Asked for: only a name, 'HSK MAX - Học Tiếng Trung app'. Read as: compare that app with Nadaku and build what Nadaku lacks. Only the ideas of features were taken; nothing of its content was copied.
+- The comparison: HSK MAX has mock tests, vocabulary with flashcards and stroke order, a speaking section, a study plan and a dark theme, which Nadaku has too. It also has grammar lessons with examples and exercises, and listening dictation, which Nadaku did not have. Both are added here.
+- New page 'Grammar practice' (#exam/grammar, the chip 'HSK 6 grammar' on the Exam page and a button on the HSK 6 grammar list of the syllabus): the 50 grammar points of the HSK 6 syllabus (3.0), each with a short lesson: what the point means and two example sentences with translation that can be heard.
+- 148 fill-in questions, two or three per point: one written for the point and one made from each example. A round of 10 takes the points you got wrong first, then the ones you have not tried, and asks a point with another question than last time. 'Practise this point' asks all questions of one point. The keys 1 to 4 and Enter work.
+- After an answer: right or wrong, the full sentence to hear, the reason or the translation, and the way to the lesson. The list shows every point as right, wrong or not tried, and the count of points right. The marks sync with an account.
+- New page 'Dictation' (#exam/dictation, a chip on the Exam page): listen to a sentence (normal or slow), type it in Chinese characters, and see which characters were missed, with pinyin and translation. Five sentences a round, HSK 1 to 6 (431 to 984 sentences per level, from the Tatoeba sentences the app already holds); sentences you have heard come back only after the others.
+- Not built, and why: HSK MAX's AI marking of writing and speaking, AI assistant, ranking, community chat and photo dictionary need a server or a paid service; Nadaku has neither. Its 200+ mock tests and video lessons are its own content.
+- Limits: the grammar explanations, examples and questions are Nadaku's own, written with AI and not checked by a teacher; the list of points is the official one. Grammar practice covers HSK 6 only. Dictation uses the device's Mandarin voice, not recordings of people, and needs a Chinese keyboard.
+- Tests: 332 checks (8 new).
+
 ## v51 - 2026-12-12: The official HSK 3.0 sample papers inside Nadaku: the real paper, the real audio, an answer sheet and the official key
 
 - Asked for: only a file, HSK3.0.zip (395 MB), the official sample pack of Chinese Testing International. Read as: use this pack inside Nadaku.

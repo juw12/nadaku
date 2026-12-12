@@ -67,7 +67,7 @@ const EXAM_TEXT = {
     startFull: "Mulai simulasi penuh", startFullSub: "Berwaktu, audio diputar sesuai aturan, nilai di akhir",
     practice: "Latihan per bagian", practiceSub: "Tanpa batas waktu: jam menunjukkan waktumu dibanding waktu ujian. Jawaban dan penjelasan langsung terlihat",
     resume: "Lanjutkan ujian", discard: "Buang", quick: "Kuis kosakata cepat (10 soal)",
-    jump: "Di halaman ini", jumpSim: "Simulasi", jumpPractice: "Per bagian", jumpCourse: "Kursus HSK 6", jumpSpeak: "Ujian lisan", jumpResources: "Silabus + sumber", jumpCards: "Kartu kata silabus", jumpLevel: "Skor kataku", jumpOfficial: "Soal contoh resmi", papersInApp: "Kerjakan soal contoh resmi HSK {n} di dalam Nadaku",
+    jump: "Di halaman ini", jumpSim: "Simulasi", jumpPractice: "Per bagian", jumpCourse: "Kursus HSK 6", jumpSpeak: "Ujian lisan", jumpResources: "Silabus + sumber", jumpCards: "Kartu kata silabus", jumpLevel: "Skor kataku", jumpGrammar: "Tata bahasa HSK 6", jumpDictation: "Dikte", jumpOfficial: "Soal contoh resmi", papersInApp: "Kerjakan soal contoh resmi HSK {n} di dalam Nadaku",
     resourcesFail: "Halaman ini belum bisa dimuat. Periksa sambungan, lalu buka lagi.",
     history: "Riwayat", noHistory: "Belum ada simulasi. Nilai, bagian lemah dan pembahasan akan muncul di sini.",
     note: "Soal latihan orisinal yang mengikuti format resmi HSK 2.0, bukan soal ujian asli. Kosakata dibatasi pada daftar HSK Nadaku sampai level ini. Audio memakai suara Mandarin di perangkatmu; tanpa suara itu, rekaman kata penutur asli dirangkai.",
@@ -150,7 +150,7 @@ const EXAM_TEXT = {
     startFull: "Start full mock exam", startFullSub: "Timed, audio plays by the exam rules, score at the end",
     practice: "Practise one section", practiceSub: "No time limit: the clock shows your time against the exam time. You see the answer and explanation right away",
     resume: "Resume exam", discard: "Discard", quick: "Quick vocabulary quiz (10 questions)",
-    jump: "On this page", jumpSim: "Mock exam", jumpPractice: "One section", jumpCourse: "HSK 6 course", jumpSpeak: "Speaking", jumpResources: "Syllabus + resources", jumpCards: "Syllabus flashcards", jumpLevel: "My word score", jumpOfficial: "Official sample papers", papersInApp: "Do the official HSK {n} sample paper inside Nadaku",
+    jump: "On this page", jumpSim: "Mock exam", jumpPractice: "One section", jumpCourse: "HSK 6 course", jumpSpeak: "Speaking", jumpResources: "Syllabus + resources", jumpCards: "Syllabus flashcards", jumpLevel: "My word score", jumpGrammar: "HSK 6 grammar", jumpDictation: "Dictation", jumpOfficial: "Official sample papers", papersInApp: "Do the official HSK {n} sample paper inside Nadaku",
     resourcesFail: "This page could not load. Check the connection, then open it again.",
     history: "History", noHistory: "No mock exams yet. Scores, weak parts and explanations will appear here.",
     note: "Original practice items that follow the official HSK 2.0 format, not real exam papers. Vocabulary stays within Nadaku's HSK lists up to this level. Audio uses your device's Mandarin voice; without one, native word recordings are chained.",
@@ -1429,6 +1429,33 @@ function renderExamScreen(arg) {
       });
     return;
   }
+  if (arg === "grammar") {
+    // #exam/grammar/<point or "quiz">: grammar practice for HSK 6; it reads the HSK 6 list of the syllabus pages.
+    loadSyllabusPages()
+      .then(() => loadSyllabusLists("6"))
+      .then(() => loadScriptOnce("exam_grammar.js", "renderGrammar"))
+      .then(() => {
+        if (location.hash.startsWith("#exam/grammar")) {
+          renderGrammar();
+        }
+      })
+      .catch(() => {
+        view.innerHTML = `<h1>${et("title")}</h1><div class="card"><p id="res-fail">${et("resourcesFail")}</p></div>`;
+      });
+    return;
+  }
+  if (arg === "dictation") {
+    loadScriptOnce("dictation.js", "renderDictation")
+      .then(() => {
+        if (location.hash.startsWith("#exam/dictation")) {
+          renderDictation();
+        }
+      })
+      .catch(() => {
+        view.innerHTML = `<h1>${et("title")}</h1><div class="card"><p id="res-fail">${et("resourcesFail")}</p></div>`;
+      });
+    return;
+  }
   if (arg === "syllabus" || arg === "cards" || arg === "level") {
     // #exam/syllabus/<level>/<list>/<page>, #exam/cards/<level> and #exam/level: the pages read the rest of the address themselves.
     loadSyllabusPages()
@@ -1527,6 +1554,8 @@ function renderExamHome() {
       <a class="jump go" id="jump-cards" href="#exam/cards">${et("jumpCards")} ${icon("arrow", 16)}</a>
       <a class="jump go" id="jump-level" href="#exam/level">${et("jumpLevel")} ${icon("arrow", 16)}</a>
       <a class="jump go" id="jump-official" href="#exam/official">${et("jumpOfficial")} ${icon("arrow", 16)}</a>
+      <a class="jump go" id="jump-grammar" href="#exam/grammar">${et("jumpGrammar")} ${icon("arrow", 16)}</a>
+      <a class="jump go" id="jump-dictation" href="#exam/dictation">${et("jumpDictation")} ${icon("arrow", 16)}</a>
     </nav>
     ${progress ? `
       <div class="card resume-card">

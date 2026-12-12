@@ -2,6 +2,23 @@
   "note": "Built from the commit subjects and pull request titles of juw12/nadaku. It starts at v4, the first commit in the repository.",
   "releases": [
     {
+      "version": "51",
+      "date": "2026-12-12",
+      "title": "The official HSK 3.0 sample papers inside Nadaku: the real paper, the real audio, an answer sheet and the official key",
+      "changes": [
+        "Asked for: only a file, HSK3.0.zip (395 MB), the official sample pack of Chinese Testing International. Read as: use this pack inside Nadaku.",
+        "New page 'Official sample papers' (#exam/official, a chip on the Exam page and a link in the papers card). Pick HSK3.0.zip once and Nadaku takes the 30 files out of it: the paper and the answer key of HSK 1 to HSK 7–9, the listening audio, and the speaking samples of HSK 3 to 6. Single PDF and MP3 files work too.",
+        "Sitting a paper: the official PDF on one side, the official audio, an answer sheet with the same numbers as the paper (40, 60, 70, 70, 72, 82 and 91 questions) and a clock per section with the time of the cover page. The clock starts by itself when the audio starts. The sheet is saved as you answer and comes back after a reload.",
+        "'Finish and check' checks the sheet against the official key: the number right, a bar per section, every wrong or empty question with your answer and the key, and the paper next to its answer key. A written sentence that equals the reference is right by itself; one with other words is shown next to the reference with a button 'Count as right'. Essays and translations are shown without a mark.",
+        "Speaking samples of HSK 3 to 6: the paper, the audio of the whole test with its pauses, the tasks and times of the cover page, and a recorder to hear yourself. HSK 7–9: the spoken questions 85 to 91 have their audio and the recorder.",
+        "The files stay on the device (IndexedDB). They are not uploaded and not in this repository: the papers belong to CTI. The CTI server does not allow a page to fetch the ZIP, so it has to be picked once on each device. Results and unfinished sheets sync with the account.",
+        "Found in the pack: the answer key of HSK 2 numbers its writing answers 54 to 63, the paper has 51 to 60. Nadaku uses the numbers of the paper.",
+        "The pack prints no points per question, so the result is the number right, not an official score.",
+        "The PDF viewer of Edge can need 20 seconds or more to start when the PC is busy; the frame stays grey until then. A link under the paper, 'Load it again', gives it a new start. The addresses of the files are kept while the files are on the device, because a viewer that starts late could not read an address that was already given back.",
+        "324 automated checks (9 new). Service worker cache nadaku-core-v55."
+      ]
+    },
+    {
       "version": "50",
       "date": "2026-12-12",
       "title": "My word score: how much of each HSK 3.0 word list you know, and the level that follows from it",

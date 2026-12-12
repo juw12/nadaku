@@ -389,6 +389,29 @@ function mergeStates(local, remote, base = null) {
   if (older.syl || newer.syl) {
     merged.syl = { ...(older.syl || {}), ...(newer.syl || {}) };
   }
+  // The official sample papers: the results of both devices (the copy changed last when both hold the same one), and per
+  // level the answer sheet changed last. A sheet that was finished on one device does not come back from the other.
+  if (local.officialRuns || remote.officialRuns) {
+    const runs = new Map();
+    for (const run of [...(older.officialRuns || []), ...(newer.officialRuns || [])]) {
+      const id = `${run.level}|${run.date}`;
+      if (!runs.has(id) || (run.saved || 0) >= (runs.get(id).saved || 0)) {
+        runs.set(id, run);
+      }
+    }
+    merged.officialRuns = [...runs.values()].sort((a, b) => a.date - b.date).slice(-12);
+  }
+  if (local.officialDrafts || remote.officialDrafts) {
+    merged.officialDrafts = {};
+    for (const level of new Set([...Object.keys(older.officialDrafts || {}), ...Object.keys(newer.officialDrafts || {})])) {
+      const mine = (newer.officialDrafts || {})[level];
+      const theirs = (older.officialDrafts || {})[level];
+      const pick = !mine ? theirs : !theirs ? mine : (theirs.saved || 0) > (mine.saved || 0) ? theirs : mine;
+      if (!(merged.officialRuns || []).some((run) => run.level === level && run.started === pick.at)) {
+        merged.officialDrafts[level] = pick;
+      }
+    }
+  }
   merged.onboarded = Boolean(local.onboarded || remote.onboarded);
   merged.touched = Math.max(local.touched || 0, remote.touched || 0);
   if (localEpoch) {

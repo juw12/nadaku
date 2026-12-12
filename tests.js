@@ -6590,6 +6590,221 @@
     await wait51(() => view.querySelector(".hskk-card"));
   }
 
+  // ---------- v52: grammar practice for HSK 6 (#exam/grammar) and dictation (#exam/dictation) ----------
+  {
+    const keep52 = JSON.stringify(state);
+    const wait52 = async (ready, limit = 6000) => {
+      for (let waited = 0; !ready() && waited < limit; waited += 50) {
+        await new Promise((resolve) => setTimeout(resolve, 50));
+      }
+      return Boolean(ready());
+    };
+    const go52 = async (hash, ready) => {
+      const target = `#${hash}`;
+      if (location.hash !== target) {
+        await new Promise((resolve) => {
+          const done = () => {
+            window.removeEventListener("hashchange", done);
+            resolve();
+          };
+          window.addEventListener("hashchange", done);
+          setTimeout(done, 3000);
+          location.hash = target;
+        });
+      }
+      route();
+      return wait52(ready);
+    };
+    const flat52 = (value) => String(value).replace(/\s+/g, " ").trim();
+    const text52 = (selector) => flat52((view.querySelector(selector) || { textContent: "" }).textContent);
+    const count52 = (selector) => view.querySelectorAll(selector).length;
+    state.lang = "en";
+    state.level = 6;
+    delete state.gram6;
+    delete state.dict;
+
+    // 1. The lessons and questions against the syllabus list.
+    const homeOk52 = await go52("exam/grammar", () => document.getElementById("gram-list"));
+    const list52 = SYLLABUS_LISTS["6"].grammar;
+    const problems52 = [];
+    let questions52 = 0;
+    GRAMMAR6.forEach((row, index) => {
+      if (row.ex.length !== 2 || row.ex.some((example) => example.length !== 3 || example.some((part) => !part)) || row.why.length !== 2 || !row.why[0] || !row.why[1]) {
+        problems52.push(`${index} lesson`);
+      }
+      row.qs.forEach(([sentence, answers, example], at) => {
+        questions52 += 1;
+        const parts = answers[0].split("…").length;
+        const filled = answers[0].split("…").reduce((out, part) => out.replace(GRAM_BLANK, part), sentence);
+        if (sentence.split(GRAM_BLANK).length - 1 !== parts || answers.length !== 4 || new Set(answers).size !== 4 || answers.some((answer) => answer.split("…").length !== parts)
+          || (at === 0) !== (example === undefined) || (example !== undefined && filled !== row.ex[example][0]) || row.qs.filter((other) => other[0] === sentence).length !== 1) {
+          problems52.push(`${index} question ${at}`);
+        }
+      });
+    });
+    const perPoint52 = GRAMMAR6.map((row) => row.qs.length);
+    check("Grammar practice, the content: one lesson for each of the 50 grammar points of the HSK 6 syllabus list (two examples in Chinese, English and Indonesian, and a reason in both languages), and 148 questions: two or three per point, each with as many blanks as its answer has parts, four different answers of the same shape, and, for a question made from an example, that example again once the answer is put back",
+      homeOk52 && GRAMMAR6.length === 50 && list52.length === 50 && gramReady() && problems52.length === 0 && questions52 === 148 && Math.min(...perPoint52) === 2 && Math.max(...perPoint52) === 3,
+      `${GRAMMAR6.length} ${list52.length} ${questions52} ${Math.min(...perPoint52)}-${Math.max(...perPoint52)} ${problems52.slice(0, 5).join(", ")}`);
+
+    // 2. The list page.
+    const home52 = `${text52("h1")} | ${text52("#gram-progress")} | ${text52("#gram-counts")} | ${count52("[data-gram-row]")} ${count52("#gram-list h2")} ${count52('[data-gram-state="open"]')} | ${text52("#gram-start")} ${count52("#gram-wrong")} ${text52("#gram-all")} ${count52("#gram-resume")}`;
+    const firstRow52 = view.querySelector('[data-gram-row="0"]');
+    const own52 = text52("#gram-own").startsWith("The list of points is from the official syllabus. The explanations, example sentences and questions are Nadaku's own, written with AI and not checked by a teacher");
+    state.gram6 = { 0: [GRAM_RIGHT, 1], 1: [GRAM_WRONG, 2], 49: [GRAM_RIGHT, 3] };
+    renderGrammar();
+    const marked52 = `${text52("#gram-progress")} | ${text52("#gram-counts")} | ${text52('[data-gram-row="0"] [data-gram-state]')} ${text52('[data-gram-row="1"] [data-gram-state]')} ${text52('[data-gram-row="2"] [data-gram-state]')} | ${text52("#gram-wrong")}`;
+    check("Grammar practice, the list: 50 points under the 6 headings of the syllabus with Nadaku's short note, each a link to its lesson and marked right, wrong or not tried; the count of points right, a button for a round of 10, for all 50, and for the wrong ones when there are any; the page says the lessons and questions are Nadaku's own and not official",
+      home52 === "Grammar practice · HSK 6 | 0 of 50 points right | Wrong 0 · Not tried 50 | 50 6 50 | Practise 10 0 All 50 0" && firstRow52.getAttribute("href") === "#exam/grammar/1"
+      && firstRow52.textContent.includes("超—、多—、反—、无—、亚—、准—") && firstRow52.textContent.includes("quasi-prefixes") && own52
+      && marked52 === "2 of 50 points right | Wrong 1 · Not tried 47 | right wrong not tried | Repeat the 1 wrong ones",
+      `${home52} | ${own52} | ${marked52}`);
+
+    // 3. A lesson.
+    const lessonOk52 = await go52("exam/grammar/20", () => document.getElementById("gram-point"));
+    const examples52 = [...view.querySelectorAll(".gram-ex")];
+    const lesson52 = `${text52("#gram-where")} | ${text52("#gram-point")} | ${text52("#gram-note").includes("whether")} | ${examples52.length} ${examples52.every((el, at) => el.dataset.say === GRAMMAR6[19].ex[at][0] && el.textContent.includes(GRAMMAR6[19].ex[at][1]))} | ${text52("#gram-try")} | ${view.querySelector("#gram-prev").getAttribute("href")} ${view.querySelector("#gram-next-point").getAttribute("href")}`;
+    await go52("exam/grammar/1", () => text52("#gram-where").startsWith("Point 1 of"));
+    const ends52 = `${count52("#gram-prev")}${count52("#gram-next-point")}`;
+    await go52("exam/grammar/50", () => text52("#gram-where").startsWith("Point 50 of"));
+    const ends52b = `${count52("#gram-prev")}${count52("#gram-next-point")} ${text52("#gram-point")}`;
+    check("Grammar practice, a lesson: the point with the headings above it in the syllabus, what it means, two example sentences that can be heard, each with its translation, a button to practise this point, and the way to the point before and after (none before the first, none after the last)",
+      lessonOk52 && lesson52 === "Point 20 of 50 · 词类 › 助词 › 其他助词 | 也好 | true | 2 true | Practise this point | #exam/grammar/19 #exam/grammar/21"
+      && ends52 === "01" && ends52b === "10 ……，以便……",
+      `${lesson52} | ${ends52} | ${ends52b}`);
+
+    // 4. A round of 10.
+    delete state.gram6;
+    gramStart(gramPick(GRAM_ROUND));
+    const quizOk52 = await go52("exam/grammar/quiz", () => document.getElementById("gram-options"));
+    const round52 = gramRun.items.map((item) => item.index);
+    const first52 = gramRun.items[0];
+    const ask52 = `${text52("#gram-pos")} | ${count52("[data-gram-opt]")} ${count52(".gram-gap") === first52.right.split("…").length} ${count52("#gram-fb")} ${first52.variant} ${[...first52.options].sort().join() === [...GRAMMAR6[first52.index].qs[0][1]].sort().join()}`;
+    [...view.querySelectorAll("[data-gram-opt]")].find((el) => first52.options[Number(el.dataset.gramOpt)] === first52.right).click();
+    const right52 = `${text52("#gram-fb b")} ${count52(".option.correct")}${count52(".option.wrong")} ${count52("[data-gram-opt]:disabled")} ${text52("#gram-sentence") === flat52(gramFilled(first52.text, first52.right))} ${JSON.stringify(state.gram6[first52.index])}`
+      + ` ${view.querySelector(".gram-say").dataset.say === gramFilled(first52.text, first52.right)} ${text52("#gram-about") === GRAMMAR6[first52.index].why[0]} ${view.querySelector("#gram-lesson").getAttribute("href") === `#exam/grammar/${first52.index + 1}`}`;
+    view.querySelector("#gram-next").click();
+    const second52 = gramRun.items[1];
+    [...view.querySelectorAll("[data-gram-opt]")].find((el) => second52.options[Number(el.dataset.gramOpt)] !== second52.right).click();
+    const wrong52 = `${text52("#gram-pos")} | ${text52("#gram-fb b")} ${text52("#gram-fb").includes(`The answer is ${second52.right}.`)} ${count52(".option.correct")}${count52(".option.wrong")} ${JSON.stringify(state.gram6[second52.index])}`;
+    gramAnswer(second52.right); // a second answer to the same question does not count
+    const once52 = JSON.stringify(state.gram6[second52.index]);
+    view.querySelector("#gram-next").click();
+    for (let at = 2; at < gramRun.items.length; at += 1) {
+      document.body.dispatchEvent(new KeyboardEvent("keydown", { key: String(gramRun.items[at].options.indexOf(gramRun.items[at].right) + 1), bubbles: true }));
+      document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+    }
+    const result52 = `${text52("h1")} | ${text52("#gram-score")} | ${count52("#gram-missed li")} ${view.querySelector("#gram-missed a").getAttribute("href") === `#exam/grammar/${second52.index + 1}`} ${text52("#gram-missed").includes("you chose")} | ${text52("#gram-more")}`;
+    const counts52 = gramCounts();
+    check("Grammar practice, a round: 10 different points, one question each with four answers; a right answer turns green, fills the blank, can be heard, gives the reason and the way to the lesson, and marks the point right; a wrong one shows the answer and marks the point wrong, and answering again changes nothing; the keys 1 to 4 and Enter work; the end shows the score and the points to look at again",
+      quizOk52 && new Set(round52).size === 10 && ask52 === "Question 1 of 10 | 4 true 0 0 true" && right52 === "Right. 10 4 true [1,1] true true true"
+      && wrong52 === "Question 2 of 10 | Not quite. true 11 [2,1]" && once52 === "[2,1]" && result52 === "Round finished | 9 of 10 right | 1 true true | Practise 10 more"
+      && counts52.right === 9 && counts52.wrong === 1 && counts52.open === 40,
+      `${round52.join(",")} | ${ask52} | ${right52} | ${wrong52} | ${once52} | ${result52} | ${JSON.stringify(counts52)}`);
+
+    // 5. What the next round asks.
+    const next52 = gramPick(GRAM_ROUND);
+    const again52 = gramPick(GRAMMAR6.length);
+    const onlyWrong52 = gramPick(GRAMMAR6.length, true);
+    gramStart([second52.index]);
+    const variant52 = `${gramRun.items.length} ${gramRun.items[0].variant} ${gramRun.items[0].text !== second52.text}`;
+    gramStart([19], true);
+    const single52 = `${gramRun.items.length} ${new Set(gramRun.items.map((item) => item.text)).size} ${gramRun.items.map((item) => item.variant).join("")}`;
+    state.gram6 = Object.fromEntries(GRAMMAR6.map((row, index) => [index, [GRAM_RIGHT, index === 7 ? 0 : 2]]));
+    const least52 = gramPick(1)[0];
+    gramRun = null;
+    const bare52 = await go52("exam/grammar/quiz", () => document.getElementById("gram-options"));
+    const bareRun52 = gramRun ? gramRun.items.length : 0;
+    check("Grammar practice, what comes next: the point answered wrong comes first, then points not tried, and the points answered right come last (the one asked least first); a point is asked with another question than last time; 'Practise this point' asks all of its questions; 'the wrong ones' holds only those; the address of a round opened without a round starts one",
+      next52[0] === second52.index && next52.slice(1).every((index) => !round52.includes(index)) && again52.length === 50 && again52.slice(-9).every((index) => round52.includes(index))
+      && onlyWrong52.join() === String(second52.index) && variant52 === "1 1 true" && single52 === "3 3 012" && least52 === 7 && bare52 && bareRun52 === 10,
+      `${next52.join(",")} | ${onlyWrong52.join(",")} | ${variant52} | ${single52} | ${least52} | ${bareRun52}`);
+
+    // 6. Dictation: the comparison and the sentences.
+    await loadScriptOnce("dictation.js", "renderDictation");
+    const cmp52 = (sentence, typed) => {
+      const result = dictCompare(sentence, typed);
+      return `${result.right}/${result.total}=${result.pct} ${result.marks.map((mark) => (mark ? 1 : 0)).join("")}`;
+    };
+    const compare52 = [cmp52("我不会上当的。", "我不会上当的"), cmp52("我不会上当的。", " 我不会，上当的！"), cmp52("我不会上当的。", "我不上当"), cmp52("我不会上当的。", "我不会上档的"),
+      cmp52("我不会上当的。", ""), cmp52("我不会。", "我不会上当的我不会"), cmp52("我不会上当的。", "wo bu hui")].join(" | ");
+    const pool52 = dictPool(6);
+    const poolBad52 = pool52.filter((row) => dictPlain(row[0]).length < DICT_MIN || dictPlain(row[0]).length > DICT_MAX || /[A-Za-z0-9]/.test(row[0]) || !row[1] || !dictMeaning(row)).length;
+    const sizes52 = [1, 2, 3, 4, 5, 6].map((level) => dictPool(level).length);
+    state.dict = { seen: pool52.slice(5).map((row) => row[4]) };
+    dictStart(6);
+    const fresh52 = dictRun.items.map((item) => item.row[4]).sort().join() === pool52.slice(0, 5).map((row) => row[4]).sort().join();
+    check("Dictation, the checking: punctuation and spaces do not count; a missing or a wrong character is marked and lowers the score; typing more than the sentence lowers it too; nothing typed, or pinyin, scores 0; every level has at least 400 sentences of 5 to 22 characters without digits or Latin letters, each with pinyin and a translation; a round takes the sentences not heard yet first",
+      compare52 === "6/6=100 111111 | 6/6=100 111111 | 4/6=66 110110 | 5/6=83 111101 | 0/6=0 000000 | 3/9=33 111 | 0/7=0 000000"
+      && poolBad52 === 0 && sizes52.every((size) => size >= 400) && new Set(pool52.map((row) => row[0])).size === pool52.length && fresh52,
+      `${compare52} | ${poolBad52} | ${sizes52.join(",")} | ${fresh52}`);
+
+    // 7. Dictation: the page.
+    delete state.dict;
+    dictRun = null;
+    const dictOk52 = await go52("exam/dictation", () => document.getElementById("dict-input"));
+    const dictAsk52 = `${text52("h1")} | ${text52("#dict-pos")} | ${count52("[data-dict-level]")} ${text52(".chip.on")} ${text52("#dict-count") === `${sizes52[5]} sentences`} | ${text52("#dict-play")} ${text52("#dict-slow")} ${count52("#dict-answer")} ${view.textContent.includes(dictRun.items[0].row[0])}`;
+    const sentence52 = dictRun.items[0].row;
+    document.getElementById("dict-input").value = sentence52[0];
+    view.querySelector("#dict-check").click();
+    const dictRight52 = `${text52("#dict-answer") === flat52(sentence52[0])} ${count52("#dict-answer .dict-miss")} ${text52("#dict-result")} ${text52("#dict-fb").includes(flat52(sentence52[1]))} ${text52("#dict-fb").includes(flat52(dictMeaning(sentence52)))} ${state.dict.n} ${state.dict.right === state.dict.total} ${state.dict.seen.join() === String(sentence52[4])}`;
+    view.querySelector("#dict-next").click();
+    view.querySelector("#dict-giveup").click();
+    const second52d = dictRun.items[1];
+    const dictGiven52 = `${text52("#dict-pos")} | ${text52("#dict-answer") === flat52(second52d.row[0])} ${count52("#dict-answer .dict-ok")} ${second52d.result.pct} ${text52("#dict-fb").includes("You typed: nothing")} ${state.dict.n}`;
+    for (let at = 1; at < dictRun.items.length; at += 1) {
+      if (at > 1) {
+        dictCheck(dictRun.items[at].row[0]);
+      }
+      view.querySelector("#dict-next").click();
+    }
+    const dictEnd52 = `${text52("#dict-score").replace(/\d+ of \d+ characters \(\d+%\)/, "N")} ${Number(view.querySelector("#dict-score").dataset.right) < Number(view.querySelector("#dict-score").dataset.total)} ${count52(".dict-list li")} ${text52("#dict-more")} ${state.dict.n} ${state.dict.seen.length}`;
+    view.querySelector("#dict-more").click();
+    const dictMore52 = `${text52("#dict-pos")} ${dictRun.items.every((item) => !state.dict.seen.includes(item.row[4]))}`;
+    view.querySelector('[data-dict-level="2"]').click();
+    const dictLevel52 = `${text52(".chip.on")} ${text52("#dict-count") === `${sizes52[1]} sentences`} ${state.dict.level} ${dictRun.level} ${dictRun.items.every((item) => dictPool(2).includes(item.row))}`;
+    check("Dictation, the page: the sentence is not shown before it is checked; a sentence typed right says so, shows pinyin and translation and is counted; 'Show the answer' counts as nothing typed; five sentences make a round with its score and every sentence to hear again; the next round has other sentences; the level can be changed and is remembered",
+      dictOk52 && dictAsk52 === "Dictation | Sentence 1 of 5 | 6 HSK 6 true | Play Slow 0 false" && dictRight52 === "true 0 Every character is right. true true 1 true true"
+      && dictGiven52 === "Sentence 2 of 5 | true 0 0 true 2" && dictEnd52 === "N true 5 5 more sentences 5 5" && dictMore52 === "Sentence 1 of 5 true" && dictLevel52 === "HSK 2 true 2 2 true",
+      `${dictAsk52} | ${dictRight52} | ${dictGiven52} | ${dictEnd52} | ${dictMore52} | ${dictLevel52}`);
+
+    // 8. Indonesian, the ways in, offline, two devices.
+    state.lang = "id";
+    delete state.gram6;
+    await go52("exam/grammar", () => document.getElementById("gram-list"));
+    const id52 = `${text52("h1")} | ${text52("#gram-progress")} | ${text52("#gram-start")} | ${text52('[data-gram-row="0"] .small').slice(0, 11)}`;
+    await go52("exam/grammar/3", () => text52("#gram-where").startsWith("Butir 3"));
+    const idLesson52 = view.querySelector(".gram-ex").textContent.includes(GRAMMAR6[2].ex[0][2]);
+    await go52("exam/dictation", () => document.getElementById("dict-pos"));
+    const idDict52 = `${text52("h1")} | ${text52("#dict-pos")}`;
+    const missing52 = [...Object.keys(GRAM_TEXT.en).filter((key) => !GRAM_TEXT.id[key] || GRAM_TEXT.id[key] === GRAM_TEXT.en[key]),
+      ...Object.keys(DICT_TEXT.en).filter((key) => !DICT_TEXT.id[key] || DICT_TEXT.id[key] === DICT_TEXT.en[key])];
+    state.lang = "en";
+    await go52("exam", () => document.getElementById("jump-grammar"));
+    const chips52 = `${document.getElementById("jump-grammar").getAttribute("href")} ${text52("#jump-grammar")} ${document.getElementById("jump-dictation").getAttribute("href")} ${text52("#jump-dictation")} ${EXAM_TEXT.id.jumpGrammar} ${EXAM_TEXT.id.jumpDictation}`;
+    await go52("exam/syllabus/6/grammar", () => document.getElementById("syl-list"));
+    const fromList52 = `${(view.querySelector("#syl-grammar-practise") || { getAttribute: () => "" }).getAttribute("href")} ${text52("#syl-grammar-practise")}`;
+    await go52("exam/syllabus/5/grammar", () => document.getElementById("syl-list") && !view.querySelector("#syl-grammar-practise"));
+    const otherLevel52 = count52("#syl-grammar-practise");
+    const worker52 = await (await fetch("sw.js")).text();
+    const files52 = (worker52.match(/const CORE_FILES = \[([\s\S]*?)\];/) || ["", ""])[1];
+    const merged52 = mergeStates({ touched: 2, gram6: { 0: [1, 3], 4: [2, 1] } }, { touched: 1, gram6: { 0: [2, 1], 9: [1, 1] } });
+    const plain52 = mergeStates({ touched: 2 }, { touched: 1 });
+    check("Grammar practice and dictation, the rest: both pages in Indonesian ('Latihan tata bahasa', 'Dikte', every sentence translated, the lessons with their Indonesian translation); a way in from the Exam page and from the HSK 6 grammar list of the syllabus (not from another level); both files are kept for offline use; two devices keep each other's points, and for a point both answered, the answer given last",
+      id52 === "Latihan tata bahasa · HSK 6 | 0 dari 50 butir benar | Latihan 10 soal | awalan semu" && idLesson52 && idDict52 === "Dikte | Kalimat 1 dari 5" && missing52.length === 0
+      && chips52 === "#exam/grammar HSK 6 grammar #exam/dictation Dictation Tata bahasa HSK 6 Dikte" && fromList52 === "#exam/grammar Practise these 50 points: lessons, examples and questions" && otherLevel52 === 0
+      && files52.includes('"exam_grammar.js"') && files52.includes('"dictation.js"') && JSON.stringify(merged52.gram6) === '{"0":[1,3],"4":[2,1],"9":[1,1]}' && !("gram6" in plain52),
+      `${id52} | ${idLesson52} | ${idDict52} | ${missing52.join(",")} | ${chips52} | ${fromList52} | ${otherLevel52} | ${JSON.stringify(merged52.gram6)}`);
+
+    gramRun = null;
+    dictRun = null;
+    state = JSON.parse(keep52);
+    saveState();
+    location.hash = "exam";
+    route();
+    await wait52(() => view.querySelector(".hskk-card"));
+  }
+
   state = JSON.parse(saved);
 
   const failed = results.filter((r) => !r.pass);

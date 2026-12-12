@@ -389,6 +389,10 @@ function mergeStates(local, remote, base = null) {
   if (older.syl || newer.syl) {
     merged.syl = { ...(older.syl || {}), ...(newer.syl || {}) };
   }
+  // Grammar practice, { point: [last answer, times asked] }: per point, the copy changed last wins.
+  if (older.gram6 || newer.gram6) {
+    merged.gram6 = { ...(older.gram6 || {}), ...(newer.gram6 || {}) };
+  }
   // The official sample papers: the results of both devices (the copy changed last when both hold the same one), and per
   // level the answer sheet changed last. A sheet that was finished on one device does not come back from the other.
   if (local.officialRuns || remote.officialRuns) {

@@ -6,6 +6,7 @@
       "date": "2026-12-12",
       "title": "Quick sprint and a simpler exam desk (#44)",
       "changes": [
+        "Home prioritizes unfinished sessions. Practice highlights skills and mistakes, Vocabulary has a shortcut to flashcards and word score, Exam groups reference materials, and Profile folds away advanced controls.",
         "Home and Practice open a five-word sprint. Recall meanings and Chinese words, hear each answer and see examples where available. Resume after leaving, or retry just the misses. First-try answers earn XP without changing the review schedule.",
         "The exam desk now shows one task at a time: Study, One section, Mock exam or Speaking. Switch without losing your selection of parts. Resume stays above all four.",
         "Clearer level choice, more room for the daily plan and larger controls on phones. Offline cache nadaku-core-v57."

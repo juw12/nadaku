@@ -1565,18 +1565,22 @@ function renderExamHome(currentPanel) {
       ${h3 && typeof renderCourse3 === "function" && typeof renderExamGuide === "function" ? `<a class="jump go" id="jump-course3" href="#exam/course">${c3t("jump")} ${icon("arrow", 16)}</a>` : ""}
       ${h3 && typeof renderExamGuide === "function" ? `<a class="jump go" id="jump-guide" href="#exam/guide">${et("jumpGuide")} ${icon("arrow", 16)}</a>` : ""}
       ${mistakeCounts().open ? `<a class="jump go" href="#exam/mistakes">${et("mbTitle")} (${mistakeCounts().open}) ${icon("arrow", 16)}</a>` : ""}
+      <a class="jump go" id="jump-grammar" href="#exam/grammar">${et("jumpGrammar")} ${icon("arrow", 16)}</a>
+      <a class="jump go" id="jump-dictation" href="#exam/dictation">${et("jumpDictation")} ${icon("arrow", 16)}</a>
+      </nav>
+      <details class="hub-fold"><summary>${sprintText("Sumber & soal resmi", "Resources & official papers")}</summary>
+        <nav class="study-tools" aria-label="${et("jumpResources")}">
+      <a class="jump go" id="jump-official" href="#exam/official">${et("jumpOfficial")} ${icon("arrow", 16)}</a>
       ${typeof renderAnswerBook === "function" ? `<a class="jump go" id="jump-answers" href="#exam/answers">${abt("jump")} ${icon("arrow", 16)}</a>` : ""}
       <a class="jump go" id="jump-resources" href="#exam/resources">${et("jumpResources")} ${icon("arrow", 16)}</a>
       <a class="jump go" id="jump-cards" href="#exam/cards">${et("jumpCards")} ${icon("arrow", 16)}</a>
       <a class="jump go" id="jump-level" href="#exam/level">${et("jumpLevel")} ${icon("arrow", 16)}</a>
-      <a class="jump go" id="jump-official" href="#exam/official">${et("jumpOfficial")} ${icon("arrow", 16)}</a>
-      <a class="jump go" id="jump-grammar" href="#exam/grammar">${et("jumpGrammar")} ${icon("arrow", 16)}</a>
-      <a class="jump go" id="jump-dictation" href="#exam/dictation">${et("jumpDictation")} ${icon("arrow", 16)}</a>
-      </nav>
+        </nav>
+      </details>
     ${readinessCardHtml(level, paper, nadaBook)}
     ${h3 && typeof forecastCardHtml === "function" && typeof renderExamGuide === "function" ? forecastCardHtml(level) : ""}
     ${h3 ? `<section class="card h3-card">
-      <details open>
+      <details>
         <summary><h2 class="h3">${level === EXAM_HIGH ? et("h3Title7") : et("h3Title").replace("{n}", level)}</h2></summary>
         <ul class="papers-list">${h3Points(level).map((line) => `<li>${esc(line)}</li>`).join("")}</ul>
         ${typeof renderExamGuide === "function" ? `<p class="tight"><a class="small" href="#exam/guide">${et("guideLink")}</a></p>` : ""}

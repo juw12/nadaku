@@ -1570,7 +1570,9 @@ function renderHome() {
     <div class="row page-head"><h1>${t("greeting")}</h1>
       ${sprintLink()}</div>
     <div class="home-grid">
-    <div class="home-main">${continueCardHtml()}${guideCardHtml(now)}</div>
+    <div class="home-main">${continueCardHtml()}
+      ${continueItems().length ? `<details class="hub-fold"><summary>${gt("planTitle")}</summary>${guideCardHtml(now)}</details>` : guideCardHtml(now)}
+    </div>
     <aside class="home-side">
     <section class="card home-stats" aria-label="${t("dailyGoal")}">
       <a class="hs-item" href="#stats">
@@ -1628,17 +1630,20 @@ function renderPractice() {
   const openMistakeCount = typeof mistakeCounts === "function" ? mistakeCounts().open : 0;
   view.innerHTML = `
     <h1>${t("practice")}</h1>
-    ${continueCardHtml()}
     ${sprintLink()}
+    ${openMistakeCount ? `<a class="menu-item practice-fix" href="#exam/mistakes">${icon("review", 18)} <b>${et("mbTitle")}</b><small>${openMistakeCount} ${et("mbOpen")}</small> ${icon("arrow", 16)}</a>` : ""}
     <h2 class="h3">${sprintText("Pilih keterampilan", "Choose a skill")}</h2>
     <nav class="card menu-list" aria-label="${t("practice")}">
       ${menuItemHtml("#tones", icon("tone", 22), t("tones"), weak ? `${t("weakTone")}: ${weak}` : t("toneDesc"))}
       ${menuItemHtml("#write", icon("pen", 22), t("write"), t("writeDesc"))}
       ${menuItemHtml("#talk", icon("chat", 22), t("talk"), t("talkDesc"))}
+    </nav>
+    ${continueCardHtml()}
+    <details class="hub-fold"><summary>${sprintText("Materi tambahan", "More lessons")}</summary>
+    <nav class="card menu-list" aria-label="${sprintText("Materi tambahan", "More lessons")}">
       ${menuItemHtml("#indo", FLAG_ID, t("indoTitle"), t("indoDesc"))}
       ${showCourse ? menuItemHtml("#course", icon("book", 22), kt("card"), `${courseDoneCount()} / ${COURSE.lessons.length} ${kt("lessons")}`) : ""}
-      ${openMistakeCount ? menuItemHtml("#exam/mistakes", icon("review", 22), et("mbTitle"), `${openMistakeCount} ${et("mbOpen")}`) : ""}
-    </nav>`;
+    </nav></details>`;
 }
 
 function weakestTone() {
@@ -1675,6 +1680,9 @@ function renderVocab() {
       <a class="card tile ${primaryTile === "#review" ? "primary" : "quiet"}" href="#review">${primaryTile === "#review" ? nextTag : ""}<span class="ic">${icon("review", 22)}</span><b>${t("reviewNow")}</b><span>${due} ${t("reviewDesc")}</span></a>
       <a class="card tile ${primaryTile === "#learn" ? "primary" : "quiet"}" href="#learn">${primaryTile === "#learn" ? nextTag : ""}<span class="ic">${icon("plus", 22)}</span><b>${t("learnNew")}</b><span>HSK ${state.level} · ${t("newDesc")}</span></a>
     </div>
+    <details class="hub-fold"><summary>${sprintText("Kartu & skor kosakata", "Flashcards & word score")}</summary>
+      <nav class="study-tools"><a class="jump" href="#exam/cards/${state.level}">${et("jumpCards")}</a><a class="jump" href="#exam/level">${et("jumpLevel")}</a></nav>
+    </details>
     <div class="level-chips" role="tablist" aria-label="${t("level")}">
       ${LEVELS.map((lv) => `<button class="chip ${lv === level ? "on" : ""}" role="tab" aria-selected="${lv === level}" data-lv="${lv}">HSK ${lv}</button>`).join("")}
     </div>
@@ -1688,13 +1696,17 @@ function renderVocab() {
     if (!query) {
       return word.level === level;
     }
-    const q = query.toLowerCase();
+    const q = stripTone(query.toLowerCase());
     return word.hanzi.includes(query) || stripTone(word.pinyin).replace(/\s/g, "").toLowerCase().includes(q.replace(/\s/g, ""))
       || word.id.toLowerCase().includes(q) || word.en.toLowerCase().includes(q);
   }
 
   function renderList() {
     const items = VOCAB.filter(matches);
+    if (!items.length) {
+      listEl.innerHTML = `<p role="status">${sprintText("Kata tidak ditemukan. Coba pinyin atau arti kata.", "No matches. Try pinyin or a translation.")}</p>`;
+      return;
+    }
     listEl.innerHTML = items.slice(0, shown).map((w) => {
       const card = state.cards[w.hanzi];
       const r = retention(card, now);
@@ -1706,7 +1718,7 @@ function renderVocab() {
           <div class="muted" style="font-size:13px">${esc(gloss(w))}</div>
           ${card ? `<div class="meter v-meter${fading ? " fading" : ""}"><i style="width:${r * 100}%"></i></div>` : ""}
         </div>
-        ${card ? `<span class="v-pct${fading ? " fading" : ""}">${Math.round(r * 100)}%</span>` : `<span class="pill">${t("notLearned")}</span>`}
+        ${card ? `<span class="v-pct${fading ? " fading" : ""}">${Math.round(r * 100)}%</span>` : ""}
       </button>`;
     }).join("") + (items.length > shown ? `<button class="btn ghost block" id="more">${t("more")} (${items.length - shown})</button>` : "");
     listEl.querySelectorAll("[data-say]").forEach((el) => el.addEventListener("click", () => playAny(el.dataset.say)));
@@ -1721,6 +1733,8 @@ function renderVocab() {
 
   bind("[data-lv]", (el) => {
     level = Number(el.dataset.lv);
+    query = "";
+    search.value = "";
     shown = LIST_PAGE;
     view.querySelectorAll("[data-lv]").forEach((b) => {
       b.classList.toggle("on", b === el);
@@ -2908,6 +2922,7 @@ function renderSettings() {
       <div class="list-item"><label for="theme" style="flex:1">${t("theme")}</label>
         ${select("theme", ["auto", "light", "dark"].map((th) => `<option value="${th}" ${th === (state.theme || "auto") ? "selected" : ""}>${t("theme" + th[0].toUpperCase() + th.slice(1))}</option>`).join(""))}</div>
     </section>
+    <details class="hub-fold"><summary>${sprintText("Audio & data", "Audio & data")}</summary>
     <section class="card set-card" aria-labelledby="set-audio">
       <h2 id="set-audio">${t("voice")}</h2>
       <div class="list-item"><span style="flex:1">${t("voiceOk")}</span><span class="ok" aria-hidden="true">${icon("check", 18)}</span></div>
@@ -2926,14 +2941,17 @@ function renderSettings() {
         <button class="btn ghost" id="csvTones">${icon("download", 18)} ${t("toneData")} (${(state.toneLog || []).length})</button>
       </div>
     </section>
+    </details>
+    <details class="hub-fold"><summary>${t("setReset")}</summary>
     <section class="card set-card" aria-labelledby="set-reset">
       <h2 id="set-reset">${t("setReset")}</h2>
       <p class="sub">${t("resetNote")}</p>
       <button class="btn ghost danger" id="reset">${icon("trash", 18)} ${t("reset")}</button>
     </section>
+    </details>
     ${syncNoteHtml(false)}
     <p class="center"><a class="ac-link" id="versions-link" href="#versions">Nadaku v${APP_VERSION} · ${ct("versions")}</a></p>
-    <p class="sub center small-text">Data: HSK 3.0 list (complete-hsk-vocabulary, MIT) · CC-CIDICT (CC BY-SA 4.0) · audio-cmn / Shtooka (CC BY-SA) · Make Me a Hanzi stroke data (Arphic PL)</p>`;
+    <details class="hub-fold"><summary>${sprintText("Sumber", "Credits")}</summary><p class="sub center small-text">Data: HSK 3.0 list (complete-hsk-vocabulary, MIT) · CC-CIDICT (CC BY-SA 4.0) · audio-cmn / Shtooka (CC BY-SA) · Make Me a Hanzi stroke data (Arphic PL)</p></details>`;
   accountBindCard();
   const lang = document.getElementById("lang");
   lang.value = state.lang;

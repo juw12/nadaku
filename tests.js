@@ -5546,7 +5546,7 @@
     const textGaps48 = ["id", "en"].flatMap((lang) => Object.keys(RES_TEXT[lang === "id" ? "en" : "id"]).filter((key) => !RES_TEXT[lang][key]).map((key) => `${lang} ${key}`));
     const links48 = resAllLinks();
     check("Syllabus and resources: the syllabus numbers of all seven levels are in (6,191 word entries for HSK 1 to 6 and 6,093 for HSK 7–9; characters, grammar points by category, topics, tasks), every topic and grammar category has an Indonesian and an English name, the words missing from Nadaku's decks add up, the 50 grammar points of HSK 6 are explained in both languages, and the page's texts exist in both",
-      column48("words") === "322,226,549,1172,1897,2025,6093" && column48("chars") === "246,225,434,591,581,563,1648" && column48("grammar") === "70,78,96,95,70,50,134"
+      column48("words") === "322,226,549,1172,1897,2025,6093" && column48("chars") === "246,125,284,441,431,413,1148" && column48("write") === "95,5,150,150,150,150,500" && column48("grammar") === "70,78,96,95,70,50,134"
       && column48("topics") === "30,34,54,77,72,68,92" && column48("tasks") === "59,76,109,139,109,97,89"
       && levels48.slice(0, 6).map((level) => `${level.have}/${level.unique}`).join(" ") === "293/300 201/202 497/506 948/1015 1456/1631 1103/1809"
       && dataIssues48.length === 0 && SYLLABUS.grammar6.length === 50
@@ -5656,6 +5656,481 @@
     location.hash = "exam";
     route();
     await wait48(() => view.querySelector(".hskk-card"));
+  }
+
+  // ---------- v49: the syllabus lists of every level, the syllabus browser, the syllabus flashcards, the PDF library ----------
+  {
+    const keep49 = JSON.stringify(state);
+    const wait49 = async (ready, limit = 6000) => {
+      for (let waited = 0; !ready() && waited < limit; waited += 50) {
+        await new Promise((resolve) => setTimeout(resolve, 50));
+      }
+      return Boolean(ready());
+    };
+    // As in v48: an address is set and its hashchange event awaited before the page is drawn.
+    const hash49 = (target, act) => new Promise((resolve) => {
+      const done = () => {
+        window.removeEventListener("hashchange", heard);
+        resolve();
+      };
+      const heard = (event) => {
+        if (event.newURL.endsWith(target)) {
+          done();
+        }
+      };
+      window.addEventListener("hashchange", heard);
+      setTimeout(done, 3000);
+      act();
+    });
+    // These pages draw after their list has loaded, so each visit waits for something only the new page shows.
+    const go49 = async (hash, ready) => {
+      const target = `#${hash}`;
+      if (location.hash !== target) {
+        await hash49(target, () => {
+          location.hash = target;
+        });
+      }
+      route();
+      return wait49(ready);
+    };
+    const attr49 = (id, name = "href") => (document.getElementById(id) || { getAttribute: () => "" }).getAttribute(name);
+    const text49 = (selector) => (view.querySelector(selector) || { textContent: "" }).textContent.replace(/\s+/g, " ").trim();
+    const click49 = (id) => document.getElementById(id).click();
+    const on49 = (name) => (view.querySelector(`[data-syl-${name}].on`) || { dataset: {} }).dataset[`syl${name[0].toUpperCase()}${name.slice(1)}`];
+    const labels49 = (selector) => [...view.querySelectorAll(selector)].map((el) => el.textContent.replace(/\s+/g, " ").trim()).join("|");
+    const counted49 = () => text49("#syl-count");
+    const rows49 = () => [...view.querySelectorAll("#syl-list > li")].map((li) => ({
+      word: li.querySelector(".syl-say").textContent, pinyin: li.querySelector(".syl-py").textContent,
+      pill: (li.querySelector(".pill") || { textContent: "" }).textContent, meaning: li.querySelector(".syl-mean").textContent.trim(),
+    }));
+    state.lang = "en";
+    state.examLevel = 6;
+    delete state.syl;
+    delete state.sylOpt;
+    await loadSyllabusPages();
+    await Promise.all(RES_LEVELS.map((key) => loadSyllabusLists(key)));
+    Object.assign(sylView, { query: "", filter: "all", chars: "all" });
+    const six49 = SYLLABUS_LISTS["6"].words;
+    const [w0, w1, w2, w3] = six49.map((row) => row[0]);
+
+    // 1. The lists themselves.
+    const dataIssues49 = [];
+    const noMeaning49 = { en: 0, id: 0 };
+    RES_LEVELS.forEach((key) => {
+      const list = SYLLABUS_LISTS[key];
+      const level = SYLLABUS.levels[key];
+      const words = list.words.map((row) => row[0]);
+      const chars = list.chars.map((row) => row[0]);
+      if (new Set(words).size !== words.length || !list.words.every((row) => /[\u4e00-\u9fff]/.test(row[0]) && typeof row[1] === "string" && row[1].length > 0)) {
+        dataIssues49.push(`${key} words`);
+      }
+      if (key !== "7-9" && (words.length !== level.unique || list.words.filter(sylInDeck).length !== level.have)) {
+        dataIssues49.push(`${key} coverage ${words.length} ${list.words.filter(sylInDeck).length}`);
+      }
+      if (!list.words.filter(sylInDeck).every((row) => {
+        const deck = sylInfo(row).deck;
+        return deck && deck.en && deck.id;
+      })) {
+        dataIssues49.push(`${key} deck words`);
+      }
+      if (chars.length !== level.chars || list.chars.filter((row) => row[2] === 1).length !== level.write || new Set(chars).size !== chars.length
+        || !list.chars.every((row) => /^[\u4e00-\u9fff]$/.test(row[0]) && row[1] && (row.length === 2 || row[2] === 1))) {
+        dataIssues49.push(`${key} characters ${chars.length}`);
+      }
+      if (list.grammar.length !== level.grammar || list.topics.length !== level.topics || list.tasks.reduce((sum, [, count]) => sum + count, 0) !== level.tasks
+        || !list.topics.every((row) => row.length === 3 && row.every(Boolean) && level.areas.some(([first]) => first === row[0]))) {
+        dataIssues49.push(`${key} grammar, topics or tasks`);
+      }
+      if (key !== "7-9") {
+        for (const lang of ["en", "id"]) {
+          state.lang = lang;
+          noMeaning49[lang] += list.words.filter((row) => !sylInfo(row).meaning).length;
+        }
+        state.lang = "en";
+      }
+    });
+    const size49 = (pick) => RES_LEVELS.map((key) => pick(SYLLABUS_LISTS[key])).join(",");
+    const high49 = SYLLABUS_LISTS["7-9"].words;
+    const everywhere49 = RES_LEVELS.flatMap((key) => SYLLABUS_LISTS[key].words);
+    const printed49 = (word) => everywhere49.filter((row) => row[0] === word).map((row) => row[1]).join(",");
+    const noPinyin49 = "恶帆凡犯妨肺氛奉辅肝".split("").map((char) => (SYLLABUS_LISTS["6"].chars.find((row) => row[0] === char) || [])[1]);
+    check("Syllabus lists: all seven levels are in (300, 202, 506, 1,015, 1,631, 1,809 and 5,605 words, each once; characters to recognise and which of them to write by hand; grammar points, topics and tasks) and agree with the syllabus numbers; every word of HSK 1 to 6 has a meaning in Indonesian and in English, every word said to be in the decks is there, HSK 7–9 has a meaning for the 411 words the decks know, and the misprints of the source are set right",
+      dataIssues49.length === 0 && size49((list) => list.words.length) === "300,202,506,1015,1631,1809,5605"
+      && size49((list) => list.chars.length) === "246,125,284,441,431,413,1148" && size49((list) => list.chars.filter((row) => row[2] === 1).length) === "95,5,150,150,150,150,500"
+      && size49((list) => list.grammar.length) === "70,78,96,95,70,50,134" && size49((list) => list.topics.length) === "30,34,54,77,72,68,92"
+      && size49((list) => list.tasks.length) === "15,17,22,30,28,24,30"
+      && noMeaning49.en === 0 && noMeaning49.id === 0
+      && high49.filter((row) => row.length === 3 && row[2] === 0).length === 5194 && high49.filter(sylInDeck).length === 411
+      && six49.filter((row) => !sylInDeck(row)).length === 706 && six49.filter((row) => !sylInDeck(row)).every((row) => row.length === 4 && row[2].length > 1 && row[3].length > 1)
+      && printed49("线上") === "xiànshàng" && printed49("计划") === "jìhuà" && printed49("重量") === "zhòngliàng" && printed49("学位") === "xuéwèi"
+      && SYLLABUS_LISTS["1"].words.some((row) => row[0] === "不客气") && !SYLLABUS_LISTS["1"].words.some((row) => row[0] === "客气")
+      && noPinyin49.join(",") === "è,fān,fán,fàn,fáng,fèi,fēn,fèng,fǔ,gān",
+      `${dataIssues49.join(" | ")} ${JSON.stringify(noMeaning49)} ${size49((list) => list.words.length)} ${printed49("线上")} ${printed49("计划")} ${printed49("重量")} ${printed49("学位")} ${noPinyin49.join(",")}`);
+
+    // 2. The browser: the word list of HSK 6.
+    const browserOk49 = await go49("exam/syllabus/6", () => view.querySelector("#syl-list > li"));
+    const firstInfo49 = sylInfo(six49[0]);
+    const secondInfo49 = sylInfo(six49[1]);
+    const browser49 = {
+      title: text49("h1"), back: view.querySelector(".back-link").getAttribute("href"), level: on49("level"), levels: view.querySelectorAll("[data-syl-level]").length,
+      kinds: labels49("[data-syl-kind]"), kind: on49("kind"), count: counted49(), rows: rows49().length, first: rows49()[0], second: rows49()[1],
+      cards: attr49("syl-to-cards"), site: attr49("syl-on-site"), pdf: attr49("syl-pdf"), next: attr49("syl-next-page"), prev: Boolean(document.getElementById("syl-prev-page")),
+      source: text49(".syl-source") === st("source"),
+    };
+    const lastOk49 = await go49("exam/syllabus/6/words/37", () => counted49().includes("page 37 of 37"));
+    const last49 = { rows: rows49().length, prev: attr49("syl-prev-page"), next: Boolean(document.getElementById("syl-next-page")) };
+    const beyondOk49 = await go49("exam/syllabus/6/words/99", () => counted49().includes("page 37 of 37") && location.hash.endsWith("/99"));
+    check("Syllabus browser: the page for HSK 6 opens on the word list (1,809 words, 50 a page, 37 pages) with the five lists and their sizes, the seven levels, each word with pinyin, meaning and where it comes from (the HSK 5 deck, or 'new' with a meaning of its own), links to the flashcards, to the same list on chinesemocktest.com and to the syllabus PDF; the last page holds the last 9 words and a page number that is too high shows the last page",
+      browserOk49 && browser49.title === "HSK 3.0 syllabus" && browser49.back === "#exam/resources/6" && browser49.level === "6" && browser49.levels === 7
+      && browser49.kinds === "Words 1,809|Characters 413|Grammar 50|Topics 68|Tasks 97" && browser49.kind === "words"
+      && browser49.count === "1,809 words · page 1 of 37" && browser49.rows === 50
+      && browser49.first.word === w0 && browser49.first.pinyin === six49[0][1] && browser49.first.pill === `HSK ${firstInfo49.deck.level} deck` && browser49.first.meaning === firstInfo49.meaning
+      && browser49.second.word === "昂贵" && browser49.second.pill === "new" && browser49.second.meaning === secondInfo49.meaning && secondInfo49.meaning.includes("expensive")
+      && browser49.cards === "#exam/cards/6" && browser49.site === "https://chinesemocktest.com/syllabus/HSK6#currentPage=1&type=vocabulary"
+      && browser49.pdf === "https://chinesemocktest.com/public/pdf/new-hsk6-syllabus.pdf" && browser49.next === "#exam/syllabus/6/words/2" && !browser49.prev && browser49.source
+      && lastOk49 && last49.rows === 9 && last49.prev === "#exam/syllabus/6/words/36" && !last49.next && beyondOk49,
+      `${JSON.stringify(browser49)} ${lastOk49} ${JSON.stringify(last49)} ${beyondOk49}`);
+
+    // 3. Search and the filter "Not in the decks".
+    await go49("exam/syllabus/6/words/2", () => counted49().includes("page 2 of 37"));
+    const search49 = (value) => {
+      const box = document.getElementById("syl-search");
+      box.focus();
+      box.value = value;
+      box.dispatchEvent(new Event("input", { bubbles: true }));
+      return { count: counted49(), words: rows49().map((row) => row.word), focus: document.activeElement === box, hash: location.hash };
+    };
+    const byPinyin49 = search49("anggui");
+    const byTone49 = search49("ángguì");
+    const byMeaning49 = search49("expensive");
+    const byOther49 = search49("mahal");
+    const byHanzi49 = search49("昂");
+    const exact49 = search49("昂贵");
+    const nothing49 = search49("qqqq");
+    const cleared49 = search49("");
+    view.querySelector('[data-syl-filter="new"]').click();
+    const fresh49 = { count: counted49(), on: on49("filter"), pills: [...new Set(rows49().map((row) => row.pill))].join(","), rows: rows49().length };
+    view.querySelector('[data-syl-filter="all"]').click();
+    check("Syllabus browser: the search finds a word by its pinyin without tones or with them, by its English or its Indonesian meaning and by a character, goes back to page 1, keeps the cursor in the search box and says so when nothing matches; 'Not in the decks' shows the 706 words of HSK 6 that Nadaku's decks lack",
+      byPinyin49.words.includes("昂贵") && byPinyin49.words.length < 10 && byPinyin49.focus && byPinyin49.hash === "#exam/syllabus/6/words"
+      && byTone49.words.includes("昂贵") && byMeaning49.words.includes("昂贵") && byOther49.words.includes("昂贵")
+      && byHanzi49.words.length >= 1 && byHanzi49.words.every((word) => word.includes("昂"))
+      && exact49.count === "1 word" && exact49.words.join() === "昂贵"
+      && nothing49.count === "Nothing matches." && nothing49.words.length === 0 && cleared49.count === "1,809 words · page 1 of 37"
+      && fresh49.count === "706 words · page 1 of 15" && fresh49.on === "new" && fresh49.pills === "new" && fresh49.rows === 50 && counted49() === "1,809 words · page 1 of 37",
+      `${JSON.stringify(byPinyin49)} ${byTone49.words.length} ${byMeaning49.words.length} ${byOther49.words.length} ${byHanzi49.words.join("")} ${JSON.stringify(exact49)} ${nothing49.count} ${JSON.stringify(fresh49)}`);
+
+    // 4. Marks in the list.
+    const mark49 = (word) => [...view.querySelectorAll("[data-syl-mark]")].find((button) => button.dataset.sylMark === word);
+    const shape49 = (word) => `${mark49(word).classList.contains("unknown") ? "unknown" : mark49(word).classList.contains("known") ? "known" : "none"}:${mark49(word).getAttribute("aria-label") === st({ unknown: "markUnknown", known: "markKnown", none: "markNone" }[mark49(word).classList.contains("unknown") ? "unknown" : mark49(word).classList.contains("known") ? "known" : "none"], { word })}`;
+    const before49 = shape49(w0);
+    mark49(w0).click();
+    const once49 = `${shape49(w0)} ${state.syl["6"].unknown}|${state.syl["6"].known}`;
+    const focus49 = document.activeElement === mark49(w0);
+    mark49(w0).click();
+    const twice49 = `${shape49(w0)} ${state.syl["6"].unknown}|${state.syl["6"].known}`;
+    mark49(w0).click();
+    const thrice49 = `${shape49(w0)} ${JSON.stringify(state.syl["6"])}`;
+    mark49(w0).click();
+    mark49(w1).click();
+    mark49(w1).click();
+    const filtered49 = {};
+    for (const filter of ["unknown", "known", "unseen"]) {
+      view.querySelector(`[data-syl-filter="${filter}"]`).click();
+      filtered49[filter] = `${counted49()} ${rows49().length === 1 ? rows49()[0].word : rows49().length}`;
+    }
+    view.querySelector('[data-syl-filter="all"]').click();
+    const kept49 = JSON.parse(localStorage.getItem(STORE_KEY) || "{}").syl;
+    check("Syllabus browser: the mark of a word goes from not marked to 'don't know' to 'know' and back with a tap, says what it is and what a tap does, keeps the focus, is saved, and the filters 'Don't know', 'Know' and 'Not marked' show exactly those words",
+      before49 === "none:true" && once49 === `unknown:true ${w0}|` && focus49 && twice49 === `known:true |${w0}` && thrice49 === 'none:true {"known":"","unknown":""}'
+      && filtered49.unknown === `1 word ${w0}` && filtered49.known === `1 word ${w1}` && filtered49.unseen === "1,807 words · page 1 of 37 50"
+      && kept49 && kept49["6"].unknown === w0 && kept49["6"].known === w1 && sylCounts("6").unseen === 1807,
+      `${before49} ${once49} ${focus49} ${twice49} ${thrice49} ${JSON.stringify(filtered49)} ${JSON.stringify(kept49)}`);
+
+    // 5. Characters: to recognise, and which of them to write by hand.
+    const sixChars49 = SYLLABUS_LISTS["6"].chars;
+    const charsOk49 = await go49("exam/syllabus/6/chars", () => view.querySelector(".syl-chars"));
+    const charPage49 = () => ({ count: counted49(), shown: view.querySelectorAll(".syl-chars button").length, write: view.querySelectorAll(".syl-chars button.write").length,
+      marks: view.querySelectorAll(".syl-chars button.write i").length, on: on49("chars"), segs: labels49("[data-syl-chars]"), note: text49("#syl-chars-note") });
+    const chars49 = { ...charPage49(), say: view.querySelector(".syl-chars button").dataset.say, pinyin: view.querySelector(".syl-chars button span").textContent, next: attr49("syl-next-page"),
+      site: attr49("syl-on-site") };
+    view.querySelector('[data-syl-chars="write"]').click();
+    const write49 = charPage49();
+    await hash49("#exam/syllabus/6/chars/2", () => click49("syl-next-page"));
+    route();
+    const writeTwoOk49 = await wait49(() => counted49().includes("page 2 of 2"));
+    const writeTwo49 = charPage49();
+    view.querySelector('[data-syl-chars="all"]').click();
+    const backToAll49 = `${location.hash} ${counted49()}`;
+    const fourOk49 = await go49("exam/syllabus/6/chars/4", () => counted49().includes("page 4 of 4"));
+    const four49 = charPage49().shown;
+    const otherChars49 = {};
+    for (const [key, start] of [["1", "246"], ["2", "125"], ["7-9", "1,148"]]) {
+      await go49(`exam/syllabus/${key}/chars`, () => counted49().startsWith(`${start} `));
+      otherChars49[key] = `${charPage49().segs} ${counted49()} ${text49("#syl-chars-note").includes(st("charsShared"))}`;
+    }
+    check("Syllabus browser: the characters of HSK 6 are the 413 to recognise, 120 a page, each with its reading and a tap to hear it; the 150 that are also on the handwriting list carry the mark 写 and can be shown alone; HSK 1 (246, of them 95 to write) and HSK 2 (125 and 5) say that they share one handwriting list of 100, HSK 7–9 has 1,148 and 500",
+      charsOk49 && chars49.count === "413 characters · page 1 of 4" && chars49.shown === 120 && chars49.write === sixChars49.slice(0, 120).filter((row) => row[2] === 1).length && chars49.marks === chars49.write
+      && chars49.on === "all" && chars49.segs === "To recognise 413|To write by hand 150" && chars49.note === st("charsNote", { n: "413", write: "150" })
+      && chars49.say === sixChars49[0][0] && chars49.pinyin === sixChars49[0][1] && chars49.next === "#exam/syllabus/6/chars/2"
+      && chars49.site === "https://chinesemocktest.com/syllabus/HSK6#currentPage=1&type=character"
+      && write49.count === "150 characters · page 1 of 2" && write49.shown === 120 && write49.write === 120 && write49.on === "write"
+      && writeTwoOk49 && writeTwo49.shown === 30 && writeTwo49.write === 30 && backToAll49 === "#exam/syllabus/6/chars 413 characters · page 1 of 4" && fourOk49 && four49 === 53
+      && otherChars49["1"] === "To recognise 246|To write by hand 95 246 characters · page 1 of 3 true"
+      && otherChars49["2"] === "To recognise 125|To write by hand 5 125 characters · page 1 of 2 true"
+      && otherChars49["7-9"] === "To recognise 1,148|To write by hand 500 1,148 characters · page 1 of 10 false",
+      `${JSON.stringify(chars49)} ${JSON.stringify(write49)} ${writeTwoOk49} ${JSON.stringify(writeTwo49)} ${backToAll49} ${four49} ${JSON.stringify(otherChars49)}`);
+
+    // 6. Grammar, topics, tasks, and the way from list to list and level to level.
+    const grammarOk49 = await go49("exam/syllabus/6/grammar", () => view.querySelector(".syl-grammar"));
+    const grammar49 = { points: view.querySelectorAll(".syl-grammar > li").length, explained: view.querySelectorAll(".syl-grammar > li > .block").length,
+      heads: view.querySelectorAll(".syl-head").length, last: Number(view.querySelector(".syl-grammar:last-of-type").getAttribute("start")) + view.querySelectorAll(".syl-grammar:last-of-type > li").length - 1,
+      first: text49(".syl-grammar > li > .block"), site: attr49("syl-on-site") };
+    const fiveOk49 = await go49("exam/syllabus/5/grammar", () => view.querySelectorAll(".syl-grammar > li").length === 70);
+    const five49 = view.querySelectorAll(".syl-grammar > li > .block").length;
+    const topicsOk49 = await go49("exam/syllabus/6/topics", () => view.querySelector(".syl-topics"));
+    const topics49 = { topics: view.querySelectorAll(".syl-topic").length, areas: view.querySelectorAll(".syl-head").length, note: text49("#syl-body > p") };
+    await hash49("#exam/syllabus/6/tasks", () => view.querySelector('[data-syl-kind="tasks"]').click());
+    route();
+    const tasksOk49 = await wait49(() => view.querySelector(".syl-tasks"));
+    const tasks49 = { kinds: view.querySelectorAll(".syl-tasks > li").length, sum: [...view.querySelectorAll(".syl-tasks > li b")].reduce((sum, el) => sum + Number(el.textContent.replace(/\D/g, "")), 0), on: on49("kind") };
+    await hash49("#exam/syllabus/7-9/tasks", () => view.querySelector('[data-syl-level="7-9"]').click());
+    route();
+    const highTasksOk49 = await wait49(() => on49("level") === "7-9" && view.querySelectorAll(".syl-tasks > li").length === 30);
+    const highWordsOk49 = await go49("exam/syllabus/7-9/words", () => counted49().startsWith("5,605 "));
+    const highWords49 = { count: counted49(), kinds: labels49("[data-syl-kind]"), site: attr49("syl-on-site"), pdf: attr49("syl-pdf"),
+      note: text49("#syl-body").includes(st("wordsNoteHigh", { have: "411", all: "5,605" })), bare: rows49().filter((row) => row.meaning === st("noMeaning")).length,
+      meant: rows49().filter((row) => row.pill.includes("deck")).length };
+    check("Syllabus browser: HSK 6 lists its 50 grammar points under the headings of the syllabus, each with Nadaku's explanation (HSK 5 lists its 70 without), its 68 topics by area and its 24 kinds of task with 97 tasks; the list buttons and the level buttons lead on, and HSK 7–9 shows 5,605 words, with a meaning only where the decks have the word",
+      grammarOk49 && grammar49.points === 50 && grammar49.explained === 50 && grammar49.heads >= 3 && grammar49.last === 50 && grammar49.first.length > 5
+      && grammar49.site === "https://chinesemocktest.com/syllabus/HSK6#currentPage=1&type=grammar" && fiveOk49 && five49 === 0
+      && topicsOk49 && topics49.topics === 68 && topics49.areas === SYLLABUS.levels["6"].areas.length && topics49.note === st("topicsNote", { n: 68, areas: topics49.areas })
+      && tasksOk49 && tasks49.kinds === 24 && tasks49.sum === 97 && tasks49.on === "tasks" && highTasksOk49
+      && highWordsOk49 && highWords49.count === "5,605 words · page 1 of 113" && highWords49.kinds === "Words 5,605|Characters 1,148|Grammar 134|Topics 92|Tasks 89"
+      && highWords49.site === "https://chinesemocktest.com/syllabus/HSK7_9#currentPage=1&type=vocabulary" && highWords49.pdf === "https://chinesemocktest.com/public/pdf/new-hsk7-9-syllabus.pdf"
+      && highWords49.note && highWords49.bare >= 1 && highWords49.bare + highWords49.meant === 50,
+      `${JSON.stringify(grammar49)} ${five49} ${JSON.stringify(topics49)} ${JSON.stringify(tasks49)} ${highTasksOk49} ${JSON.stringify(highWords49)}`);
+
+    // 7. The flashcards: know, don't know, back.
+    delete state.syl;
+    delete state.sylOpt;
+    sylDeck = null;
+    const cardsOk49 = await go49("exam/cards/6", () => view.querySelector("#syl-card #syl-word"));
+    const card49 = () => ({
+      word: text49("#syl-word"), pos: text49("#syl-pos"), answer: text49("#syl-answer"),
+      buttons: ["syl-show", "syl-no", "syl-yes", "syl-next", "syl-back"].filter((id) => document.getElementById(id)).join(","),
+      stats: ["unknown", "known", "unseen", "total"].map((id) => text49(`#syl-n-${id}`)).join("/"),
+    });
+    const start49 = { ...card49(), title: text49("h1"), level: on49("level"), pool: on49("pool"), order: on49("order"), site: attr49("syl-site-cards"), browse: attr49("syl-browse"),
+      back: view.querySelector(".back-link").getAttribute("href"), progress: text49("#syl-progress"), bar: view.querySelector(".syl-stats .res-bar span").style.width };
+    click49("syl-show");
+    const shown49 = { ...card49(), say: attr49("syl-listen", "data-say") };
+    click49("syl-yes");
+    const second49 = card49();
+    click49("syl-no");
+    const missed49 = card49();
+    sylAnswer(SYL_KNOWN);
+    const stillMissed49 = card49().stats;
+    click49("syl-next");
+    const third49 = card49();
+    click49("syl-back");
+    const again49 = card49();
+    click49("syl-yes");
+    const changed49 = { ...card49(), known: state.syl["6"].known, unknown: state.syl["6"].unknown, progress: text49("#syl-progress") };
+    check("Syllabus flashcards: HSK 6 starts with card 1 of 1,809 and asks whether the word is known; 'Show the answer' gives pinyin, meaning, where the word comes from and a button to hear it; 'Know' goes to the next card, 'Don't know' shows the answer first and then 'Next card'; one card back lets the answer be changed, and the four counts follow",
+      cardsOk49 && start49.title === "Syllabus flashcards" && start49.word === w0 && start49.pos === "Card 1 of 1,809" && start49.answer === "" && start49.buttons === "syl-show,syl-no,syl-yes"
+      && start49.stats === "0/0/1,809/1,809" && start49.level === "6" && start49.pool === "learn" && start49.order === "az" && start49.site === "https://chinesemocktest.com/flashcards/HSK6"
+      && start49.browse === "#exam/syllabus/6/words" && start49.back === "#exam/resources/6" && start49.progress === "You know 0 of 1,809 words of HSK 6 (0%)." && start49.bar === "0%"
+      && shown49.word === w0 && shown49.answer.includes(six49[0][1]) && shown49.answer.includes(firstInfo49.meaning) && shown49.answer.includes(`HSK ${firstInfo49.deck.level} deck`)
+      && shown49.answer.includes("Listen") && shown49.say === w0 && shown49.buttons === "syl-no,syl-yes"
+      && second49.word === w1 && second49.pos === "Card 2 of 1,809" && second49.answer === "" && second49.buttons === "syl-show,syl-no,syl-yes,syl-back" && second49.stats === "0/1/1,808/1,809"
+      && missed49.word === w1 && missed49.answer.includes(six49[1][1]) && missed49.answer.includes(secondInfo49.meaning) && missed49.answer.includes("new")
+      && missed49.buttons === "syl-next,syl-back" && missed49.stats === "1/1/1,807/1,809" && stillMissed49 === missed49.stats
+      && third49.word === w2 && third49.pos === "Card 3 of 1,809" && third49.answer === ""
+      && again49.word === w1 && again49.pos === "Card 2 of 1,809" && again49.buttons === "syl-show,syl-no,syl-yes,syl-back"
+      && changed49.word === w2 && changed49.stats === "0/2/1,807/1,809" && changed49.known === `${w0} ${w1}` && changed49.unknown === "" && changed49.progress === "You know 2 of 1,809 words of HSK 6 (0%).",
+      `${JSON.stringify(start49)} ${JSON.stringify(shown49)} ${JSON.stringify(second49)} ${JSON.stringify(missed49)} ${stillMissed49} ${JSON.stringify(third49)} ${JSON.stringify(again49)} ${JSON.stringify(changed49)}`);
+
+    // 8. Which cards, in which order, and the end of a run.
+    view.querySelector('[data-syl-pool="all"]').click();
+    const poolAll49 = `${text49("#syl-pos")} ${text49("#syl-word")} ${state.sylOpt.pool} ${on49("pool")}`;
+    view.querySelector('[data-syl-pool="unknown"]').click();
+    const poolEmpty49 = text49("#syl-empty");
+    sylSetMark("6", w2, SYL_UNKNOWN);
+    sylSetMark("6", w3, SYL_UNKNOWN);
+    view.querySelector('[data-syl-pool="learn"]').click();
+    const poolLearn49 = `${text49("#syl-pos")} ${text49("#syl-word")}`;
+    view.querySelector('[data-syl-pool="unknown"]').click();
+    const poolUnknown49 = `${text49("#syl-pos")} ${text49("#syl-word")}`;
+    click49("syl-yes");
+    click49("syl-no");
+    click49("syl-next");
+    const done49 = { text: text49("#syl-done"), again: text49("#syl-again"), restart: Boolean(document.getElementById("syl-restart")), word: Boolean(document.getElementById("syl-word")) };
+    click49("syl-again");
+    const round49 = `${text49("#syl-pos")} ${text49("#syl-word")}`;
+    click49("syl-yes");
+    const doneAll49 = { text: text49("#syl-done"), again: Boolean(document.getElementById("syl-again")) };
+    click49("syl-restart");
+    const restarted49 = text49("#syl-empty");
+    const straight49 = sylQueue("6", "all", "az");
+    const mixed49 = sylQueue("6", "all", "shuffle", seededRng(7));
+    const mixedAgain49 = sylQueue("6", "all", "shuffle", seededRng(7));
+    const toLearn49 = sylQueue("6", "learn", "az");
+    view.querySelector('[data-syl-order="shuffle"]').click();
+    const order49 = `${state.sylOpt.order} ${on49("order")} ${sylOptions().pool}`;
+    check("Syllabus flashcards: 'To learn' leaves out the words marked as known, 'Don't know only' holds just those, 'All' holds every word; a run ends with its result and offers the words still not known, then says when none is left; 'Shuffle' is a different order of the same cards, and the choice is remembered",
+      poolAll49 === `Card 1 of 1,809 ${w0} all all` && poolEmpty49 === st("emptyUnknown") && poolLearn49 === `Card 1 of 1,807 ${w2}` && poolUnknown49 === `Card 1 of 2 ${w2}`
+      && done49.text === "Cards: 2. Known: 1. Don't know: 1." && done49.again === "Go through the words I don't know (1)" && done49.restart && !done49.word
+      && round49 === `Card 1 of 1 ${w3}` && doneAll49.text === "Cards: 1. Known: 1. Don't know: 0." && !doneAll49.again && restarted49 === st("emptyUnknown")
+      && straight49.length === 1809 && straight49.every((at, index) => at === index) && mixed49.length === 1809 && new Set(mixed49).size === 1809
+      && mixed49.join() !== straight49.join() && mixed49.join() === mixedAgain49.join() && toLearn49.length === 1805 && toLearn49[0] === 4
+      && order49 === "shuffle shuffle unknown",
+      `${poolAll49} | ${poolEmpty49} | ${poolLearn49} | ${poolUnknown49} | ${JSON.stringify(done49)} | ${round49} | ${JSON.stringify(doneAll49)} | ${restarted49} | ${mixed49.slice(0, 5)} ${toLearn49.length} | ${order49}`);
+
+    // 9. My word list, the reviews, clearing the marks.
+    const deckRows49 = six49.filter((row) => sylInfo(row).deck);
+    const freshRow49 = six49.find((row) => !sylInDeck(row));
+    const newCard49 = sylInfo(deckRows49[0]).deck.hanzi;
+    const heldCard49 = sylInfo(deckRows49[1]).deck.hanzi;
+    delete state.cards[newCard49];
+    state.cards[heldCard49] = { s: 5, d: 5, reps: 2, lapses: 0, last: Date.now() - DAY, due: Date.now() + 30 * DAY };
+    state.syl = { 6: { known: "", unknown: [deckRows49[0][0], deckRows49[1][0], freshRow49[0]].join(" ") } };
+    state.sylOpt = {};
+    sylStartDeck("6");
+    renderSyllabusCards();
+    const offer49 = { add: text49("#syl-add"), mine: text49("#syl-mine"), reset: text49("#syl-reset"), stats: card49().stats };
+    click49("syl-add");
+    const added49 = { fresh: Boolean(state.cards[newCard49]) && state.cards[newCard49].due <= Date.now(), held: state.cards[heldCard49].due <= Date.now() && state.cards[heldCard49].s === 5,
+      none: state.cards[freshRow49[0]] === undefined, word: text49("#syl-word") };
+    click49("syl-show");
+    const inReviews49 = text49("#syl-answer").includes("in your reviews");
+    await hash49("#exam/syllabus/6/words", () => click49("syl-mine"));
+    route();
+    const mineOk49 = await wait49(() => counted49().startsWith("3 words"));
+    const mine49 = { on: on49("filter"), words: rows49().map((row) => row.word).sort().join(), expected: [deckRows49[0][0], deckRows49[1][0], freshRow49[0]].sort().join() };
+    const backOk49 = await go49("exam/cards/6", () => document.getElementById("syl-reset"));
+    click49("syl-reset");
+    const sure49 = `${text49("#syl-reset")} ${sylMarks("6").size}`;
+    click49("syl-reset");
+    const wiped49 = { marks: sylMarks("6").size, entry: JSON.stringify(state.syl["6"]), stats: card49().stats, reset: Boolean(document.getElementById("syl-reset")), add: Boolean(document.getElementById("syl-add")),
+      mine: text49("#syl-mine") };
+    Object.assign(sylView, { query: "", filter: "all" });
+    check("Syllabus flashcards: the words marked 'don't know' are 'My word list', which opens the browser on exactly those words; those that Nadaku's decks hold can be made due in the reviews (a new card is started, a card that exists keeps its memory, a word outside the decks is left alone) and then say 'in your reviews'; clearing the marks of a level takes two taps",
+      offer49.add === "Add 2 of them to my Nadaku reviews" && offer49.mine === "My word list (3)" && offer49.reset === "Clear the marks of HSK 6" && offer49.stats === "3/0/1,806/1,809"
+      && added49.fresh && added49.held && added49.none && added49.word === deckRows49[0][0] && inReviews49
+      && mineOk49 && mine49.on === "unknown" && mine49.words === mine49.expected && backOk49
+      && sure49 === "Tap again to clear 3 marks 3" && wiped49.marks === 0 && wiped49.entry === '{"known":"","unknown":""}' && wiped49.stats === "0/0/1,809/1,809" && !wiped49.reset && !wiped49.add
+      && wiped49.mine === "My word list (0)",
+      `${JSON.stringify(offer49)} ${JSON.stringify(added49)} ${inReviews49} ${mineOk49} ${JSON.stringify(mine49)} ${sure49} ${JSON.stringify(wiped49)}`);
+
+    // 10. The keys.
+    const press49 = (key, target = document.body, more = {}) => target.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true, ...more }));
+    const keys49 = [];
+    const note49 = () => keys49.push(`${text49("#syl-pos").split(" ")[1]}${document.getElementById("syl-answer") ? "+" : ""}:${card49().stats.split("/").slice(0, 2).join("/")}`);
+    for (const key of [" ", "ArrowRight", "1", "ArrowLeft", " ", "ArrowLeft", "Enter", "2"]) {
+      press49(key);
+      note49();
+    }
+    const typing49 = document.createElement("input");
+    view.appendChild(typing49);
+    press49("2", typing49);
+    typing49.remove();
+    press49("2", document.body, { ctrlKey: true });
+    note49();
+    await go49("exam/syllabus/6", () => view.querySelector("#syl-list > li"));
+    press49("2");
+    press49("1");
+    const offPage49 = `${sylMarks("6").size} ${sylDeck.pos}`;
+    check("Syllabus flashcards: the keys work (Space shows the answer and goes on after a 'don't know', → or 2 = know, ← or 1 = don't know, Enter goes on), not while typing in a field, not with Ctrl, and not on another page",
+      keys49.join(" ") === "1+:0/0 2:0/1 2+:1/1 2+:1/1 3:1/1 3+:2/1 4:2/1 5:2/2 5:2/2" && offPage49 === "4 4" && text49(".syl-source") === st("source"),
+      `${keys49.join(" ")} | ${offPage49}`);
+
+    // 11. HSK 7–9, the level buttons, the address without a level.
+    await go49("exam/cards/6", () => view.querySelector("#syl-card #syl-word"));
+    await hash49("#exam/cards/7-9", () => view.querySelector('[data-syl-level="7-9"]').click());
+    route();
+    const highCardsOk49 = await wait49(() => text49("#syl-n-total") === "5,605");
+    const bare49 = high49.findIndex((row) => row.length === 3 && row[2] === 0);
+    sylDeck.pos = bare49;
+    sylDeck.shown = true;
+    renderSyllabusCards();
+    const highCard49 = { key: sylDeck.key, word: text49("#syl-word"), answer: text49("#syl-answer"), pills: view.querySelectorAll("#syl-answer .pill").length,
+      note: text49(".syl-source").includes(st("cardsNoteHigh")), site: attr49("syl-site-cards"), progress: text49("#syl-progress") };
+    state.examLevel = 4;
+    const ownOk49 = await go49("exam/cards", () => text49("#syl-n-total") === "1,015");
+    const own49 = `${on49("level")} ${sylDeck.key} ${sylDeck.pos} ${text49("#syl-pos")} ${attr49("syl-mine")}`;
+    state.examLevel = 6;
+    check("Syllabus flashcards: HSK 7–9 opens from the level buttons with its 5,605 words, and a word Nadaku has no meaning for shows its pinyin and says where the meaning is; the address without a level opens the learner's exam level with a deck of its own",
+      highCardsOk49 && highCard49.key === "7-9" && highCard49.word === high49[bare49][0] && highCard49.answer.includes(high49[bare49][1]) && highCard49.answer.includes(st("noMeaning")) && highCard49.pills === 0
+      && highCard49.note && highCard49.site === "https://chinesemocktest.com/flashcards/HSK7_9" && highCard49.progress === "You know 0 of 5,605 words of HSK 7–9 (0%)."
+      && ownOk49 && own49 === "4 4 0 Card 1 of 1,015 #exam/syllabus/4/words",
+      `${highCardsOk49} ${JSON.stringify(highCard49)} ${ownOk49} ${own49}`);
+
+    // 12. Indonesian.
+    state.lang = "id";
+    state.syl = {};
+    const idCardsOk49 = await go49("exam/cards/6", () => text49("h1") === SYL_TEXT.id.cardsTitle && text49("#syl-n-total") === "1.809");
+    sylDeck.pos = 1;
+    sylDeck.shown = true;
+    renderSyllabusCards();
+    const idCard49 = { yes: text49("#syl-yes"), no: text49("#syl-no"), answer: text49("#syl-answer"), pos: text49("#syl-pos"), pools: labels49("[data-syl-pool]"), progress: text49("#syl-progress") };
+    const idListOk49 = await go49("exam/syllabus/6/grammar", () => text49("h1") === SYL_TEXT.id.title && view.querySelector(".syl-grammar"));
+    const idList49 = { kinds: labels49("[data-syl-kind]"), first: text49(".syl-grammar > li > .block"), cards: text49("#syl-to-cards") };
+    state.lang = "en";
+    const textGaps49 = ["id", "en"].flatMap((lang) => Object.keys(SYL_TEXT[lang === "id" ? "en" : "id"]).filter((key) => !SYL_TEXT[lang][key]).map((key) => `${lang} ${key}`));
+    const sameText49 = Object.keys(SYL_TEXT.en).filter((key) => SYL_TEXT.en[key].length > 12 && SYL_TEXT.en[key] === SYL_TEXT.id[key]);
+    check("Syllabus browser and flashcards: both read in Indonesian (titles, buttons, counts with Indonesian digits, the meaning of a new word, the explanations of the HSK 6 grammar), and every text exists in both languages",
+      idCardsOk49 && idCard49.yes === "Tahu" && idCard49.no === "Belum tahu" && idCard49.answer.includes("mahal") && idCard49.answer.includes("baru") && idCard49.pos === "Kartu 2 dari 1.809"
+      && idCard49.pools === "Untuk dipelajari|Hanya yang belum tahu|Semua" && idCard49.progress === "Kamu tahu 0 dari 1.809 kata HSK 6 (0%)."
+      && idListOk49 && idList49.kinds === "Kata 1.809|Aksara 413|Tata bahasa 50|Topik 68|Tugas 97" && idList49.first.length > 5 && idList49.first !== grammar49.first && idList49.cards === "Kartu kata HSK 6"
+      && textGaps49.length === 0 && sameText49.length === 0 && Object.keys(SYL_TEXT.en).length >= 85,
+      `${JSON.stringify(idCard49)} ${JSON.stringify(idList49)} ${textGaps49.join(", ")} ${sameText49.join(", ")} ${Object.keys(SYL_TEXT.en).length}`);
+
+    // 13. The resources page: the way to both pages, the handwriting row, the PDF library.
+    const resOk49 = await go49("exam/resources/6", () => view.querySelector(".res-pdfs") && text49("h1") === RES_TEXT.en.title && text49("#res-items") === "82");
+    const pdfs49 = [...view.querySelectorAll("[data-res-pdfs] a")];
+    const res49 = { cards: attr49("res-to-cards"), list: attr49("res-to-syllabus"), chars: text49('[data-res-new="chars"]'), write: text49('[data-res-new="write"]'),
+      writeUpTo: view.querySelector('[data-res-new="write"]').nextElementSibling.textContent, charsUpTo: view.querySelector('[data-res-new="chars"]').nextElementSibling.textContent,
+      note: text49(".res-syllabus").includes(rt("syllabusNote")), pdfs: ["syllabus", "mock", "workbook"].map((kind) => view.querySelectorAll(`[data-res-pdfs="${kind}"] a`).length).join("/"),
+      safe: pdfs49.every((a) => /^https:\/\/chinesemocktest\.com\/public\/pdf\/[a-z0-9-]+\.pdf$/.test(a.href) && a.target === "_blank" && a.rel.includes("noopener") && a.textContent.trim().length > 10),
+      unique: new Set(pdfs49.map((a) => a.href)).size, official: view.querySelectorAll('.res-other a[href*="xinban-hsk-v3-kaoshi-dagang"]').length };
+    const resHighOk49 = await go49("exam/resources/7-9", () => text49("#res-items") === "91");
+    const resHigh49 = { cards: attr49("res-to-cards"), list: attr49("res-to-syllabus"), chars: text49('[data-res-new="chars"]'), write: text49('[data-res-new="write"]'),
+      site: [...view.querySelectorAll("#res-mock-links a")].map((a) => a.href).filter((href) => /\/(syllabus|flashcards)\/HSK/.test(href)).join(" ") };
+    check("Syllabus and resources: each level's page leads to its flashcards and its lists, counts the characters as the syllabus does (HSK 6: 413 to recognise, 150 of them to write by hand; 2,099 and 700 up to here), lists the 19 PDFs of chinesemocktest.com (7 syllabuses, 7 printable mock exams, 5 workbooks) and the official syllabus as one PDF, and the HSK 7–9 links use the address the site uses",
+      resOk49 && res49.cards === "#exam/cards/6" && res49.list === "#exam/syllabus/6" && res49.chars === "413" && res49.write === "150" && res49.charsUpTo === "1,940" && res49.writeUpTo === "700"
+      && res49.note && res49.pdfs === "7/7/5" && res49.safe && res49.unique === 19 && res49.official === 1
+      && resHighOk49 && resHigh49.cards === "#exam/cards/7-9" && resHigh49.list === "#exam/syllabus/7-9" && resHigh49.chars === "1,148" && resHigh49.write === "500"
+      && resHigh49.site === "https://chinesemocktest.com/syllabus/HSK7_9 https://chinesemocktest.com/flashcards/HSK7_9",
+      `${JSON.stringify(res49)} ${resHighOk49} ${JSON.stringify(resHigh49)}`);
+
+    // 14. The way in from the Exam page, the offline cache, two devices.
+    const chipOk49 = await go49("exam", () => document.getElementById("jump-cards"));
+    const chip49 = `${attr49("jump-cards")} ${text49("#jump-cards")} ${EXAM_TEXT.id.jumpCards}`;
+    const worker49 = await (await fetch("sw.js")).text();
+    const cached49 = (worker49.match(/const CORE_FILES = \[([\s\S]*?)\];/) || ["", ""])[1];
+    const files49 = ["exam_syllabus.js", ...RES_LEVELS.map((key) => `syllabus/hsk${key}.js`)];
+    const there49 = await Promise.all(files49.map(async (file) => (await fetch(file)).ok));
+    const phone49 = { touched: 2, syl: { 4: { known: "", unknown: "" }, 6: { known: "甲", unknown: "" } } };
+    const laptop49 = { touched: 1, syl: { 4: { known: "戊", unknown: "" }, 5: { known: "乙", unknown: "丙" }, 6: { known: "", unknown: "丁" } } };
+    const synced49 = JSON.stringify(mergeStates(phone49, laptop49).syl);
+    const syncedBack49 = JSON.stringify(mergeStates(laptop49, phone49).syl);
+    check("Syllabus browser and flashcards: the Exam page has a chip 'Syllabus flashcards' ('Kartu kata silabus'), the page's file and the seven lists are in the offline cache list and can be fetched, and when two devices sync, the marks of each level come from the device used last (a cleared level stays cleared) while a level only the other device has studied is kept",
+      chipOk49 && chip49 === "#exam/cards Syllabus flashcards Kartu kata silabus"
+      && files49.every((file) => cached49.includes(`"${file}"`)) && there49.every(Boolean)
+      && synced49 === '{"4":{"known":"","unknown":""},"5":{"known":"乙","unknown":"丙"},"6":{"known":"甲","unknown":""}}' && synced49 === syncedBack49
+      && !("syl" in mergeStates({ touched: 1 }, { touched: 2 })),
+      `${chip49} ${files49.filter((file) => !cached49.includes(`"${file}"`)).join(",")} ${there49.join(",")} ${synced49} ${syncedBack49}`);
+
+    Object.assign(sylView, { query: "", filter: "all", chars: "all" });
+    sylDeck = null;
+    document.body.classList.remove("exam-focus", "hskk-on");
+    stopAudio();
+    state = JSON.parse(keep49);
+    saveState();
+    location.hash = "exam";
+    route();
+    await wait49(() => view.querySelector(".hskk-card"));
   }
 
   state = JSON.parse(saved);

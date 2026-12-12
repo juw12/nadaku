@@ -384,6 +384,11 @@ function mergeStates(local, remote, base = null) {
   if (local.hskkSeen || remote.hskkSeen) {
     merged.hskkSeen = accountMaxMap(local.hskkSeen, remote.hskkSeen);
   }
+  // The marks of the syllabus flashcards, { level: { known, unknown } }: per level, the copy changed last wins,
+  // so the marks of a level that only the other device has studied are kept.
+  if (older.syl || newer.syl) {
+    merged.syl = { ...(older.syl || {}), ...(newer.syl || {}) };
+  }
   merged.onboarded = Boolean(local.onboarded || remote.onboarded);
   merged.touched = Math.max(local.touched || 0, remote.touched || 0);
   if (localEpoch) {

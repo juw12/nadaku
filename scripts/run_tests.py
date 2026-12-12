@@ -36,7 +36,8 @@ SEED = """
 }
 """
 PAGES = ["home", "exam", "exam/guide", "exam/course", "exam/course/4", "exam/answers", "exam/mistakes", "exam/hskk-course", "exam/hskk-course/advanced/1", "exam/hskk-course/h6", "exam/hskk-course/h6/2", "exam/hskk-course/h3", "exam/hskk-course/h4/2",
-         "exam/resources", "exam/resources/4", "exam/resources/7-9", "practice", "me", "course", "course/l1", "course/l4", "course/l5", "course/l7b"]
+         "exam/resources", "exam/resources/4", "exam/resources/7-9",
+         "exam/syllabus/6", "exam/syllabus/6/chars", "exam/syllabus/6/grammar", "exam/syllabus/6/topics", "exam/syllabus/6/tasks", "exam/syllabus/7-9/words/3", "exam/cards/6", "exam/cards/7-9", "practice", "me", "course", "course/l1", "course/l4", "course/l5", "course/l7b"]
 
 
 def serve():
@@ -88,6 +89,9 @@ def main():
             for name in PAGES:
                 page.evaluate("(hash) => { location.hash = hash; route(); }", name)
                 page.wait_for_timeout(500)
+                if name.startswith(("exam/syllabus", "exam/cards")):
+                    # These pages fetch the list of their level first.
+                    page.wait_for_selector("#syl-list, #syl-card", timeout=15000)
                 overflow = page.evaluate("() => document.documentElement.scrollWidth - window.innerWidth")
                 print(f"{name} at {width}: sideways scroll {overflow} px")
                 if overflow > 0 and width == 390:
@@ -95,8 +99,8 @@ def main():
                 if shots:
                     page.screenshot(path=str(shots / f"{name.replace('/', '_')}_{width}.png"), full_page=True)
                 # Lesson pages: open every worked example and check again, since the answers hold tables and long text.
-                # The resources page: open the topic, grammar and missing-word lists.
-                opened = page.evaluate("() => { const all = [...document.querySelectorAll('details.cr-reveal, .res-syllabus details, .res-cover details')]; all.forEach((d) => { d.open = true; }); return all.length; }")
+                # The resources page: open the topic, grammar and missing-word lists and the three PDF lists.
+                opened = page.evaluate("() => { const all = [...document.querySelectorAll('details.cr-reveal, .res-syllabus details, .res-cover details, .res-pdfs details')]; all.forEach((d) => { d.open = true; }); return all.length; }")
                 if opened:
                     page.wait_for_timeout(200)
                     overflow = page.evaluate("() => document.documentElement.scrollWidth - window.innerWidth")

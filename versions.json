@@ -2,6 +2,25 @@
   "note": "Built from the commit subjects and pull request titles of juw12/nadaku. It starts at v4, the first commit in the repository.",
   "releases": [
     {
+      "version": "49",
+      "date": "2026-12-12",
+      "title": "The HSK 3.0 syllabus inside Nadaku: flashcards with know and don't know, every list of all seven levels, and the PDF library",
+      "changes": [
+        "Asked for: three links and no words, chinesemocktest.com/resources (the PDFs), /flashcards/HSK6 and /syllabus/HSK6. Read as: put these three pages inside Nadaku.",
+        "New page 'Syllabus flashcards' (#exam/cards, also a chip on the Exam page). It goes through the word list of a level one word at a time and asks 'Know' or 'Don't know'. A known word is not shown again, so you stop repeating what you already know. A word you don't know shows its pinyin and meaning before the next card. Four counts (don't know, know, not seen, total) and a bar show where you are.",
+        "The cards can be 'To learn' (everything not marked as known), 'Don't know only' or 'All', in A to Z order or shuffled. A run ends with its result and offers the words still not known. Keys: Space shows the answer or goes on, left arrow or 1 = don't know, right arrow or 2 = know.",
+        "'My word list' is the list of the words you marked 'don't know'. One button makes those of them that are in Nadaku's decks due in your reviews; clearing the marks of a level takes two taps. The marks are saved with your progress and sync with it, per level from the device used last.",
+        "New page 'HSK 3.0 syllabus' (#exam/syllabus), for HSK 1 to HSK 7–9, with five lists per level: words, characters, grammar, topics and tasks. HSK 6: 1,809 words, 413 characters, 50 grammar points, 68 topics, 97 tasks of 24 kinds. Words can be searched by characters, by pinyin with or without tones and by meaning, filtered (not in the decks, don't know, know, not marked), heard with a tap and marked in the list.",
+        "Every word of HSK 1 to 6 has a meaning in Indonesian and English: 4,498 from Nadaku's decks, and 964 written for this version for the words the decks lack (706 of them at HSK 6), plus 68 where the decks have the word under another reading. HSK 7–9 (5,605 words) has a meaning for the 411 words the decks know; the others show word and pinyin.",
+        "Characters: the list now tells the characters to recognise from those you must also write by hand, which carry the mark 写 and can be shown alone. HSK 6: 413 to recognise, 150 of them to write.",
+        "Correction of v48: its character numbers were too high (for example 563 for HSK 6). The source table holds two lists one after the other, the characters to recognise and the handwriting characters, and v48 counted both. Compared character by character with the official syllabus of November 2025, the numbers are 246, 125, 284, 441, 431, 413 and 1,148 to recognise, with 100 (HSK 1 and 2 together), 150, 150, 150, 150 and 500 to write by hand.",
+        "The resources page lists all 19 PDFs of chinesemocktest.com in one place (7 syllabuses, 7 printable mock exams, 5 course workbooks) and the official syllabus of November 2025 as one PDF, has a row for the handwriting characters, and leads to the flashcards and the lists of each level. The HSK 7–9 links to the site's word list and flashcards pointed at an address that does not exist and are corrected.",
+        "Five misprints of the source are set right (the pinyin of 线上, 计划, 重量 and 学位, and 不客气 printed without its first character), and ten characters of HSK 6 printed without pinyin have it.",
+        "Limits: the 964 new meanings and the 68 for other readings were written for Nadaku and not checked by a teacher. Most HSK 7–9 words have no meaning in Nadaku. Topics, tasks and grammar points are given in Chinese as the syllabus names them (areas and categories are translated; only the HSK 6 grammar has explanations), and the example sentences and the wording of the tasks stay in the syllabus PDF. The new words are in the syllabus flashcards and lists only: Nadaku's own decks, reviews and quizzes still follow the 2021 word list. The lists come from the level syllabuses compiled by chinesemocktest.com; only the character lists were compared with the official PDF one by one.",
+        "14 new checks (311 in all)."
+      ]
+    },
+    {
       "version": "48",
       "date": "2026-12-12",
       "title": "Speaking for HSK 3 to 6 in the 3.0 format, preparation per item, a rating checklist, and a page with the syllabus and outside resources",

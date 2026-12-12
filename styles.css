@@ -1489,3 +1489,52 @@ button.cr-pace { min-height: 32px; }
 .res-grammar6 ol { padding-left: 26px; }
 .res-grammar6 li b { font-size: 17px; overflow-wrap: anywhere; }
 .res-official a, .res-other a, .res-mock a, .res-dates a { overflow-wrap: anywhere; }
+.res-pdfs a { overflow-wrap: anywhere; }
+
+/* Syllabus browser (#exam/syllabus) and syllabus flashcards (#exam/cards). */
+.seg.syl-kinds, .seg.syl-filters, .seg.syl-pools, .seg.syl-orders { flex-wrap: wrap; margin: 10px 0; }
+.seg.syl-kinds .seg-btn, .seg.syl-filters .seg-btn, .seg.syl-pools .seg-btn, .seg.syl-orders .seg-btn {
+  flex: 1 1 auto; min-height: 40px; padding: 4px 10px; font-size: 14px; border-bottom: 1px solid var(--line); margin-bottom: -1px;
+}
+.syl-n { font-weight: 400; font-size: 12px; opacity: 0.75; font-variant-numeric: tabular-nums; }
+.syl-actions { flex-wrap: wrap; gap: 8px; margin: 10px 0; }
+.syl-search { width: 100%; min-height: 44px; font: inherit; font-size: 16px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 4px; background: var(--surface); color: var(--ink); }
+.syl-search:focus { outline: 2px solid var(--focus); outline-offset: 1px; }
+.syl-words { list-style: none; margin: 6px 0; padding: 0; }
+.syl-words li { display: grid; grid-template-columns: minmax(76px, auto) minmax(0, 1fr) 44px; gap: 10px; align-items: center; padding: 6px 0; border-top: 1px solid var(--line); }
+.syl-say { min-height: 44px; padding: 4px 8px; border: 1px solid var(--line); border-radius: 4px; background: var(--surface); color: var(--ink); font: inherit; font-size: 20px; cursor: pointer; overflow-wrap: anywhere; }
+.syl-say:hover, .syl-chars button:hover { border-color: var(--ink); }
+.syl-info { min-width: 0; font-size: 14px; line-height: 1.4; overflow-wrap: anywhere; }
+.syl-py { font-weight: 600; }
+.syl-mean { color: var(--ink); }
+.syl-mark { width: 44px; height: 44px; display: grid; place-items: center; border: 1px solid var(--line); border-radius: 4px; background: var(--surface); color: var(--muted); font: inherit; font-size: 18px; font-weight: 700; cursor: pointer; }
+.syl-mark.known { background: var(--ok-bg); border-color: var(--ok-ink); color: var(--ok-ink); }
+.syl-mark.unknown { background: var(--bad-bg); border-color: var(--red-dark); color: var(--red-dark); }
+.syl-chars { list-style: none; margin: 6px 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(62px, 1fr)); gap: 6px; }
+.syl-chars button { position: relative; width: 100%; min-height: 62px; padding: 4px 2px; display: grid; place-items: center; border: 1px solid var(--line); border-radius: 4px; background: var(--surface); color: var(--ink); font: inherit; cursor: pointer; }
+.syl-chars b { font-size: 24px; font-weight: 500; line-height: 1.2; }
+.syl-chars span { font-size: 12px; color: var(--muted); }
+.syl-chars i { position: absolute; top: 2px; right: 4px; font-size: 10px; font-style: normal; color: var(--ok-ink); }
+.syl-chars button.write { border-color: var(--ok-ink); }
+.syl-pager { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin: 12px 0 6px; }
+.btn.off { visibility: hidden; }
+.syl-head { margin: 16px 0 4px; }
+.syl-grammar li, .syl-topics li, .syl-tasks li { margin-bottom: 6px; overflow-wrap: anywhere; }
+.syl-grammar li b, .syl-topics li b { font-size: 16px; }
+.syl-source { margin-top: 12px; }
+.syl-stat-row { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; text-align: center; }
+.syl-stat-row b { display: block; font-size: 22px; font-variant-numeric: tabular-nums; }
+.syl-stat-row span { font-size: 12px; color: var(--muted); }
+.syl-options { display: grid; gap: 0; }
+.syl-card { text-align: center; padding-top: 18px; padding-bottom: 18px; }
+.syl-hanzi { margin: 6px 0 10px; font-family: "Kaiti SC", "STKaiti", "KaiTi", "Noto Serif CJK SC", serif; font-size: clamp(40px, 15vw, 76px); line-height: 1.2; overflow-wrap: anywhere; }
+.syl-answer { margin: 0 0 6px; }
+.syl-answer .syl-py { font-size: 20px; }
+.syl-answer .syl-mean { margin: 4px 0 8px; font-size: 16px; overflow-wrap: anywhere; }
+.syl-pills { min-height: 20px; margin-bottom: 8px; }
+.syl-buttons { justify-content: center; flex-wrap: wrap; margin: 14px 0 8px; }
+.syl-buttons .btn { flex: 1 1 130px; max-width: 220px; min-height: 48px; }
+@media (max-width: 420px) {
+  .syl-words li { grid-template-columns: minmax(64px, auto) minmax(0, 1fr) 44px; gap: 8px; }
+  .syl-say { font-size: 18px; }
+}

@@ -1,0 +1,966 @@
+# Words of the 2026 HSK syllabus (levels 1 to 6) that have no entry in words.js: word, English, Indonesian.
+# The glosses are Nadaku's own (written for v49), not copied from the syllabus PDFs. Read by scripts/build_syllabus.py.
+玩	to play; to have fun	bermain; bersenang-senang
+这个	this one; this	yang ini; ini
+你好	hello	halo
+那个	that one; that	yang itu; itu
+哪个	which one; which	yang mana
+没事	it is nothing; no problem; to have nothing to do	tidak apa-apa; tidak ada urusan
+一下	(after a verb) briefly, for a moment	(setelah kata kerja) sebentar, sekali
+没意思	boring; not interesting	membosankan; tidak menarik
+勺子	spoon	sendok
+数学	mathematics	matematika
+四季	the four seasons	empat musim
+检票	to check tickets	memeriksa tiket
+过节	to celebrate a festival	merayakan hari raya
+冰激凌	ice cream	es krim
+电子书	e-book	buku elektronik
+小区	residential compound; housing estate	kompleks perumahan
+红绿灯	traffic lights	lampu lalu lintas
+查找	to look up; to search for	mencari (data, informasi)
+使馆	embassy	kedutaan
+时间表	timetable; schedule	jadwal
+零花钱	pocket money	uang saku
+零钱	small change	uang receh
+害羞	shy	pemalu; malu-malu
+车速	speed of a vehicle	kecepatan kendaraan
+车位	parking space	petak parkir
+十字路口	crossroads; intersection	perempatan
+咳嗽	to cough	batuk
+表示	to express; to show; to mean	menyatakan; menunjukkan; berarti
+入住	to check in; to move in	masuk menginap; mulai menempati
+扫码	to scan a (QR) code	memindai kode (QR)
+低价	low price	harga murah
+线上	online	daring
+线下	offline; in person	luring; tatap muka
+窗	window	jendela
+目的地	destination	tempat tujuan
+纸巾	tissue; paper napkin	tisu
+填写	to fill in (a form)	mengisi (formulir)
+桶	bucket; barrel	ember; tong
+景区	scenic area; tourist site	kawasan wisata
+顺便	while one is at it; in passing	sekalian
+嗯	mm, uh-huh (agreement)	hm, ya (tanda setuju)
+结账	to pay the bill; to settle up	membayar tagihan
+登机	to board a plane	naik pesawat
+体温	body temperature	suhu badan
+身	body; (measure word for an outfit)	badan; (kata bantu untuk setelan pakaian)
+动车	high-speed train (D train)	kereta cepat (kereta D)
+感	sense of, feeling of (suffix)	rasa, kesan (akhiran)
+自习	to study by oneself (outside class)	belajar mandiri
+美景	beautiful scenery	pemandangan indah
+度假	to go on holiday	berlibur
+亲戚	relative	kerabat; sanak saudara
+网购	to shop online	belanja daring
+乒乓球	table tennis	tenis meja
+羡慕	to envy; to admire	iri (kagum); mengagumi
+味	taste; smell; flavour	rasa; bau
+烦恼	worry; worried, vexed	kerisauan; risau
+森林	forest	hutan
+少见	rarely seen; rare	jarang terlihat; langka
+少量	a small amount	jumlah kecil
+胳膊	arm	lengan
+牙膏	toothpaste	pasta gigi
+健身房	gym	pusat kebugaran
+应聘	to apply for a job	melamar pekerjaan
+摄氏度	degree Celsius	derajat Celsius
+头痛	headache; to have a headache	sakit kepala
+钥匙	key	kunci
+亚洲	Asia	Asia
+夜晚	night; evening	malam hari
+袋子	bag	kantong; tas
+聚餐	to have a meal together	makan bersama
+老虎	tiger	harimau
+打招呼	to greet; to let someone know beforehand	menyapa; memberi tahu lebih dulu
+换乘	to change (trains, buses)	berganti kendaraan; transit
+友情	friendship	persahabatan
+售票员	ticket seller; conductor	petugas tiket; kondektur
+转发	to forward (a message)	meneruskan (pesan)
+转机	to change planes; a turn for the better	transit pesawat; titik balik ke arah baik
+好笑	funny; laughable	lucu; menggelikan
+之	(written) of; it, him, her	(tulisan) penanda milik seperti 的; -nya
+细心	careful; attentive	teliti; cermat
+举例	to give an example	memberi contoh
+剧院	theatre	gedung teater
+烤	to roast; to bake; to grill	memanggang
+人际	between people; interpersonal	antarorang; antarpribadi
+高效	efficient	efisien; berdaya guna tinggi
+好评	good review; favourable comment	ulasan baik; pujian
+急诊	emergency treatment	gawat darurat
+距	to be apart from; distance	berjarak dari; jarak
+牙齿	tooth; teeth	gigi
+夜市	night market	pasar malam
+以	with; by means of; in order to	dengan; memakai; supaya
+生物	living thing; biology	makhluk hidup; biologi
+生肖	Chinese zodiac animal	shio
+名牌	famous brand; name tag	merek terkenal; papan nama
+哈	ha (laughter)	ha (suara tawa)
+账号	account (number)	akun; nomor rekening
+玫瑰	rose	mawar
+魅力	charm; appeal	pesona; daya tarik
+美味	delicious; delicious food	lezat; makanan lezat
+年夜饭	New Year's Eve dinner	makan malam tahun baru Imlek
+甜品	dessert	hidangan penutup manis
+河流	river	sungai
+丰富多彩	rich and varied	kaya dan beraneka ragam
+省份	province	provinsi
+省会	provincial capital	ibu kota provinsi
+哦	oh (I see)	oh (begitu)
+上传	to upload	mengunggah
+商家	merchant; shop; seller	pedagang; toko; penjual
+陌生	unfamiliar; strange	asing; tidak dikenal
+催	to urge; to hurry (someone)	mendesak; menyuruh cepat
+存放	to store; to leave in someone's care	menyimpan; menitipkan
+退还	to return; to give back	mengembalikan
+推荐	to recommend	merekomendasikan
+兔子	rabbit	kelinci
+语气	tone of voice; mood (grammar)	nada bicara; modus
+各行各业	all trades and professions	segala bidang pekerjaan
+迎	to welcome; to go to meet	menyambut
+汗水	sweat	keringat
+要不是	if it were not for	kalau bukan karena
+橘子	tangerine	jeruk keprok
+床单	bed sheet	seprai
+语文	Chinese (school subject); language and literature	pelajaran bahasa (Mandarin); bahasa dan sastra
+在线	online	daring; sedang terhubung
+哎呀	oh dear; oh my (surprise, complaint)	aduh; wah (kaget, mengeluh)
+池	pool; pond	kolam
+翅膀	wing	sayap
+悠久	long-standing; age-old	berumur panjang; sudah lama sekali
+游览	to go sightseeing; to tour	berwisata; mengunjungi (tempat wisata)
+他人	other people	orang lain
+特产	local speciality	produk khas daerah
+时差	time difference; jet lag	selisih waktu; jet lag
+不符	not to match; not to agree with	tidak sesuai; tidak cocok
+着凉	to catch a chill	masuk angin
+折扣	discount	diskon
+挂号	to register (at a hospital)	mendaftar (di rumah sakit)
+口味	taste; flavour; liking	selera; cita rasa
+胡同	lane; alley (hutong)	gang; lorong (hutong)
+及	and; to reach	dan; mencapai
+压岁钱	New Year gift money for children	angpao tahun baru untuk anak
+国画	traditional Chinese painting	lukisan tradisional Tiongkok
+恭喜	congratulations; to congratulate	selamat; mengucapkan selamat
+纪录片	documentary film	film dokumenter
+轻重	weight; seriousness; what matters more	berat ringan; tingkat keparahan; mana yang penting
+亲朋好友	relatives and friends	sanak saudara dan teman
+缓慢	slow	lambat
+烧烤	barbecue; to barbecue	barbeku; memanggang
+销量	sales volume	jumlah penjualan
+话费	phone bill; call charges	biaya telepon; pulsa
+豆浆	soy milk	susu kedelai
+亲情	family affection	kasih sayang keluarga
+深远	far-reaching; profound	berjangkauan jauh; mendalam
+奇迹	miracle	keajaiban
+过期	to expire; to be out of date	kedaluwarsa
+化学	chemistry	kimia
+蝴蝶	butterfly	kupu-kupu
+灰	grey; ash; dust	abu-abu; abu; debu
+挥	to wave; to wield	melambaikan; mengayunkan
+加深	to deepen	memperdalam
+问卷	questionnaire	kuesioner
+比喻	metaphor; to compare (as a figure of speech)	perumpamaan; mengumpamakan
+乘务员	attendant (on a train, plane)	awak kabin; petugas kereta
+雪糕	ice cream bar	es krim batang
+学历	educational background	riwayat pendidikan
+大厦	large building; tower	gedung besar; menara
+客服	customer service	layanan pelanggan
+凭借	to rely on; by means of	mengandalkan; berkat
+橡皮	eraser	penghapus
+急需	to need urgently	sangat membutuhkan
+昆虫	insect	serangga
+物理	physics	fisika
+成年	to come of age; adult	dewasa; cukup umur
+邮寄	to send by post	mengirim lewat pos
+职场	workplace; the world of work	dunia kerja; tempat kerja
+发音	pronunciation; to pronounce	pelafalan; melafalkan
+充值	to top up (credit)	mengisi saldo
+领域	field; domain	bidang; ranah
+贵姓	(polite) your surname	(sopan) marga Anda
+纪念日	anniversary; day of remembrance	hari peringatan
+拼音	pinyin	pinyin
+占线	(of a phone line) busy	(telepon) sedang sibuk
+树木	trees	pepohonan
+产	to produce; to give birth; product	menghasilkan; melahirkan; hasil
+失恋	to be broken-hearted	patah hati
+失眠	insomnia; cannot sleep	insomnia; tidak bisa tidur
+姥姥	grandmother (mother's mother)	nenek (dari pihak ibu)
+姥爷	grandfather (mother's father)	kakek (dari pihak ibu)
+出自	to come from (a source)	berasal dari (sumber)
+忙碌	busy	sibuk
+公寓	flat; apartment	apartemen
+售价	selling price	harga jual
+保质期	shelf life	masa simpan; masa kedaluwarsa
+删	to delete	menghapus
+擅长	to be good at	mahir dalam
+删除	to delete	menghapus
+油条	fried dough stick	cakwe
+人体	the human body	tubuh manusia
+日用品	daily necessities	barang keperluan sehari-hari
+改天	another day	lain hari
+配送	to deliver (goods)	mengantarkan (barang)
+橙子	orange	jeruk manis
+车厢	carriage (of a train)	gerbong
+雾	fog; mist	kabut
+浏览	to browse; to skim	menjelajah; membaca sekilas
+离职	to leave one's job	berhenti kerja
+用力	to use one's strength; hard	mengerahkan tenaga; kuat-kuat
+相册	photo album	album foto
+相对	relative; relatively; to face each other	relatif; berhadapan
+有益	beneficial	bermanfaat
+有助于	to be helpful to; to help	membantu; berguna bagi
+唉	(a sigh) oh; alas	(helaan napas) ah; aduh
+哎	hey; oh (surprise, to get attention)	hei; lho (kaget, memanggil)
+陪伴	to keep someone company	menemani
+救护车	ambulance	ambulans
+久远	far back in time; remote	sudah sangat lama; jauh di masa lalu
+火锅	hot pot	hotpot
+货物	goods	barang dagangan
+讲述	to tell; to narrate	menceritakan
+降水	precipitation; rainfall	curah hujan
+样式	style; pattern	model; gaya
+外婆	grandmother (mother's mother)	nenek (dari pihak ibu)
+外形	external form; appearance	bentuk luar
+往返	to go there and back; round trip	pulang pergi
+运费	shipping cost; freight	ongkos kirim
+丢失	to lose	kehilangan
+欧洲	Europe	Eropa
+派出所	local police station	pos polisi setempat
+跑道	running track; runway	lintasan lari; landasan pacu
+合影	group photo; to take a photo together	foto bersama; berfoto bersama
+厚度	thickness	ketebalan
+猴子	monkey	monyet
+升温	to get warmer; to heat up	suhu naik; memanas
+非洲	Africa	Afrika
+行走	to walk	berjalan
+电商	e-commerce	niaga elektronik
+点心	light refreshments; dim sum	kudapan; dimsum
+点赞	to give a like	memberi suka (like)
+地理	geography	geografi
+便利店	convenience store	toko serba ada kecil; minimarket
+需	to need	perlu; membutuhkan
+超速	to exceed the speed limit	melebihi batas kecepatan
+车祸	traffic accident	kecelakaan lalu lintas
+车库	garage	garasi
+外公	grandfather (mother's father)	kakek (dari pihak ibu)
+住址	home address	alamat tempat tinggal
+迷路	to lose one's way	tersesat
+安全带	seat belt	sabuk pengaman
+熬夜	to stay up late	begadang
+浇	to water; to pour on	menyiram
+近年来	in recent years	dalam beberapa tahun terakhir
+谨慎	cautious; prudent	hati-hati; berhati-hati
+主食	staple food	makanan pokok
+住宿	accommodation; to stay overnight	penginapan; menginap
+姿势	posture; position	posisi tubuh; sikap badan
+食用	to eat; edible	dimakan; dapat dimakan
+试用	to try out; on trial	mencoba pakai; masa percobaan
+窄	narrow	sempit
+展出	to put on display	memamerkan
+路人	passer-by	orang lewat
+可行	feasible; workable	layak; dapat dijalankan
+空地	open ground; vacant lot	lahan kosong
+转交	to pass on (to someone else)	meneruskan (kepada orang lain)
+谈论	to talk about; to discuss	membicarakan
+弹性	elasticity; flexibility	kelenturan; fleksibilitas
+多余	unnecessary; surplus	tidak perlu; berlebih
+多元	diverse; pluralistic	beragam; majemuk
+动听	pleasant to listen to	merdu; enak didengar
+逗	to tease; to amuse; funny	menggoda; melucu; lucu
+竖	vertical; to set upright	tegak; mendirikan
+勤劳	hard-working	rajin bekerja
+基因	gene	gen
+传承	to pass down; heritage	mewariskan; warisan turun-temurun
+衰老	to age; old and weak	menua; tua dan lemah
+书画	calligraphy and painting	kaligrafi dan lukisan
+国情	the conditions of a country	keadaan suatu negara
+古人	people of ancient times	orang zaman dahulu
+点击	to click	mengeklik
+店铺	shop; store	toko; kedai
+微小	tiny; very small	sangat kecil
+恶劣	very bad; harsh	sangat buruk; keras
+耳环	earring	anting
+二氧化碳	carbon dioxide	karbon dioksida
+发愁	to worry; to be anxious	cemas; gelisah memikirkan
+清晰	clear; distinct	jelas; jernih
+主演	to play the lead; leading actor	berperan utama; pemeran utama
+前期	early stage	tahap awal
+前者	the former	yang pertama (disebut)
+睁	to open (the eyes)	membuka (mata)
+争吵	to quarrel	bertengkar
+正面	front side; positive; directly	sisi depan; positif; secara langsung
+结尾	ending	bagian akhir; penutup
+戒指	ring (for the finger)	cincin
+相连	to be connected	saling terhubung
+象棋	Chinese chess	catur Tiongkok
+香水	perfume	parfum
+向往	to yearn for; to look forward to	mendambakan
+现货	goods in stock	barang siap; stok tersedia
+实时	real time	waktu nyata; langsung
+时速	speed per hour	kecepatan per jam
+人工智能	artificial intelligence	kecerdasan buatan
+一帆风顺	plain sailing; everything goes smoothly	berjalan mulus tanpa hambatan
+疑惑	doubt; puzzled	keraguan; bingung
+求助	to ask for help	meminta bantuan
+预料	to expect; to foresee	memperkirakan; menduga
+运送	to transport; to carry	mengangkut
+定义	definition; to define	definisi; mendefinisikan
+定制	to make to order; customised	membuat sesuai pesanan
+低碳	low-carbon	rendah karbon
+地域	region; area	wilayah; daerah
+地质	geology	geologi
+栋	(measure word for buildings)	(kata bantu untuk gedung)
+旅途	journey; trip	perjalanan
+履行	to fulfil; to carry out (a duty, promise)	memenuhi; menjalankan (kewajiban, janji)
+录用	to hire; to take on	menerima bekerja; merekrut
+录制	to record (audio, video)	merekam (audio, video)
+马虎	careless; sloppy	ceroboh; asal-asalan
+有序	orderly	tertib; teratur
+声调	tone (of a syllable)	nada (suku kata)
+生命力	vitality	daya hidup
+生态	ecology	ekologi
+剩余	remainder; left over	sisa; tersisa
+审美	aesthetic sense; to appreciate beauty	rasa keindahan; menilai keindahan
+身心	body and mind	jiwa dan raga
+挫折	setback; frustration	kegagalan sementara; kemunduran
+才华	talent (in art, writing)	bakat (seni, sastra)
+采集	to gather; to collect	mengumpulkan; memungut
+财务	financial affairs	urusan keuangan
+财物	property; money and belongings	harta benda
+材质	material (what something is made of)	bahan (pembuat suatu benda)
+产出	output; to produce	hasil; menghasilkan
+产地	place of production	tempat asal produksi
+场次	number of showings; session	jumlah pertunjukan; sesi
+货车	lorry; goods vehicle	truk barang
+团圆	reunion (of a family)	berkumpul kembali (keluarga)
+图表	chart; diagram	bagan; grafik
+枕头	pillow	bantal
+阵雨	shower (of rain)	hujan sebentar
+嘿	hey	hei
+从未	never (before)	belum pernah
+从业	to work in (a trade)	bekerja di (suatu bidang)
+脆弱	fragile; frail	rapuh
+存储	to store (data); storage	menyimpan (data); penyimpanan
+喜事	happy event; wedding	peristiwa bahagia; pernikahan
+洗漱	to wash one's face and brush one's teeth	cuci muka dan gosok gigi
+习俗	custom	adat kebiasaan
+修订	to revise (a text)	merevisi (naskah)
+袖子	sleeve	lengan baju
+实话	the truth	kata yang sebenarnya
+动漫	animation and comics; anime	animasi dan komik; anime
+迈	to step; to stride	melangkah
+飘	to float (in the air); to flutter	melayang; berkibar
+漂	to float; to drift (on water)	mengapung; hanyut
+疲劳	tired; fatigue	lelah; kelelahan
+品尝	to taste; to sample	mencicipi
+启示	inspiration; lesson; to enlighten	ilham; pelajaran; memberi pencerahan
+求婚	to propose marriage	melamar (menikah)
+求救	to call for help	meminta pertolongan
+血型	blood group	golongan darah
+血压	blood pressure	tekanan darah
+运营	to operate; operations (of a business)	mengoperasikan; operasional (usaha)
+充实	full; rich (life); to enrich	berisi; kaya (hidup); memperkaya
+频率	frequency	frekuensi
+浏览器	browser	peramban
+流量	flow; traffic; mobile data	arus; lalu lintas; kuota data
+流入	to flow into	mengalir masuk
+理性	rational; reason	rasional; akal sehat
+台球	billiards	biliar
+烫	scalding hot; to burn; to iron; to perm	sangat panas; melepuh; menyetrika; mengeriting
+金属	metal	logam
+金子	gold	emas
+急切	eager; urgent	sangat ingin; mendesak
+插座	socket	stopkontak
+撤回	to withdraw; to recall	menarik kembali
+趁	while; to take advantage of (a moment)	selagi; memanfaatkan (saat)
+盛	to ladle; to fill (a bowl); to hold	menyendok; mengisi (mangkuk); memuat
+视觉	sense of sight; vision	indra penglihatan
+视力	eyesight	daya lihat
+时尚	fashion; fashionable	mode; bergaya
+借助	with the help of	dengan bantuan
+自律	self-discipline	disiplin diri
+字幕	subtitles	teks terjemahan (subtitle)
+肥胖	fat; obese	gemuk; obesitas
+飞速	at full speed; very fast	sangat cepat; pesat
+肥沃	fertile	subur
+肺炎	pneumonia	radang paru-paru
+粉	powder; pink; fan (of a star)	bubuk; merah muda; penggemar
+风力	wind force; wind power	kekuatan angin; tenaga angin
+青春期	puberty; adolescence	masa puber; masa remaja
+清淡	light (food, taste)	ringan; tidak berminyak (makanan, rasa)
+清扫	to sweep; to clean up	menyapu; membersihkan
+倾听	to listen attentively	mendengarkan dengan saksama
+以免	so as not to; lest	supaya tidak; agar jangan
+损坏	to damage	merusak; rusak
+损伤	to harm; injury	mencederai; cedera
+一阵	a burst; a spell; a while	sekejap; sesaat; beberapa lama
+遗址	ruins; historic site	situs peninggalan
+股市	stock market	pasar saham
+固体	solid	benda padat
+便捷	convenient and quick	praktis dan cepat
+筹备	to prepare; to arrange (an event)	mempersiapkan (acara)
+抽象	abstract	abstrak
+水稻	rice (the plant)	padi
+鼓舞	to inspire; to encourage	membangkitkan semangat
+海内外	at home and abroad	dalam dan luar negeri
+海岸	coast	pantai; pesisir
+海拔	height above sea level	ketinggian di atas permukaan laut
+欺骗	to deceive; to cheat	menipu
+可口	tasty	enak; sedap
+科目	subject (of study); account item	mata pelajaran; pos akun
+科普	popular science	sains populer
+同类	of the same kind	sejenis
+株	(measure word for plants)	(kata bantu untuk tanaman)
+砖	brick	batu bata
+庄稼	crops	tanaman pertanian
+淘气	naughty	nakal
+惩罚	to punish; punishment	menghukum; hukuman
+称呼	to call; form of address	memanggil; sebutan
+成千上万	thousands upon thousands	beribu-ribu; ribuan
+呈现	to show; to appear	menampilkan; tampak
+后退	to move back; to retreat	mundur
+后者	the latter	yang terakhir (disebut)
+钓鱼	to go fishing	memancing
+地道	authentic; genuine	asli; khas
+传染	to infect; to be contagious	menular; menulari
+传染病	infectious disease	penyakit menular
+要点	main point	pokok penting
+淘汰	to eliminate; to phase out	menyisihkan; menghapus dari peredaran
+特长	special skill; strong point	keahlian khusus
+观赏	to view and enjoy	menikmati dengan melihat
+官员	official	pejabat
+不得	must not; not allowed	tidak boleh
+得知	to learn of; to find out	mengetahui (kabar)
+气味	smell; odour	bau
+起源	origin; to originate	asal-usul; berasal
+气质	temperament; bearing	pembawaan; karisma
+棋子	chess piece	bidak catur
+曲	song; tune	lagu; melodi
+娶	to marry (a woman)	memperistri
+祖先	ancestor	leluhur
+体系	system (of ideas, rules)	sistem (gagasan, aturan)
+铜	copper	tembaga
+同伴	companion	teman seperjalanan; rekan
+通风	to ventilate; well-aired	mengalirkan udara; berventilasi
+当今	at present; nowadays	masa kini
+当面	face to face	secara langsung; di hadapan
+灰尘	dust	debu
+适度	moderate; to a proper degree	secukupnya; sedang
+湿度	humidity	kelembapan
+释放	to release; to set free	melepaskan; membebaskan
+感激	to feel grateful	sangat berterima kasih
+感染	to infect; to move (emotionally)	menginfeksi; menularkan (perasaan)
+干燥	dry	kering
+庞大	huge; enormous	sangat besar; raksasa
+密集	dense; crowded together	padat; rapat
+看重	to value; to think highly of	menghargai; mementingkan
+考古	archaeology	arkeologi
+卡片	card	kartu
+突发	to break out suddenly	terjadi tiba-tiba
+推测	to infer; to guess	menduga; memperkirakan
+至关重要	of the utmost importance	sangat penting
+制品	product (made of something)	produk (olahan)
+繁忙	busy	sibuk; padat
+中暑	to get heatstroke	terkena sengatan panas
+众所周知	as everyone knows	seperti diketahui semua orang
+重心	centre of gravity; main focus	titik berat; fokus utama
+中旬	the middle ten days of a month	pertengahan bulan (tanggal 11 sampai 20)
+州	state; prefecture	negara bagian; prefektur
+劳动力	labour force; worker	tenaga kerja
+心底	the bottom of one's heart	lubuk hati
+诗词	poetry (shi and ci)	puisi (shi dan ci)
+提取	to withdraw; to extract	mengambil; mengekstrak
+输送	to convey; to transport	menyalurkan; mengangkut
+引发	to trigger; to give rise to	memicu; menimbulkan
+婴儿	baby; infant	bayi
+就读	to attend (a school)	bersekolah di
+酒精	alcohol	alkohol
+舅舅	uncle (mother's brother)	paman (saudara laki-laki ibu)
+优异	outstanding; excellent	unggul; sangat baik
+余额	balance (of an account)	saldo
+原本	originally	semula; aslinya
+原材料	raw material	bahan baku
+远程	long-distance; remote	jarak jauh
+高端	high-end	kelas atas
+稿件	manuscript; contribution (to a paper)	naskah (kiriman)
+高新技术	new and high technology	teknologi tinggi dan baru
+称作	to be called	disebut sebagai
+持久	lasting	tahan lama; langgeng
+民俗	folk customs	adat rakyat
+民宿	guesthouse; homestay	penginapan rumahan
+民众	the people; the public	rakyat; khalayak
+景观	landscape; sight	lanskap; pemandangan
+精确	precise; exact	tepat; presisi
+秩序	order	ketertiban
+质疑	to question; to cast doubt on	mempertanyakan; meragukan
+职员	office worker; staff member	pegawai; karyawan
+吸取	to absorb; to draw (a lesson)	menyerap; memetik (pelajaran)
+短缺	shortage; to be short of	kekurangan
+对称	symmetrical	simetris
+对接	to link up; to connect with	menyambungkan; menghubungkan
+上进	to strive to improve	berusaha maju
+上述	above-mentioned	tersebut di atas
+免税	tax-free; duty-free	bebas pajak
+免疫	immunity; immune	kekebalan; kebal
+描绘	to depict; to portray	melukiskan; menggambarkan
+弥补	to make up for	menutupi (kekurangan); mengganti
+密度	density	kepadatan; massa jenis
+人行道	pavement; footpath	trotoar
+认知	cognition; to understand	kognisi; pemahaman
+蜜蜂	bee	lebah
+遥远	far away; distant	jauh sekali
+压缩	to compress; to cut down	memampatkan; mengurangi
+业	industry; line of business	industri; bidang usaha
+垂直	vertical; perpendicular	tegak lurus
+出境	to leave the country	keluar dari suatu negara
+出力	to put in effort	mengerahkan tenaga; ikut berusaha
+出示	to show (a document)	menunjukkan (dokumen)
+储蓄	savings; to save (money)	tabungan; menabung
+上旬	the first ten days of a month	awal bulan (tanggal 1 sampai 10)
+侄子	nephew (brother's son)	keponakan laki-laki (anak saudara laki-laki)
+彩虹	rainbow	pelangi
+新颖	new and original	baru dan orisinal
+胸	chest	dada
+难点	difficult point	bagian yang sulit
+南极洲	Antarctica	Antartika
+南美洲	South America	Amerika Selatan
+内涵	meaning; inner depth	makna; kedalaman isi
+兼职	part-time job; to work part-time	kerja paruh waktu
+贴近	to be close to	dekat dengan; mendekat
+听话	obedient	penurut
+听觉	sense of hearing	indra pendengaran
+打卡	to clock in; to check in (at a place)	absen masuk; menandai kunjungan
+拦	to block; to stop	menghalangi; mencegat
+栏	railing; column (in a form, paper)	pagar; kolom
+狼	wolf	serigala
+兰花	orchid	anggrek
+寿命	lifespan	umur; masa pakai
+手势	gesture	isyarat tangan
+首要	most important; first	paling utama
+媳妇	daughter-in-law; wife	menantu perempuan; istri
+心爱	beloved; treasured	tercinta; kesayangan
+趣味	interest; fun; taste	daya tarik; keasyikan; selera
+能源	energy (resources)	sumber energi
+念书	to study; to go to school	belajar; bersekolah
+年终	end of the year	akhir tahun
+全程	the whole journey; the whole course	sepanjang perjalanan; dari awal sampai akhir
+取代	to replace	menggantikan
+方方面面	every aspect	segala segi
+放飞	to let fly; to release (a bird, a kite)	menerbangkan; melepas terbang
+访谈	interview; to interview	wawancara; mewawancarai
+方位	direction; position	arah; letak
+方言	dialect	dialek
+反馈	feedback; to give feedback	umpan balik; memberi umpan balik
+之所以	the reason why	alasan mengapa
+大洋洲	Oceania	Oseania
+保暖	to keep warm	menjaga kehangatan
+报社	newspaper office	kantor surat kabar
+保修	guarantee to repair; warranty	garansi perbaikan
+保障	to guarantee; to safeguard	menjamin; jaminan
+悲观	pessimistic	pesimistis
+间隔	interval; gap	jarak; selang
+讲解	to explain	menjelaskan
+加倍	to double; doubly	melipatgandakan; berlipat
+家常	home-style; the daily life of a family	ala rumahan; urusan rumah sehari-hari
+灰心	to lose heart	putus asa; patah semangat
+抑制	to restrain; to inhibit	menahan; menghambat
+用餐	to have a meal	bersantap
+用功	hard-working (in study)	tekun belajar
+拥挤	crowded; to crowd	penuh sesak; berdesakan
+用人	to employ people; to choose people for a job	mempekerjakan orang; memilih orang untuk tugas
+模拟	to simulate; mock	menyimulasikan; tiruan
+摩托车	motorcycle	sepeda motor
+木材	timber; wood	kayu (bahan)
+目录	table of contents; catalogue	daftar isi; katalog
+母语	mother tongue	bahasa ibu
+阻挡	to block; to stop	menghalangi; membendung
+不宜	not suitable; not advisable	tidak cocok; tidak dianjurkan
+不已	endlessly; without stopping	tiada henti
+患	to suffer from (an illness)	menderita (penyakit)
+还原	to restore to the original state	memulihkan ke keadaan semula
+荣誉	honour	kehormatan
+柔软	soft	lembut; lunak
+入境	to enter a country	masuk ke suatu negara
+弱点	weak point	kelemahan
+入选	to be selected	terpilih
+热度	heat; popularity	tingkat panas; popularitas
+认错	to admit a mistake	mengakui kesalahan
+扑灭	to put out (a fire)	memadamkan (api)
+朴素	plain; simple	sederhana; bersahaja
+则	then; whereas; rule	maka; sedangkan; aturan
+粘	to stick; to glue	menempel; merekatkan
+占比	share; proportion	porsi; persentase
+退税	tax refund	pengembalian pajak
+拖延	to delay; to put off	menunda-nunda
+托运	to check in (luggage); to consign	menitipkan bagasi; mengirim lewat angkutan
+导师	supervisor; mentor	pembimbing; mentor
+激发	to arouse; to stimulate	membangkitkan; merangsang
+季军	third place	juara ketiga
+激励	to motivate; to encourage	memotivasi; menyemangati
+寂寞	lonely	kesepian
+性价比	value for money	nilai dibanding harga
+兴起	to rise; to spring up	bangkit; bermunculan
+新款	new model; new style	model baru
+信赖	to trust; to rely on	mempercayai; mengandalkan
+新媒体	new media	media baru
+图像	image; picture	gambar; citra
+歪	crooked; askew	miring; bengkok
+外表	outward appearance	penampilan luar
+外甥	nephew (sister's son)	keponakan laki-laki (anak saudara perempuan)
+文档	document; file	dokumen; berkas
+文具	stationery	alat tulis
+文科	the humanities	ilmu humaniora
+闻名	famous; well known	terkenal; tersohor
+温柔	gentle; tender	lembut; lemah lembut
+文物	cultural relic	benda peninggalan budaya
+添加	to add	menambahkan
+脂肪	fat (in the body, food)	lemak
+片刻	a moment	sejenak
+话筒	microphone	mikrofon
+滑行	to glide; to taxi (of a plane)	meluncur; bergerak di landasan
+滑雪	to ski; skiing	bermain ski
+化妆	to put on make-up	berdandan; merias wajah
+击败	to defeat	mengalahkan
+即便	even if	sekalipun
+养老院	home for the elderly	panti jompo
+鲨鱼	shark	ikan hiu
+编写	to write; to compile	menulis; menyusun
+变质	to go bad; to deteriorate	menjadi basi; berubah mutu
+极为	extremely	amat sangat
+技艺	skill; craftsmanship	keterampilan; kemahiran seni
+与其	rather than	daripada
+浴室	bathroom	kamar mandi
+欲望	desire	hasrat; keinginan
+工地	construction site	lokasi proyek bangunan
+当下	at present; at once	saat ini; seketika
+耽误	to delay; to hold up	menunda; menghambat
+负面	negative	negatif
+服用	to take (medicine)	meminum (obat)
+富裕	well-off; prosperous	makmur; berkecukupan
+赋予	to give; to endow with	memberikan; menganugerahkan
+步骤	step; procedure	langkah; tahapan
+元宵	the Lantern Festival; sweet rice dumplings	Festival Lampion; onde kuah ketan
+源于	to come from; to originate in	bersumber dari
+预定	to schedule; to fix in advance	menjadwalkan; menetapkan lebih dulu
+月光	moonlight	sinar bulan
+涌现	to emerge in large numbers	bermunculan
+自助	self-service	swalayan
+总计	total; to add up to	jumlah seluruhnya; berjumlah
+棕色	brown	warna cokelat
+粽子	sticky rice dumpling in leaves	bakcang
+走廊	corridor	koridor; lorong
+互助	to help each other	saling membantu
+嫁	(of a woman) to marry	menikah (bagi perempuan)
+美观	pleasing to the eye	indah dipandang
+眉毛	eyebrow	alis
+免	to exempt; to avoid; free of	membebaskan; menghindari; bebas dari
+面部	face	bagian wajah
+面粉	flour	tepung terigu
+限于	to be limited to	terbatas pada
+现存	existing; extant	yang masih ada
+限度	limit	batas
+相差	to differ	berselisih; berbeda
+相传	according to legend; to hand down	menurut cerita turun-temurun; menurunkan
+种地	to farm; to till the land	bertani; menggarap ladang
+众人	everybody; the crowd	semua orang; orang banyak
+摆放	to place; to arrange	meletakkan; menata
+拜年	to pay a New Year visit	berkunjung mengucapkan selamat tahun baru
+热议	to discuss heatedly	ramai dibicarakan
+日后	in the days to come	di kemudian hari
+日前	a few days ago	beberapa hari lalu
+日益	day by day; increasingly	kian hari kian
+减弱	to weaken	melemah
+艰辛	hardship; arduous	jerih payah; berat
+减压	to reduce pressure; to relieve stress	mengurangi tekanan; melepas stres
+坚硬	hard; solid	keras
+液体	liquid	cairan
+野外	the open country; the wild	alam terbuka
+北美洲	North America	Amerika Utara
+备用	spare; reserve	cadangan
+倍增	to double; to multiply	berlipat ganda
+本能	instinct	naluri
+经商	to be in business	berdagang; berbisnis
+精通	to be proficient in	menguasai; mahir
+精心	with great care	dengan sangat cermat
+惊讶	surprised; amazed	terkejut; heran
+精致	exquisite; delicate	indah dan halus
+颈椎	cervical vertebrae (the neck part of the spine)	tulang leher
+精准	accurate; precise	akurat; tepat sasaran
+制	system; to make	sistem; membuat
+订单	order (for goods)	pesanan
+订婚	to get engaged	bertunangan
+看似	to look as if; seemingly	tampaknya; sekilas terlihat
+看中	to take a fancy to; to choose	tertarik pada; memilih
+浓厚	thick; strong (interest, atmosphere)	pekat; kuat (minat, suasana)
+农田	farmland	lahan pertanian
+菊花	chrysanthemum	bunga krisan
+出游	to go on a trip	bepergian berwisata
+瓷器	porcelain; china	porselen
+郊外	the outskirts; the countryside near a city	pinggiran kota
+较为	comparatively; rather	relatif; agak
+大幅	by a wide margin; sharply	secara besar-besaran; tajam
+传授	to pass on (knowledge, skill)	mengajarkan; menurunkan (ilmu)
+长辈	elder; senior member of a family	orang yang lebih tua; sesepuh
+账单	bill	tagihan
+粘贴	to paste; to stick	menempelkan; merekatkan
+崭新	brand new	baru sekali
+抛	to throw; to toss; to leave behind	melempar; meninggalkan
+佩服	to admire	kagum; salut
+土壤	soil	tanah
+打仗	to fight a battle; to go to war	berperang
+灯笼	lantern	lampion
+招待	to receive (guests); to entertain	menjamu; menerima tamu
+照明	lighting; to light up	penerangan; menerangi
+招收	to recruit; to enrol	merekrut; menerima (siswa)
+打交道	to deal with; to have dealings with	berurusan dengan
+大臣	minister (of a monarchy)	menteri (kerajaan)
+大吃一惊	to be greatly surprised	sangat terkejut
+大地	the earth; the land	bumi; daratan
+周边	surrounding area	daerah sekitar
+周到	thoughtful; attentive to every detail	saksama; penuh perhatian
+聚集	to gather; to assemble	berkumpul; menghimpun
+海面	surface of the sea	permukaan laut
+海域	sea area	kawasan laut
+寒冬	cold winter	musim dingin yang beku
+罕见	rare; seldom seen	langka; jarang ada
+旱灾	drought	bencana kekeringan
+毫不	not at all	sama sekali tidak
+毫无	to have none at all	sama sekali tanpa
+好不	how very; so	alangkah; betapa
+建筑物	building; structure	bangunan
+焦虑	anxious; anxiety	cemas; kecemasan
+角落	corner	sudut; pojok
+交谈	to talk with each other	bercakap-cakap
+砍	to chop; to cut down	menebang; memotong
+融化	to melt	mencair
+容量	capacity	kapasitas; daya tampung
+版本	version; edition	versi; edisi
+棒球	baseball	bisbol
+水流	current; flow of water	arus air
+水面	surface of the water	permukaan air
+书籍	books	buku-buku
+树立	to set up; to establish (an example, an idea)	menegakkan; membangun (teladan, gagasan)
+书面	written; in writing	tertulis
+瞬间	instant; moment	sekejap
+蚂蚁	ant	semut
+项链	necklace	kalung
+割	to cut (with a knife)	memotong; mengiris
+勉强	reluctant; barely; to force	terpaksa; pas-pasan; memaksakan
+命名	to name	memberi nama
+名气	fame; reputation	ketenaran
+主播	anchor; live-stream host	penyiar; pembawa siaran langsung
+诸多	a great many	banyak sekali
+乐器	musical instrument	alat musik
+排放	to discharge; emission	membuang; emisi
+排练	to rehearse	berlatih (pertunjukan); gladi
+反思	to reflect on; to think back over	merenungkan kembali
+发育	to grow; development (of the body)	tumbuh kembang
+改编	to adapt (a work)	mengadaptasi (karya)
+法定	legal; set by law	sah menurut hukum
+发光	to give off light; to shine	bercahaya
+透过	through; to pass through	melalui; menembus
+炎热	scorching hot	panas terik
+研讨	to study and discuss	mengkaji dan membahas
+炎症	inflammation	peradangan
+验证	to verify; to test	memverifikasi; menguji
+拐弯	to turn a corner	berbelok
+罐	jar; pot; tin	stoples; guci; kaleng
+深夜	late at night	larut malam
+摄像头	camera (on a device); webcam	kamera (perangkat); kamera web
+识别	to identify; to recognise	mengenali; mengidentifikasi
+叙述	to narrate; to recount	menuturkan
+淹	to flood; to drown	menggenangi; menenggelamkan
+痒	itchy; to itch	gatal
+不适	unwell; uncomfortable	tidak enak badan
+剧烈	violent; severe	hebat; keras
+均匀	even; uniform	merata
+局限	limitation; to confine	keterbatasan; membatasi
+开启	to open; to start	membuka; memulai
+蛋白质	protein	protein
+捧	to hold in both hands	memegang dengan kedua tangan
+碰撞	to collide; collision	bertabrakan; benturan
+高超	superb (skill)	sangat tinggi (kemahiran)
+奖牌	medal	medali
+奖品	prize	hadiah
+简化	to simplify	menyederhanakan
+严寒	severe cold	dingin yang menusuk
+严禁	to forbid strictly	melarang keras
+淹没	to submerge; to drown out	menenggelamkan; menutupi
+辅导	to tutor; to coach	membimbing; memberi les
+覆盖	to cover	menutupi; mencakup
+科幻	science fiction	fiksi ilmiah
+人均	per person; per capita	per orang; per kapita
+人山人海	a sea of people; huge crowds	lautan manusia
+人事	personnel matters	urusan kepegawaian
+人为	man-made; caused by people	buatan manusia; akibat ulah manusia
+进而	and then; going a step further	lalu; selanjutnya
+进度	progress; pace of work	kemajuan (pekerjaan)
+率	rate	tingkat; angka
+路程	distance travelled; journey	jarak tempuh; perjalanan
+旅程	journey; itinerary	perjalanan; rute wisata
+路况	road conditions	kondisi jalan
+撒	to scatter; to sprinkle	menaburkan
+赛事	competition; sporting event	pertandingan; ajang lomba
+散发	to give off; to distribute	mengeluarkan (bau); menyebarkan
+嗓子	throat; voice	tenggorokan; suara
+扫描	to scan	memindai
+好感	good impression; liking	kesan baik; rasa suka
+好客	hospitable	ramah kepada tamu
+望	to look into the distance; to hope	memandang jauh; berharap
+枯燥	dull; dry	kering; membosankan
+来临	to arrive; to approach	tiba; datang
+小气	stingy; petty	pelit; picik
+效应	effect	efek
+下线	to go offline; to come off the production line	keluar dari jaringan; selesai diproduksi
+下旬	the last ten days of a month	akhir bulan (tanggal 21 dan seterusnya)
+一系列	a series of	serangkaian
+一一	one by one	satu per satu
+易于	easy to	mudah untuk
+概率	probability	peluang; probabilitas
+尴尬	awkward; embarrassed	canggung; serba salah
+夸	to praise; to exaggerate	memuji; membesar-besarkan
+快捷	quick; fast	cepat dan praktis
+夸奖	to praise	memuji
+款	(measure word for models, styles); sum of money	(kata bantu untuk model, gaya); sejumlah uang
+款式	style; design	model; desain
+常温	room temperature	suhu ruang
+畅销	to sell well	laris
+朝代	dynasty	dinasti
+麦克风	microphone	mikrofon
+冒险	to take a risk; adventure	mengambil risiko; petualangan
+其间	during that time	selama waktu itu
+姨	aunt (mother's sister)	bibi (saudara perempuan ibu)
+益处	benefit	manfaat
+未	not yet	belum
+未成年人	minor (person under age)	anak di bawah umur
+轮流	to take turns	bergiliran
+论坛	forum	forum
+落地	to land; to be put into practice	mendarat; terwujud dalam praktik
+播种	to sow	menabur benih
+脖子	neck	leher
+晾	to dry in the air	menjemur; mengangin-anginkan
+两极	the two poles; two extremes	kedua kutub; dua ekstrem
+链接	link	tautan
+联网	to connect to a network	terhubung ke jaringan
+后代	later generations; descendants	generasi penerus; keturunan
+后期	later stage	tahap akhir
+后人	later generations	orang-orang di kemudian hari
+家家户户	every household	setiap rumah tangga
+加剧	to intensify; to get worse	kian parah; memperparah
+家居	home; home furnishings	rumah tangga; perlengkapan rumah
+肩膀	shoulder	bahu
+力度	strength; intensity	kekuatan; intensitas
+历经	to go through; to experience	melewati; mengalami
+理科	the sciences (as a field of study)	ilmu eksakta
+淋	to get drenched; to pour on	kehujanan; menyiram
+凌晨	the small hours; before dawn	dini hari
+历年	over the years; past years	dari tahun ke tahun; tahun-tahun lalu
+理念	idea; philosophy	gagasan; prinsip
+刹车	to brake; brakes	mengerem; rem
+筛选	to screen; to select	menyaring; menyeleksi
+山顶	mountain top	puncak gunung
+痕迹	trace; mark	bekas; jejak
+白白	in vain; for nothing	sia-sia; cuma-cuma
+塑造	to shape; to portray	membentuk; menggambarkan (tokoh)
+物体	object; body (in physics)	benda
+风雨	wind and rain; hardships	angin dan hujan; cobaan hidup
+分级	to grade; to classify by level	membagi menurut tingkat
+分期	by stages; in instalments	bertahap; mencicil
+搜集	to collect; to gather	mengumpulkan; menghimpun
+糖果	sweets; candy	permen
+汤圆	sweet glutinous rice balls in soup	onde kuah ketan
+滑冰	to skate; ice skating	bermain seluncur es
+花朵	flower; blossom	bunga; kuntum
+怀	bosom; to cherish; to be pregnant with	dada; menyimpan (rasa); mengandung
+加重	to make heavier; to get more serious	memberatkan; bertambah parah
+老鼠	mouse; rat	tikus
+雷	thunder	guntur
+类别	category	kategori; golongan
+乐于	to be happy to	dengan senang hati
+粒	grain; (measure word for small round things)	butir; (kata bantu untuk benda kecil bulat)
+衣食住行	clothing, food, housing and transport: the basics of life	sandang, pangan, papan, dan transportasi
+穿过	to pass through; to cross	melintasi; menembus
+在意	to care about; to mind	memedulikan; ambil hati
+赞同	to agree with; to approve of	setuju; mendukung
+噪声	noise	kebisingan
+妨碍	to hinder; to get in the way of	menghalangi; mengganggu
+革命	revolution	revolusi
+跟踪	to track; to follow	melacak; membuntuti
+引入	to introduce; to bring in	memperkenalkan; memasukkan
+饮用水	drinking water	air minum
+起初	at first	pada awalnya
+假设	to suppose; hypothesis	mengandaikan; hipotesis
+怀孕	to be pregnant	hamil
+书写	to write (by hand)	menulis (dengan tangan)
+数字化	digitalisation; to digitise	digitalisasi; mendigitalkan
+思路	line of thought	alur pikiran
+思念	to miss; to long for	merindukan
+艘	(measure word for ships)	(kata bantu untuk kapal)
+胃口	appetite	selera makan
+围棋	the game of Go	permainan Go (weiqi)
+委屈	to feel wronged; grievance	merasa diperlakukan tidak adil
+归还	to return (something borrowed)	mengembalikan
+规矩	rules; manners; well-behaved	aturan; tata krama; tertib
+贵重	valuable; precious	berharga
+古迹	historic site	situs bersejarah
+棍	stick; rod	tongkat
+国宝	national treasure	harta nasional
+文献	literature; documents (for study)	kepustakaan; dokumen
+乌龟	tortoise; turtle	kura-kura
+氛围	atmosphere	suasana
+勇于	to have the courage to	berani untuk
+优化	to optimise	mengoptimalkan
+有机	organic	organik
+有劲	strong; full of energy	bertenaga; bersemangat
+由来	origin	asal mula
+犹如	just like; as if	bagaikan
+榜样	role model; example	teladan
+伴随	to accompany; to go along with	menyertai
+保管	to take care of; to keep safe	menyimpan; menjaga
+饥饿	hunger; starving	kelaparan
+解答	to answer; to solve	menjawab; memecahkan
+解读	to interpret; to read into	menafsirkan
+昂贵	expensive; costly	mahal
+案例	case; example	kasus; contoh kasus
+心目	mind; mind's eye	benak; pandangan batin
+新能源	new energy	energi baru
+流程	process; workflow	alur kerja; proses
+功效	effect; efficacy	khasiat
+工序	working procedure; step in production	tahap pengerjaan
+公益	public welfare; charity	kepentingan umum; amal
+匆匆	in a hurry	tergesa-gesa
+匆忙	hasty; hurried	terburu-buru
+顿时	at once; immediately	seketika
+躲避	to hide from; to avoid	menghindar; bersembunyi dari
+多才多艺	multi-talented	serba bisa
+多亏	thanks to; luckily	berkat; untung saja
+味觉	sense of taste	indra pengecap
+千家万户	countless households	ribuan rumah tangga
+专科	specialised subject; junior college	bidang khusus; diploma kejuruan
+专注	to concentrate; focused	memusatkan perhatian; fokus
+恐惧	fear; dread	ketakutan
+空闲	free time; idle	waktu luang; menganggur
+口感	texture; how food feels in the mouth	rasa di mulut; tekstur makanan
+口腔	mouth; oral cavity	rongga mulut
+口头	oral; spoken	lisan
+嘲笑	to laugh at; to mock	mengejek; menertawakan
+干旱	drought; dry (climate)	kekeringan; kering
+夸张	to exaggerate; exaggerated	membesar-besarkan; berlebihan
+亏损	loss; to make a loss	kerugian; merugi
+万物	all things; all creatures	segala sesuatu; segala makhluk
+辣椒	chilli	cabai
+携带	to carry; to bring along	membawa serta
+下功夫	to put in time and effort	mencurahkan usaha
+下单	to place an order	memesan (barang)
+夏令营	summer camp	perkemahan musim panas
+限	limit; to limit	batas; membatasi
+厂家	manufacturer	pabrikan
+路面	road surface	permukaan jalan
+婚姻	marriage	pernikahan
+货币	currency; money	mata uang
+事务	affairs; work	urusan; pekerjaan
+事项	item; matter	hal; pokok
+适宜	suitable; appropriate	cocok; layak
+实质	essence; substance	hakikat; inti
+狮子	lion	singa
+手臂	arm	lengan

@@ -1,7 +1,7 @@
 """Builds syllabus_data.js: the HSK 3.0 syllabus in numbers for the resources page of the Exam tab.
 
 Source: the level syllabus PDFs of chinesemocktest.com (an independent site that compiles the syllabus of the new HSK).
-Only facts go into Nadaku: how many words, characters, topics, tasks and grammar points a level adds, the names of the
+Only facts go into Nadaku: how many words, characters (to recognise and to write by hand), topics, tasks and grammar points a level adds, the names of the
 topic areas, the grammar points of HSK 6, and which words of the list are not in Nadaku's decks yet (word and pinyin).
 Explanations and example sentences of the PDFs are not copied; the page links to the PDFs.
 
@@ -23,11 +23,27 @@ PDF_URL = "https://chinesemocktest.com/public/pdf/new-hsk{level}-syllabus.pdf"
 LEVELS = ["1", "2", "3", "4", "5", "6", "7-9"]
 
 # Rows of the tables in each PDF, counted once by hand from the extracted tables: (topics, tasks, grammar points,
-# characters). The number of vocabulary entries is counted from the PDF on every build.
+# rows of the character table). The number of vocabulary entries is counted from the PDF on every build.
 COUNTS = {
     "1": (30, 59, 70, 246), "2": (34, 76, 78, 225), "3": (54, 109, 96, 434), "4": (77, 139, 95, 591),
     "5": (72, 109, 70, 581), "6": (68, 97, 50, 563), "7-9": (92, 89, 134, 1648),
 }
+
+# Misprints of the PDFs, set right here: (word, pinyin as printed) -> pinyin.
+PINYIN_FIX = {
+    ("线上", "xiàshàng"): "xiànshàng",
+    ("计划", "jìhuá"): "jìhuà",
+    ("重量", "zhòngliáng"): "zhòngliàng",
+    ("学位", "xuèwèi"): "xuéwèi",
+}
+
+# The character table of a PDF holds two lists of the syllabus one after the other, without a heading between them:
+# the characters to recognise (认读字) and the characters to write by hand (书写字). Per level: (characters to
+# recognise, how many of those are also on a handwriting list). HSK 1 and 2 share one handwriting list of 100
+# characters: 95 of them are HSK 1 characters and 5 are HSK 2 characters. Compared character by character with the
+# official syllabus (中文水平考试HSK考试大纲, November 2025) on 2026-12-12: every list is the same.
+# scripts/build_syllabus_lists.py splits the table and fails when these numbers do not come out.
+CHARS = {"1": (246, 95), "2": (125, 5), "3": (284, 150), "4": (441, 150), "5": (431, 150), "6": (413, 150), "7-9": (1148, 500)}
 
 # Topic areas of each level: first level of the topic table and the second-level names under it.
 TOPICS = {
@@ -247,9 +263,10 @@ def build():
     levels = {}
     for level in LEVELS:
         entries = vocabulary(level)
-        topics, tasks, grammar, characters = COUNTS[level]
+        topics, tasks, grammar, _character_rows = COUNTS[level]
+        recognise, write = CHARS[level]
         data = {
-            "words": len(entries), "chars": characters, "topics": topics, "tasks": tasks, "grammar": grammar,
+            "words": len(entries), "chars": recognise, "write": write, "topics": topics, "tasks": tasks, "grammar": grammar,
             "areas": TOPICS[level], "groups": GRAMMAR_GROUPS[level],
         }
         if sum(count for _name, count in GRAMMAR_GROUPS[level]) != grammar:
@@ -257,7 +274,8 @@ def build():
         if level != "7-9":  # Nadaku's decks stop at HSK 6
             unique = {}
             for word, pinyin in entries:
-                unique.setdefault(re.sub(r"\d+$", "", word).strip(), pinyin)
+                word = re.sub(r"\d+$", "", word).strip()
+                unique.setdefault(word, PINYIN_FIX.get((word, pinyin), pinyin))
             missing = [[word, pinyin] for word, pinyin in unique.items() if not (forms(word) & nadaku)]
             data.update({"unique": len(unique), "have": len(unique) - len(missing), "missing": missing})
         levels[level] = data

@@ -35,7 +35,7 @@ SEED = """
   state.examDate = `${day.getFullYear()}-${String(day.getMonth() + 1).padStart(2, "0")}-${String(day.getDate()).padStart(2, "0")}`;
 }
 """
-PAGES = ["home", "sprint", "exam", "exam/guide", "exam/course", "exam/course/4", "exam/answers", "exam/mistakes", "exam/hskk-course", "exam/hskk-course/advanced/1", "exam/hskk-course/h6", "exam/hskk-course/h6/2", "exam/hskk-course/h3", "exam/hskk-course/h4/2",
+PAGES = ["home", "sprint", "skills/1", "skills/4", "skills/7", "skills/9", "skills/10", "skills/11", "exam", "exam/guide", "exam/course", "exam/course/4", "exam/answers", "exam/mistakes", "exam/hskk-course", "exam/hskk-course/advanced/1", "exam/hskk-course/h6", "exam/hskk-course/h6/2", "exam/hskk-course/h3", "exam/hskk-course/h4/2",
          "exam/resources", "exam/resources/4", "exam/resources/7-9",
          "exam/syllabus/6", "exam/syllabus/6/chars", "exam/syllabus/6/grammar", "exam/syllabus/6/topics", "exam/syllabus/6/tasks", "exam/syllabus/7-9/words/3", "exam/cards/6", "exam/cards/7-9", "exam/level", "practice", "me", "course", "course/l1", "course/l4", "course/l5", "course/l7b"]
 

@@ -1003,7 +1003,7 @@ const TABS = [
 // Which tab is lit on a screen that is not a tab itself.
 const TAB_OF = {
   learn: "vocab", review: "vocab",
-  sprint: "practice", tones: "practice", write: "practice", talk: "practice", indo: "practice",
+  skills: "practice", sprint: "practice", tones: "practice", write: "practice", talk: "practice", indo: "practice",
   course: "exam",
   stats: "me", versions: "me",
 };
@@ -1116,6 +1116,7 @@ async function updateArrived(newestOf = newestVersion, apply = applyUpdateWhenSa
 }
 
 function route() {
+  stopSix();
   if (applyUpdateWhenSafe()) {
     return;
   }
@@ -1130,6 +1131,7 @@ function route() {
     talk: renderTalk,
     exam: renderExam,
     practice: renderPractice,
+    skills: renderSix,
     sprint: renderSprint,
     me: renderSettings,
     stats: renderStats,
@@ -1290,7 +1292,7 @@ function mascotSay(mood, text, size = 64) {
 
 // ---------- Continue: what is unfinished, one press away (Home and Practice) ----------
 // The version shown in Profile. The newest entry of versions.json must carry the same number (a self-test checks it).
-const APP_VERSION = "53";
+const APP_VERSION = "54";
 const CONTINUE_TEXT = {
   id: {
     title: "Lanjutkan dari terakhir", go: "Lanjutkan", course: "Kursus HSK 6",
@@ -1569,6 +1571,7 @@ function renderHome() {
   view.innerHTML = `
     <div class="row page-head"><h1>${t("greeting")}</h1>
       ${sprintLink()}</div>
+    ${state.level === 6 ? sixLinks() : ""}
     <div class="home-grid">
     <div class="home-main">${continueCardHtml()}
       ${continueItems().length ? `<details class="hub-fold"><summary>${gt("planTitle")}</summary>${guideCardHtml(now)}</details>` : guideCardHtml(now)}
@@ -1630,6 +1633,7 @@ function renderPractice() {
   const openMistakeCount = typeof mistakeCounts === "function" ? mistakeCounts().open : 0;
   view.innerHTML = `
     <h1>${t("practice")}</h1>
+    ${state.level === 6 ? sixLinks() : ""}
     ${sprintLink()}
     ${openMistakeCount ? `<a class="menu-item practice-fix" href="#exam/mistakes">${icon("review", 18)} <b>${et("mbTitle")}</b><small>${openMistakeCount} ${et("mbOpen")}</small> ${icon("arrow", 16)}</a>` : ""}
     <h2 class="h3">${sprintText("Pilih keterampilan", "Choose a skill")}</h2>

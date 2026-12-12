@@ -2,6 +2,15 @@
   "note": "Built from the commit subjects and pull request titles of juw12/nadaku. It starts at v4, the first commit in the repository.",
   "releases": [
     {
+      "version": "54",
+      "date": "2026-12-12",
+      "title": "HSK 6 and HSKK side by side",
+      "changes": [
+        "Home, Practice and Exam now show Listening, Reading, Writing and HSKK together at level 6. Eleven short drills stay separate from saved mock exams.",
+        "Listen with replay and transcripts, check answers with explanations, compare written drafts and practise speaking with a timer and four original story panels. Open answers are self-checked."
+      ]
+    },
+    {
       "version": "53",
       "date": "2026-12-12",
       "title": "Quick sprint and a simpler exam desk (#44)",

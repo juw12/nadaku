@@ -6081,7 +6081,7 @@
     const sameText49 = Object.keys(SYL_TEXT.en).filter((key) => SYL_TEXT.en[key].length > 12 && SYL_TEXT.en[key] === SYL_TEXT.id[key]);
     check("Syllabus browser and flashcards: both read in Indonesian (titles, buttons, counts with Indonesian digits, the meaning of a new word, the explanations of the HSK 6 grammar), and every text exists in both languages",
       idCardsOk49 && idCard49.yes === "Tahu" && idCard49.no === "Belum tahu" && idCard49.answer.includes("mahal") && idCard49.answer.includes("baru") && idCard49.pos === "Kartu 2 dari 1.809"
-      && idCard49.pools === "Untuk dipelajari|Hanya yang belum tahu|Semua" && idCard49.progress === "Kamu tahu 0 dari 1.809 kata HSK 6 (0%)."
+      && idCard49.pools === "Untuk dipelajari|Belum ditandai|Hanya yang belum tahu|Semua" && idCard49.progress === "Kamu tahu 0 dari 1.809 kata HSK 6 (0%)."
       && idListOk49 && idList49.kinds === "Kata 1.809|Aksara 413|Tata bahasa 50|Topik 68|Tugas 97" && idList49.first.length > 5 && idList49.first !== grammar49.first && idList49.cards === "Kartu kata HSK 6"
       && textGaps49.length === 0 && sameText49.length === 0 && Object.keys(SYL_TEXT.en).length >= 85,
       `${JSON.stringify(idCard49)} ${JSON.stringify(idList49)} ${textGaps49.join(", ")} ${sameText49.join(", ")} ${Object.keys(SYL_TEXT.en).length}`);
@@ -6131,6 +6131,142 @@
     location.hash = "exam";
     route();
     await wait49(() => view.querySelector(".hskk-card"));
+  }
+
+  // ---------- v50: "My word score" (#exam/level) and the flashcards of the words without a mark ----------
+  {
+    const keep50 = JSON.stringify(state);
+    const wait50 = async (ready, limit = 6000) => {
+      for (let waited = 0; !ready() && waited < limit; waited += 50) {
+        await new Promise((resolve) => setTimeout(resolve, 50));
+      }
+      return Boolean(ready());
+    };
+    const go50 = async (hash, ready) => {
+      const target = `#${hash}`;
+      if (location.hash !== target) {
+        await new Promise((resolve) => {
+          const done = () => {
+            window.removeEventListener("hashchange", done);
+            resolve();
+          };
+          window.addEventListener("hashchange", done);
+          setTimeout(done, 3000);
+          location.hash = target;
+        });
+      }
+      route();
+      return wait50(ready);
+    };
+    const text50 = (selector) => (view.querySelector(selector) || { textContent: "" }).textContent.replace(/\s+/g, " ").trim();
+    const states50 = () => [...view.querySelectorAll("[data-lvl-state]")].map((el) => el.dataset.lvlState[0]).join("");
+    const words50 = (key) => SYLLABUS_LISTS[key].words.map((row) => row[0]);
+    // The marks of a level: the first `known` words known, the next `unknown` words not known, the rest without a mark.
+    const mark50 = (key, known, unknown = 0) => {
+      const words = words50(key);
+      state.syl = state.syl || {};
+      state.syl[key] = { known: words.slice(0, known).join(" "), unknown: words.slice(known, known + unknown).join(" ") };
+    };
+    const drawn50 = () => {
+      renderMyLevel();
+      const el = document.getElementById("lvl-verdict");
+      return { verdict: text50("#lvl-verdict"), sure: el.dataset.sure, possible: el.dataset.possible, why: text50("#lvl-why"), six: text50("#lvl-six"), all: text50("#lvl-all"), next: text50("#lvl-next"), states: states50() };
+    };
+    state.lang = "en";
+    delete state.syl;
+    delete state.sylOpt;
+    await loadSyllabusPages();
+    sylDeck = null;
+
+    // 1. No marks at all.
+    const pageOk50 = await go50("exam/level", () => document.getElementById("lvl-list"));
+    const empty50 = drawn50();
+    const rows50 = view.querySelectorAll("#lvl-list > li").length;
+    check("My word score: the page #exam/level lists the seven levels with their 11,068 words (5,463 up to HSK 6); with no marks nothing is called unknown: the level is not settled, anything up to HSK 7–9 is possible, and the next step is HSK 1",
+      pageOk50 && rows50 === 7 && empty50.sure === "0" && empty50.possible === "7" && empty50.verdict === "Not settled yet: anything up to HSK 7–9 is possible."
+      && empty50.why === "11,068 words up to HSK 7–9 have no mark yet. Mark them to narrow this down."
+      && empty50.six === "HSK 1 to 6: 0 of 5,463 words known (0%)" && empty50.all === "All levels: 0 of 11,068 words known (0%)"
+      && empty50.next === "Next step: HSK 1: 300 words are not marked. You need 240 more known words to reach it." && empty50.states === "ooooooo",
+      JSON.stringify(empty50));
+
+    // 2. The rule: 80% of a level and of every level below it.
+    mark50("1", 300);
+    mark50("2", 162, 40);
+    mark50("3", 300, 206);
+    const two50 = drawn50();
+    mark50("2", 161, 41);
+    const one50 = drawn50();
+    mark50("2", 162, 40);
+    mark50("3", 300);
+    const range50 = drawn50();
+    mark50("3", 0, 102);
+    const capped50 = drawn50();
+    check("My word score: a level is reached with 80% of its words known and every level below it reached (162 of the 202 words of HSK 2 reach it, 161 do not); words marked 'don't know' close a level, words without a mark only leave it open, so the page says 'at least' and 'at most'",
+      two50.verdict === "Your marks reach HSK 2." && two50.sure === "2" && two50.possible === "2" && two50.states === "rrmmmmm" && two50.why === ""
+      && two50.six === "HSK 1 to 6: 762 of 5,463 words known (13%)" && two50.all === "All levels: 762 of 11,068 words known (6%)"
+      && two50.next === "Next step: HSK 3: every word is marked, and 105 more known words are needed to reach it. Learn the words you don't know."
+      && one50.verdict === "Your marks reach HSK 1." && one50.states === "rmmmmmm"
+      && range50.verdict === "At least HSK 2, at most HSK 7–9." && range50.states === "rrooooo" && range50.why === "10,266 words up to HSK 7–9 have no mark yet. Mark them to narrow this down."
+      && range50.next === "Next step: HSK 3: 206 words are not marked. You need 105 more known words to reach it."
+      && capped50.verdict === "Your marks reach HSK 2." && capped50.states === "rrmmmmm",
+      `${JSON.stringify(two50)} ${JSON.stringify(one50)} ${JSON.stringify(range50)} ${JSON.stringify(capped50)}`);
+
+    // 3. From a level's row to the cards of its unmarked words.
+    mark50("3", 300, 6);
+    renderMyLevel();
+    const button50 = text50('[data-lvl-check="3"]');
+    const againButton50 = text50('[data-lvl-again="3"]');
+    view.querySelector('[data-lvl-check="3"]').click();
+    route();
+    const cardsOk50 = await wait50(() => location.hash === "#exam/cards/3" && document.getElementById("syl-card") && sylDeck && sylDeck.key === "3");
+    const marks50 = sylMarks("3");
+    const queue50 = (sylDeck ? sylDeck.queue : []).map((index) => SYLLABUS_LISTS["3"].words[index][0]);
+    const unmarked50 = queue50.every((word) => !marks50.has(word));
+    const pools50 = [...view.querySelectorAll("[data-syl-pool]")].map((el) => el.textContent.trim()).join("|");
+    const poolOn50 = (view.querySelector("[data-syl-pool].on") || { dataset: {} }).dataset.sylPool;
+    const firstWord50 = text50("#syl-word");
+    document.getElementById("syl-yes").click();
+    const afterYes50 = { known: sylCounts("3").known, pos: text50("#syl-pos"), link: (document.getElementById("syl-score") || { getAttribute: () => "" }).getAttribute("href") };
+    mark50("3", 300, 206);
+    sylStartDeck("3");
+    renderSyllabusCards();
+    const allMarked50 = text50("#syl-empty");
+    state.lang = "id";
+    renderSyllabusCards();
+    const idPools50 = [...view.querySelectorAll("[data-syl-pool]")].map((el) => el.textContent.trim()).join("|");
+    state.lang = "en";
+    check("My word score: 'Check the 200 not marked' opens the flashcards of that level with the new choice 'Not marked', which holds exactly the words without a mark; answering 'Know' raises the count, the cards page links back to the score, and when every word has a mark the cards say so",
+      button50 === "Check the 200 not marked" && againButton50 === "Go through the 6 I don't know" && cardsOk50 && poolOn50 === "unseen" && queue50.length === 200 && unmarked50
+      && pools50 === "To learn|Not marked|Don't know only|All" && idPools50 === "Untuk dipelajari|Belum ditandai|Hanya yang belum tahu|Semua"
+      && firstWord50 === queue50[0] && afterYes50.known === 301 && afterYes50.pos === "Card 2 of 200" && afterYes50.link === "#exam/level"
+      && allMarked50 === "Every word of this level has a mark.",
+      `${button50} | ${againButton50} | ${cardsOk50} ${poolOn50} ${queue50.length} ${unmarked50} | ${pools50} | ${idPools50} | ${firstWord50} ${JSON.stringify(afterYes50)} | ${allMarked50}`);
+
+    // 4. Indonesian, the way in from the Exam page, the offline cache.
+    state.lang = "id";
+    mark50("3", 300);
+    const idOk50 = await go50("exam/level", () => document.getElementById("lvl-list"));
+    const id50 = drawn50();
+    const idTitle50 = text50("h1");
+    state.lang = "en";
+    const chipOk50 = await go50("exam", () => document.getElementById("jump-level"));
+    const chip50 = `${document.getElementById("jump-level").getAttribute("href")} ${text50("#jump-level")} ${EXAM_TEXT.id.jumpLevel}`;
+    const worker50 = await (await fetch("sw.js")).text();
+    const cached50 = (worker50.match(/const CORE_FILES = \[([\s\S]*?)\];/) || ["", ""])[1];
+    const there50 = (await fetch("exam_level.js")).ok;
+    const missing50 = Object.keys(LVL_TEXT.en).filter((key) => !LVL_TEXT.id[key] || LVL_TEXT.id[key] === LVL_TEXT.en[key]).filter((key) => key !== "exact");
+    check("My word score: the page is in Indonesian too ('Skor kataku', every sentence translated), the Exam page has the chip 'My word score' ('Skor kataku'), and the page's file is in the offline cache list and can be fetched",
+      idOk50 && idTitle50 === "Skor kataku" && id50.verdict === "Paling rendah HSK 2, paling tinggi HSK 7–9." && id50.six === "HSK 1 sampai 6: 762 dari 5.463 kata sudah tahu (13%)"
+      && id50.next === "Langkah berikutnya: HSK 3: 206 kata belum ditandai. Perlu 105 kata tahu lagi untuk mencapainya."
+      && chipOk50 && chip50 === "#exam/level My word score Skor kataku" && cached50.includes('"exam_level.js"') && there50 && missing50.length === 0,
+      `${idOk50} ${idTitle50} ${JSON.stringify(id50)} ${chip50} ${cached50.includes('"exam_level.js"')} ${there50} ${missing50.join(",")}`);
+
+    sylDeck = null;
+    state = JSON.parse(keep50);
+    saveState();
+    location.hash = "exam";
+    route();
+    await wait50(() => view.querySelector(".hskk-card"));
   }
 
   state = JSON.parse(saved);

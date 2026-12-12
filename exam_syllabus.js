@@ -9,7 +9,7 @@ const SYLLABUS_LISTS = {};
 const SYL_KINDS = ["words", "chars", "grammar", "topics", "tasks"];
 const SYL_PER_PAGE = { words: 50, chars: 120 };
 const SYL_FILTERS = ["all", "new", "unknown", "known", "unseen"];
-const SYL_POOLS = ["learn", "unknown", "all"];
+const SYL_POOLS = ["learn", "unseen", "unknown", "all"];
 const SYL_KNOWN = 1;
 const SYL_UNKNOWN = 2;
 
@@ -40,21 +40,21 @@ const SYL_TEXT = {
     cardsLead: "The word list of the level, one word at a time. Say whether you know it: known words are not shown again, the others stay in your word list.",
     sUnknown: "Don't know", sKnown: "Know", sUnseen: "Not seen", sTotal: "Total",
     progress: "You know {known} of {total} words of HSK {n} ({pct}%).",
-    pool: "Cards", pLearn: "To learn", pUnknown: "Don't know only", pAll: "All",
+    pool: "Cards", pLearn: "To learn", pUnseen: "Not marked", pUnknown: "Don't know only", pAll: "All",
     order: "Order", oAz: "A to Z", oShuffle: "Shuffle",
     position: "Card {pos} of {all}", question: "Do you know this word?",
     show: "Show the answer", listen: "Listen", yes: "Know", no: "Don't know", nextCard: "Next card", prevCard: "Back one card",
     inReviews: "in your reviews",
     doneTitle: "End of the cards", done: "Cards: {all}. Known: {known}. Don't know: {unknown}.",
     again: "Go through the words I don't know ({n})", restart: "Start again",
-    emptyLearn: "Every word of this level is marked as known.", emptyUnknown: "No word of this level is marked \"don't know\".", emptyAll: "This level has no words.",
+    emptyLearn: "Every word of this level is marked as known.", emptyUnknown: "No word of this level is marked \"don't know\".", emptyUnseen: "Every word of this level has a mark.", emptyAll: "This level has no words.",
     mine: "My word list ({n})", browse: "Browse the syllabus", siteCards: "Flashcards on chinesemocktest.com",
     add: "Add {n} of them to my Nadaku reviews", added: "{n} words are due in your reviews now.", addNone: "None of the words you don't know is in Nadaku's decks.",
     reset: "Clear the marks of HSK {n}", resetSure: "Tap again to clear {n} marks", resetDone: "Marks of HSK {n} cleared.",
     keys: "Keys: Space shows the answer or goes on, ← or 1 = don't know, → or 2 = know.",
     cardsNote: "Meanings come from Nadaku's decks. Where the decks lack a word, or have it under another reading, the meaning was written for Nadaku and has not been checked by a teacher.",
     cardsNoteHigh: "HSK 7–9: only the words that are in Nadaku's decks have a meaning; the others show the pinyin, so the cards test reading. The meanings are in the syllabus PDF.",
-    jump: "Syllabus flashcards",
+    jump: "Syllabus flashcards", score: "My word score",
   },
   id: {
     title: "Silabus HSK 3.0", back: "Silabus dan sumber", level: "Tingkat", list: "Daftar",
@@ -82,21 +82,21 @@ const SYL_TEXT = {
     cardsLead: "Daftar kata tingkat ini, satu kata setiap kali. Jawab apakah kamu tahu: kata yang sudah kamu tahu tidak ditampilkan lagi, yang lain tetap di daftar katamu.",
     sUnknown: "Belum tahu", sKnown: "Tahu", sUnseen: "Belum dilihat", sTotal: "Total",
     progress: "Kamu tahu {known} dari {total} kata HSK {n} ({pct}%).",
-    pool: "Kartu", pLearn: "Untuk dipelajari", pUnknown: "Hanya yang belum tahu", pAll: "Semua",
+    pool: "Kartu", pLearn: "Untuk dipelajari", pUnseen: "Belum ditandai", pUnknown: "Hanya yang belum tahu", pAll: "Semua",
     order: "Urutan", oAz: "A sampai Z", oShuffle: "Acak",
     position: "Kartu {pos} dari {all}", question: "Kamu tahu kata ini?",
     show: "Tampilkan jawaban", listen: "Dengarkan", yes: "Tahu", no: "Belum tahu", nextCard: "Kartu berikutnya", prevCard: "Mundur satu kartu",
     inReviews: "ada di ulanganmu",
     doneTitle: "Kartu habis", done: "Kartu: {all}. Tahu: {known}. Belum tahu: {unknown}.",
     again: "Ulangi kata yang belum kutahu ({n})", restart: "Mulai lagi",
-    emptyLearn: "Semua kata tingkat ini sudah ditandai tahu.", emptyUnknown: "Belum ada kata tingkat ini yang ditandai \"belum tahu\".", emptyAll: "Tingkat ini tidak punya kata.",
+    emptyLearn: "Semua kata tingkat ini sudah ditandai tahu.", emptyUnknown: "Belum ada kata tingkat ini yang ditandai \"belum tahu\".", emptyUnseen: "Semua kata tingkat ini sudah diberi tanda.", emptyAll: "Tingkat ini tidak punya kata.",
     mine: "Daftar kataku ({n})", browse: "Lihat silabus", siteCards: "Kartu kata di chinesemocktest.com",
     add: "Tambahkan {n} di antaranya ke ulangan Nadaku", added: "{n} kata sekarang jatuh tempo di ulanganmu.", addNone: "Tidak ada kata yang belum kamu tahu yang ada di dek Nadaku.",
     reset: "Hapus tanda HSK {n}", resetSure: "Ketuk lagi untuk menghapus {n} tanda", resetDone: "Tanda HSK {n} dihapus.",
     keys: "Tombol: Spasi menampilkan jawaban atau lanjut, ← atau 1 = belum tahu, → atau 2 = tahu.",
     cardsNote: "Arti diambil dari dek Nadaku. Kalau dek tidak punya katanya, atau punya dengan bacaan lain, artinya ditulis untuk Nadaku dan belum diperiksa guru.",
     cardsNoteHigh: "HSK 7–9: hanya kata yang ada di dek Nadaku yang punya arti; yang lain menampilkan pinyin, jadi kartunya menguji bacaan. Artinya ada di PDF silabus.",
-    jump: "Kartu kata silabus",
+    jump: "Kartu kata silabus", score: "Skor kataku",
   },
 };
 
@@ -474,13 +474,13 @@ function sylOptions() {
   return { pool: SYL_POOLS.includes(saved.pool) ? saved.pool : "learn", order: saved.order === "shuffle" ? "shuffle" : "az" };
 }
 
-// The cards of a run: indexes into the word list. "learn" leaves out what is marked as known.
+// The cards of a run: indexes into the word list. "learn" leaves out what is marked as known, "unseen" holds the words without a mark.
 function sylQueue(key, pool, order, random = Math.random) {
   const marks = sylMarks(key);
   const queue = [];
   SYLLABUS_LISTS[key].words.forEach((row, index) => {
     const mark = marks.get(row[0]) || 0;
-    if (pool === "all" || (pool === "unknown" && mark === SYL_UNKNOWN) || (pool === "learn" && mark !== SYL_KNOWN)) {
+    if (pool === "all" || (pool === "unknown" && mark === SYL_UNKNOWN) || (pool === "learn" && mark !== SYL_KNOWN) || (pool === "unseen" && !mark)) {
       queue.push(index);
     }
   });
@@ -532,7 +532,7 @@ function sylStep(by) {
 function sylCardHtml(deck) {
   const data = SYLLABUS_LISTS[deck.key];
   if (!deck.queue.length) {
-    return `<p id="syl-empty">${st(deck.pool === "learn" ? "emptyLearn" : deck.pool === "unknown" ? "emptyUnknown" : "emptyAll")}</p>`;
+    return `<p id="syl-empty">${st(deck.pool === "learn" ? "emptyLearn" : deck.pool === "unknown" ? "emptyUnknown" : deck.pool === "unseen" ? "emptyUnseen" : "emptyAll")}</p>`;
   }
   if (deck.pos >= deck.queue.length) {
     const answers = Object.values(deck.answers);
@@ -614,6 +614,7 @@ function renderSyllabusCards() {
     <div class="row syl-actions">
       <a class="btn ghost small" id="syl-mine" href="#exam/syllabus/${key}/words">${st("mine", { n: resNumber(counts.unknown) })}</a>
       <a class="btn ghost small" id="syl-browse" href="#exam/syllabus/${key}/words">${st("browse")}</a>
+      <a class="btn ghost small" id="syl-score" href="#exam/level">${st("score")}</a>
       ${counts.unknown ? `<button class="btn ghost small" id="syl-add">${icon("plus", 14)} ${st("add", { n: resNumber(toAdd) })}</button>` : ""}
       ${marked ? `<button class="btn ghost small" id="syl-reset">${deck.sure ? st("resetSure", { n: resNumber(marked) }) : st("reset", { n })}</button>` : ""}
       <a class="btn ghost small" id="syl-site-cards" href="${RES_SITE}/flashcards/HSK${sylSiteLevel(key)}" target="_blank" rel="noopener noreferrer">${st("siteCards")}</a>
